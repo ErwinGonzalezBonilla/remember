@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { mediaUrl } from '../../api/client'
+import { mediaUrl, thumb } from '../../api/client'
 import Icon from '../../components/Icon'
 
 /** 75 → "1:15" */
@@ -65,7 +65,7 @@ export function LetterSlide({ capsule }) {
 export function PhotoSlide({ slide, near, onOpen }) {
   return (
     <button type="button" className="cv-photo" onClick={onOpen} aria-label={`${slide.label}. Ver a pantalla completa`}>
-      {near && <img className="cv-photo-blur" src={mediaUrl(slide.media_url)} alt="" aria-hidden="true" draggable={false} />}
+      {near && <img className="cv-photo-blur" src={thumb(slide.media_url, 64)} alt="" aria-hidden="true" draggable={false} decoding="async" />}
       <img src={mediaUrl(slide.media_url)} alt="" loading={near ? 'eager' : 'lazy'} draggable={false} />
       <span className="cv-photo-hint" aria-hidden="true"><Icon name="expand" size={16} /></span>
     </button>

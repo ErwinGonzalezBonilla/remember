@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from ..later import Later, get_later
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
@@ -75,7 +76,7 @@ def list_requests(user: User = Depends(get_current_user), db: Session = Depends(
 
 
 @router.post("/requests", response_model=RequestOut, status_code=201)
-def send_request(data: RequestIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def send_request(data: RequestIn, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if data.to_user_id == user.id:
         raise HTTPException(400, "No puedes conectarte contigo mismo.")
     other = db.get(User, data.to_user_id)
@@ -100,7 +101,7 @@ def send_request(data: RequestIn, user: User = Depends(get_current_user), db: Se
     db.add(req)
     db.commit()
     db.refresh(req)
-    send_email(
+    later.add(send_email,
         other.email, f"{user.full_name} quiere conectar contigo en REHOMI",
         f"{user.full_name} quiere conectar contigo",
         [f"Hola, {first_name(other.full_name)}. <b>{first_name(user.full_name)}</b> te envió una solicitud de conexión en REHOMI.",
@@ -110,7 +111,7 @@ def send_request(data: RequestIn, user: User = Depends(get_current_user), db: Se
     )
     send_push(db, [other.id], f"{user.full_name} quiere conectar contigo",
               f"«{data.message}»" if data.message else "Toca para ver la solicitud",
-              f"/conectar/solicitud/{req.id}", tag=f"request-{req.id}")
+              f"/conectar/solicitud/{req.id}", tag=f"request-{req.id}", later=later)
     return out(req)
 
 
@@ -130,7 +131,7 @@ def get_request(request_id: int, user: User = Depends(get_current_user), db: Ses
 
 
 @router.post("/requests/{request_id}/accept", response_model=OpenedOut)
-def accept(request_id: int, data: AcceptIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def accept(request_id: int, data: AcceptIn, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Quien recibe elige quién es para él y con qué persona de su lista la vincula: su cofre se abre."""
     req = _incoming(request_id, user, db)
     sender = req.from_user
@@ -158,14 +159,14 @@ def accept(request_id: int, data: AcceptIn, user: User = Depends(get_current_use
     req.status = "accepted"
     req.responded_at = datetime.now(timezone.utc)
     db.commit()
-    send_email(
+    later.add(send_email,
         sender.email, f"¡{user.full_name} aceptó tu solicitud!", "¡Tu cofre se ha abierto! 🎁",
         [f"Hola, {first_name(sender.full_name)}. <b>{first_name(user.full_name)}</b> aceptó tu solicitud de conexión.",
          "Desde ahora compartís los recuerdos en los que os etiquetéis."],
         button=("Abrir REHOMI", f"{settings.public_url}/cofre-abierto/{req.id}"),
     )
     send_push(db, [sender.id], f"¡{user.full_name.split(' ')[0]} aceptó tu solicitud! 🎁", "Tu cofre se ha abierto",
-              f"/cofre-abierto/{req.id}", tag=f"opened-{req.id}")
+              f"/cofre-abierto/{req.id}", tag=f"opened-{req.id}", later=later)
     return OpenedOut(request=out(req), shared_count=shared_count(user.id, sender.id, db), person_id=mine.id)
 
 

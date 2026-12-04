@@ -458,6 +458,9 @@ class ChatOut(BaseModel):
     name: str
     avatar_url: MediaURL = None
     messages: list[ChatMessageOut]
+    # Con ?after=<id>: solo los mensajes nuevos, y hasta qué id de los tuyos ha visto la otra persona ("Visto")
+    partial: bool = False
+    seen_upto: int | None = None
 
 
 # ---------- Canciones del cofre ----------

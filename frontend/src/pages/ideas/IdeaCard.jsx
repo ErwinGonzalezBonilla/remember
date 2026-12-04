@@ -6,6 +6,9 @@ import { convertedLink, duration, timeText } from './ideaUtils'
 
 const PREVIEW = 160
 
+/** Mientras se guarda, la tarjeta aún no tiene página propia: no es un enlace. */
+const Main = ({ pending, to, children, ...rest }) => (pending ? <span {...rest}>{children}</span> : <Link to={to} {...rest}>{children}</Link>)
+
 /** Estado de una idea: candado "Privada", "Compartida" y, si se convirtió, el enlace al recuerdo o la cápsula. */
 export function IdeaStatus({ idea }) {
   const conv = convertedLink(idea)
@@ -29,8 +32,8 @@ export default function IdeaCard({ idea }) {
   const text = idea.text && (idea.text.length > PREVIEW ? `${idea.text.slice(0, PREVIEW).trimEnd()}…` : idea.text)
   const label = idea.mine ? `Idea para ${face.name}` : `Idea de ${face.name}`
   return (
-    <article className="idea-card">
-      <Link to={`/idea/${idea.id}`} className="idea-card-main" aria-label={`${label}${text ? `: ${text}` : ', nota de voz'}`}>
+    <article className={`idea-card ${idea.pending ? 'is-pending' : ''}`} aria-busy={idea.pending || undefined}>
+      <Main to={`/idea/${idea.id}`} pending={idea.pending} className="idea-card-main" aria-label={`${label}${text ? `: ${text}` : ', nota de voz'}`}>
         <Avatar name={face.name} src={face.src} size={42} />
         <span className="idea-card-body">
           <span className="idea-card-meta">
@@ -42,12 +45,12 @@ export default function IdeaCard({ idea }) {
             ? <span className="idea-card-text">{text}</span>
             : <span className="idea-card-text muted"><Icon name="mic" size={15} /> Nota de voz {duration(idea.audio_duration)}</span>}
         </span>
-      </Link>
-      {idea.audio_url && (
-        <audio className="idea-card-audio" src={mediaUrl(idea.audio_url)} controls preload="none"
+      </Main>
+      {(idea.audio_url || idea.audio_preview) && (
+        <audio className="idea-card-audio" src={idea.audio_preview || mediaUrl(idea.audio_url)} controls preload="none"
           aria-label={`Escuchar la nota de voz${idea.audio_duration != null ? ` de ${duration(idea.audio_duration)}` : ''}`} />
       )}
-      <IdeaStatus idea={idea} />
+      {idea.pending ? <span className="idea-status"><span className="idea-pill"><Icon name="clock" size={13} /> Guardando…</span></span> : <IdeaStatus idea={idea} />}
     </article>
   )
 }

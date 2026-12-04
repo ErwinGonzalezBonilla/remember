@@ -7,7 +7,7 @@ import { useApi } from '../../hooks'
 import { useChestPerson } from '../chest/ChestPages'
 import IdeaCard from './IdeaCard'
 import { CATEGORIES, byDay } from './ideaUtils'
-import QuickIdea from './QuickIdea'
+import { useQuickIdea } from './QuickIdea'
 
 function DayGroups({ ideas, field }) {
   return byDay(ideas, field).map((g) => (
@@ -27,7 +27,6 @@ export default function IdeasPage() {
   const [category, setCategory] = useState('')
   const [query, setQuery] = useState('')
   const [q, setQ] = useState('')
-  const [capture, setCapture] = useState(false)
   const [toast, showToast] = useToast()
 
   // La búsqueda espera a que dejes de escribir
@@ -37,13 +36,23 @@ export default function IdeasPage() {
   if (person) params.set('person_id', person)
   if (category) params.set('category', category)
   if (q) params.set('q', q)
-  const { data: ideas, error, loading, reload } = useApi(`/api/ideas${params.toString() ? `?${params}` : ''}`)
+  const { data: ideas, setData: setIdeas, error, loading } = useApi(`/api/ideas${params.toString() ? `?${params}` : ''}`)
+  // Guardado optimista: la idea sale ya en la lista y se cambia por la del servidor (o se quita si falla)
+  const [ideaSheet, openIdea] = useQuickIdea(showToast, {
+    personId: person,
+    onPending: (temp) => setIdeas((list) => [temp, ...(list || [])]),
+    onSaved: (temp, idea) => setIdeas((list) => {
+      const rest = (list || []).filter((i) => i.id !== temp.id && i.id !== idea.id)
+      return [idea, ...rest]
+    }),
+    onFailed: (temp) => setIdeas((list) => (list || []).filter((i) => i.id !== temp.id)),
+  })
   const filtered = !!(person || category || q)
 
   return (
     <AppShell>
       <TopBar title="Ideas"
-        right={<button type="button" className="icon-btn" onClick={() => setCapture(true)} aria-label="Guardar una idea"><Icon name="plus" /></button>} />
+        right={<button type="button" className="icon-btn" onClick={openIdea} aria-label="Guardar una idea"><Icon name="plus" /></button>} />
 
       <p className="idea-intro">Pensamientos, experiencias y enseñanzas que quieres conservar. Solo tú las ves hasta que decides compartirlas.</p>
 
@@ -78,13 +87,10 @@ export default function IdeasPage() {
         ? <p className="muted center">No hay ideas con estos filtros.</p>
         : <EmptyState icon="bulb" title="Aún no has guardado ideas"
             text="Graba en segundos lo que piensas, lo que aprendiste o lo que quieres enseñar algún día."
-            action={<button type="button" className="btn btn-primary" onClick={() => setCapture(true)}><Icon name="mic" size={18} /> Guardar una idea</button>} />)}
+            action={<button type="button" className="btn btn-primary" onClick={openIdea}><Icon name="mic" size={18} /> Guardar una idea</button>} />)}
       {ideas?.length > 0 && <DayGroups ideas={ideas} />}
 
-      {capture && (
-        <QuickIdea personId={person} onClose={() => setCapture(false)}
-          onSaved={() => { setCapture(false); showToast('Idea guardada · solo tú la ves'); reload() }} />
-      )}
+      {ideaSheet}
       {toast}
     </AppShell>
   )

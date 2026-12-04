@@ -2256,3 +2256,12 @@ article.idea-detail { display: flex; flex-direction: column; gap: 14px; }
   .idea-mic, .convert-option { transition: none; }
   .idea-mic:active, .convert-option:active { transform: none; }
 }
+
+/* ---------- Chat: mensajes enviándose y no enviados ---------- */
+.msg.is-pending .msg-bubble { opacity: .78; }
+.msg-sending { display: inline-flex; align-items: center; }
+.msg.is-failed .msg-bubble { box-shadow: 0 0 0 1.5px var(--danger); }
+.msg-failed { flex-basis: 100%; display: flex; justify-content: flex-end; align-items: center; gap: 2px; font-size: .75rem;
+  font-weight: 700; color: var(--danger); }
+.msg-failed .btn-text { font-size: .75rem; padding: 4px 6px; }
+.msg.is-failed { flex-wrap: wrap; }

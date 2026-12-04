@@ -255,7 +255,9 @@ function Comments({ capsule: c, me, from, onSend, onDelete, say }) {
     e.preventDefault()
     if (!text.trim() || sending) return
     setSending(true)
-    try { if (await onSend(text)) setText('') } finally { setSending(false) }
+    const body = text
+    setText('')   // al momento; si no se envía, vuelve
+    try { if (!(await onSend(body))) setText(body) } finally { setSending(false) }
   }
 
   const n = c.comments.length
@@ -275,11 +277,11 @@ function Comments({ capsule: c, me, from, onSend, onDelete, say }) {
               <div className="cv-comment-text">
                 <div className="cv-comment-head">
                   <strong>{m.author_id === me.id ? 'Tú' : m.author_name}</strong>
-                  <small className="muted"><time dateTime={m.created_at}>{formatDate(m.created_at)}</time></small>
+                  <small className="muted"><time dateTime={m.created_at}>{m.pending ? 'Enviando…' : formatDate(m.created_at)}</time></small>
                 </div>
                 <p>{m.body}</p>
               </div>
-              <CommentMenu m={m} canDelete={m.author_id === me.id || c.is_author} onDelete={onDelete} say={say} />
+              {!m.pending && <CommentMenu m={m} canDelete={m.author_id === me.id || c.is_author} onDelete={onDelete} say={say} />}
             </li>
           ))}
         </ul>
@@ -369,18 +371,33 @@ export default function CapsuleOpenView({ capsule: c, setData, me, onBack, menuI
     setErr('')
     try { await fn(); return true } catch (e) { setErr(e.message); return false }
   }
-  const react = (emoji) => run(async () => {
-    setData(emoji === c.my_reaction
-      ? await api(`/api/capsules/${c.id}/reaction`, { method: 'DELETE' })
-      : await api(`/api/capsules/${c.id}/reaction`, { method: 'PUT', body: { emoji } }))
-  })
-  const send = (body) => run(async () => {
-    setData(await api(`/api/capsules/${c.id}/comments`, { method: 'POST', body: { body } }))
-  })
-  const removeComment = (cid) => run(async () => {
-    await api(`/api/capsules/${c.id}/comments/${cid}`, { method: 'DELETE' })
-    setData((prev) => ({ ...prev, comments: prev.comments.filter((x) => x.id !== cid), comment_count: prev.comment_count - 1 }))
-  })
+  // UI optimista: el cambio se ve al momento y se deshace solo si el servidor da error
+  const optimistic = async (change, request) => {
+    const before = c
+    setData((prev) => ({ ...prev, ...change(prev) }))
+    const ok = await run(async () => { const fresh = await request(); if (fresh) setData(fresh) })
+    if (!ok) setData(before)
+    return ok
+  }
+  const react = (emoji) => {
+    const next = emoji === c.my_reaction ? null : emoji
+    return optimistic((prev) => {
+      const reactions = { ...prev.reactions }
+      if (prev.my_reaction) { reactions[prev.my_reaction] = (reactions[prev.my_reaction] || 1) - 1; if (reactions[prev.my_reaction] <= 0) delete reactions[prev.my_reaction] }
+      if (next) reactions[next] = (reactions[next] || 0) + 1
+      return { my_reaction: next, reactions }
+    }, () => (next
+      ? api(`/api/capsules/${c.id}/reaction`, { method: 'PUT', body: { emoji: next } })
+      : api(`/api/capsules/${c.id}/reaction`, { method: 'DELETE' })))
+  }
+  const send = (body) => optimistic((prev) => ({
+    comments: [...prev.comments, { id: `tmp-${Date.now()}`, pending: true, body: body.trim(), created_at: new Date().toISOString(),
+      author_id: me.id, author_name: me.full_name, author_avatar: me.avatar_url }],
+    comment_count: prev.comment_count + 1,
+  }), () => api(`/api/capsules/${c.id}/comments`, { method: 'POST', body: { body } }))
+  const removeComment = (cid) => optimistic((prev) => ({
+    comments: prev.comments.filter((x) => x.id !== cid), comment_count: prev.comment_count - 1,
+  }), () => api(`/api/capsules/${c.id}/comments/${cid}`, { method: 'DELETE' }))
 
   return (
     <div className="cv">

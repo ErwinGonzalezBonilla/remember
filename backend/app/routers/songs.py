@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from ..later import Later, get_later
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
 from ..models import Person, Song, User
@@ -88,7 +89,7 @@ def list_songs(person_id: int, user: User = Depends(get_current_user), db: Sessi
 
 
 @router.post("/people/{person_id}/songs", response_model=SongOut, status_code=201)
-def add_song(person_id: int, data: SongIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def add_song(person_id: int, data: SongIn, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     person = get_own_person(person_id, user, db)
     embed(data.url)   # valida el enlace antes de guardar
     song = Song(author_id=user.id, person_id=person.id, title=data.title.strip(), url=data.url.strip(),
@@ -102,7 +103,7 @@ def add_song(person_id: int, data: SongIn, user: User = Depends(get_current_user
         if theirs:
             send_push(db, [person.linked_user_id], f"{user.full_name.split(' ')[0]} añadió una canción a vuestro cofre 🎵",
                       " · ".join(x for x in (song.title, song.artist) if x), f"/personas/{theirs}/canciones",
-                      tag=f"song-{user.id}")
+                      tag=f"song-{user.id}", later=later)
     return to_out(song, user, {user.id: user.full_name})
 
 

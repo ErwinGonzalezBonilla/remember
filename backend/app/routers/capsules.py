@@ -14,8 +14,9 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
 from sqlalchemy import false, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
+from ..later import Later, get_later
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
@@ -129,6 +130,11 @@ def check_timezone(tz: str):
         raise HTTPException(422, "Zona horaria no válida.")
 
 
+# Carga en bloque lo que usa to_out(): sin esto, 3-4 consultas por cápsula
+EAGER = (joinedload(TimeCapsule.author), joinedload(TimeCapsule.person), selectinload(TimeCapsule.items),
+         selectinload(TimeCapsule.reactions), selectinload(TimeCapsule.comments))
+
+
 # ---------- Listado y detalle ----------
 @router.get("/capsules", response_model=CapsulesOut)
 def list_capsules(person_id: int | None = Query(None, description="Solo las cápsulas entre tú y esta persona (su cofre)"),
@@ -142,8 +148,8 @@ def list_capsules(person_id: int | None = Query(None, description="Solo las cáp
         person = get_own_person(person_id, user, db)
         sent_q = sent_q.where(TimeCapsule.person_id == person.id)
         received_q = received_q.where(TimeCapsule.author_id == person.linked_user_id if person.linked_user_id else false())
-    sent = db.scalars(sent_q.order_by(TimeCapsule.open_at)).all()
-    received = db.scalars(received_q.order_by(TimeCapsule.open_at)).all()
+    sent = db.scalars(sent_q.order_by(TimeCapsule.open_at).options(*EAGER)).unique().all()
+    received = db.scalars(received_q.order_by(TimeCapsule.open_at).options(*EAGER)).unique().all()
     return CapsulesOut(received=[to_out(c, user) for c in received], sent=[to_out(c, user) for c in sent])
 
 
@@ -249,7 +255,7 @@ def remove_cover(capsule_id: int, user: User = Depends(get_current_user), db: Se
 
 # ---------- Sellar ----------
 @router.post("/capsules/{capsule_id}/seal", response_model=CapsuleDetailOut)
-def seal(capsule_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def seal(capsule_id: int, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     c = own_draft(capsule_id, user, db)
     if not c.person:
         raise HTTPException(422, "Elige para quién es la cápsula.")
@@ -262,14 +268,14 @@ def seal(capsule_id: int, user: User = Depends(get_current_user), db: Session = 
     to_id = recipient_id(c)
     if to_id:
         to = db.get(User, to_id)
-        send_email(
+        later.add(send_email,
             to.email, f"{c.author.full_name} te dejó una cápsula del tiempo", "Tienes una cápsula del tiempo 🎁",
             [f"Hola, {first_name(to.full_name)}. <b>{first_name(c.author.full_name)}</b> guardó algo especial para ti en REHOMI.",
              f"La cápsula está sellada y se abrirá el <b>{human_date(c)}</b>. Hasta entonces, es una sorpresa."],
             button=("Ver la cuenta atrás", f"{settings.public_url}/capsula/{c.id}"),
         )
         send_push(db, [to.id], f"{c.author.full_name.split(' ')[0]} te dejó una cápsula del tiempo 🎁",
-                  f"Se abrirá el {human_date(c)}", f"/capsula/{c.id}", tag=f"capsule-{c.id}")
+                  f"Se abrirá el {human_date(c)}", f"/capsula/{c.id}", tag=f"capsule-{c.id}", later=later)
     return to_detail(c, user)
 
 
@@ -283,14 +289,14 @@ def delete(capsule_id: int, user: User = Depends(get_current_user), db: Session 
 
 
 # ---------- Reacciones y comentarios (solo cuando está abierta) ----------
-def notify_other_side(c: TimeCapsule, user: User, db: Session, title: str, body: str, tag: str):
+def notify_other_side(c: TimeCapsule, user: User, db: Session, title: str, body: str, tag: str, later=None):
     """Aviso a la otra persona de la cápsula: a quien la creó o a quien la recibió. Solo se llama con la cápsula
     abierta (require_open), así que el texto nunca adelanta nada de una cápsula cerrada."""
     other = recipient_id(c) if c.author_id == user.id else c.author_id
     if other and other != user.id:
-        send_push(db, [other], title, body, f"/capsula/{c.id}", tag=tag)
+        send_push(db, [other], title, body, f"/capsula/{c.id}", tag=tag, later=later)
 @router.put("/capsules/{capsule_id}/reaction", response_model=CapsuleDetailOut)
-def react(capsule_id: int, data: ReactionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def react(capsule_id: int, data: ReactionIn, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     c = get_capsule(capsule_id, user, db)
     require_open(c)
     mine = next((r for r in c.reactions if r.user_id == user.id), None)
@@ -300,7 +306,7 @@ def react(capsule_id: int, data: ReactionIn, user: User = Depends(get_current_us
         c.reactions.append(CapsuleReaction(user_id=user.id, emoji=data.emoji))
     db.commit()
     notify_other_side(c, user, db, f"{user.full_name.split(' ')[0]} reaccionó {data.emoji} a la cápsula", f"«{c.title}»",
-                      tag=f"capsule-reaction-{c.id}")
+                      tag=f"capsule-reaction-{c.id}", later=later)
     return to_detail(c, user)
 
 
@@ -315,14 +321,14 @@ def unreact(capsule_id: int, user: User = Depends(get_current_user), db: Session
 
 
 @router.post("/capsules/{capsule_id}/comments", response_model=CapsuleDetailOut, status_code=201)
-def comment(capsule_id: int, data: CommentIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def comment(capsule_id: int, data: CommentIn, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     c = get_capsule(capsule_id, user, db)
     require_open(c)
     c.comments.append(CapsuleComment(author_id=user.id, body=data.body.strip()))
     db.commit()
     db.refresh(c)
     notify_other_side(c, user, db, f"{user.full_name.split(' ')[0]} comentó en la cápsula «{c.title}»",
-                      data.body.strip()[:120], tag=f"capsule-comment-{c.id}")
+                      data.body.strip()[:120], tag=f"capsule-comment-{c.id}", later=later)
     return to_detail(c, user)
 
 

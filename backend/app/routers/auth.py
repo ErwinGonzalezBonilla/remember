@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..later import Later, get_later
 from ..config import settings
 from ..mailer import first_name, send_email
 from ..database import get_db
@@ -19,14 +20,14 @@ def _token_response(user: User) -> TokenOut:
 
 
 @router.post("/register", response_model=TokenOut, status_code=201)
-def register(data: RegisterIn, db: Session = Depends(get_db)):
+def register(data: RegisterIn, later: Later = Depends(get_later), db: Session = Depends(get_db)):
     email = data.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Ya existe una cuenta con este correo.")
     user = User(full_name=data.full_name.strip(), email=email, password_hash=hash_password(data.password))
     db.add(user)
     db.commit()
-    send_email(
+    later.add(send_email,
         user.email, "Bienvenido a REHOMI", f"¡Hola, {first_name(user.full_name)}! Bienvenido a REHOMI",
         ["Ya tienes tu espacio privado para guardar los recuerdos con las personas que importan.",
          "Empieza añadiendo a tu primera persona y guarda una foto, un audio o una nota. "
@@ -46,7 +47,7 @@ def login(data: LoginIn, db: Session = Depends(get_db)):
 
 
 @router.post("/forgot-password")
-def forgot_password(data: ForgotIn, db: Session = Depends(get_db)):
+def forgot_password(data: ForgotIn, later: Later = Depends(get_later), db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == data.email.lower()))
     if user:
         token, token_hash = new_reset_token()
@@ -56,7 +57,7 @@ def forgot_password(data: ForgotIn, db: Session = Depends(get_db)):
         ))
         db.commit()
         link = f"{settings.public_url}/restablecer/{token}"
-        send_email(
+        later.add(send_email,
             user.email, "Crea una nueva contraseña", "Recupera el acceso a tu cuenta",
             [f"Hola, {first_name(user.full_name)}. Recibimos una solicitud para cambiar la contraseña de tu cuenta de REHOMI.",
              "El enlace es válido durante <b>1 hora</b> y solo se puede usar una vez."],

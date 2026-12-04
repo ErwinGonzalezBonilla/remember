@@ -93,6 +93,7 @@ class Memory(Base):
     location: Mapped[str | None] = mapped_column(String(160))
     lat: Mapped[float | None] = mapped_column(Float)   # coordenadas del lugar (para el mapa); vacías si no se encontró
     lng: Mapped[float | None] = mapped_column(Float)
+    geo_tried: Mapped[bool | None] = mapped_column()   # ya se buscaron las coordenadas de este lugar (con o sin éxito)
     happened_on: Mapped[date | None] = mapped_column(Date)
     milestone: Mapped[str | None] = mapped_column(String(40))  # hito: "Primeros pasos", "Primer diente"…
     starred: Mapped[bool | None] = mapped_column(default=False)  # destacado por quien lo guardó (cofre)

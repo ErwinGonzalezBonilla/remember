@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from . import models  # noqa: F401 - registra todas las tablas antes de revisar la base de datos
 from .database import ensure_schema
+from .timing import TimingMiddleware
 from .routers import auth, capsules, chat, connect, ideas, memories, notifications, people, push, songs, uploads, users
 
 # Crea tablas/columnas nuevas solo cuando el modelo cambió (1 consulta en los arranques normales).
@@ -23,7 +24,10 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Server-Timing"],
 )
+# La última en añadirse es la más externa: mide la petición entera (Server-Timing y registro de las lentas)
+app.add_middleware(TimingMiddleware)
 
 
 @app.exception_handler(RequestValidationError)

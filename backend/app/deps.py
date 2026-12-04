@@ -33,9 +33,9 @@ def visible_to(user: User):
     return or_(Memory.author_id == user.id, tagged_me)
 
 
-def get_visible_memory(memory_id: int, user: User, db: Session) -> Memory:
-    """404 (no 403) si no puedes verlo: ni siquiera revelamos que existe."""
-    memory = db.scalar(select(Memory).where(Memory.id == memory_id, visible_to(user)))
+def get_visible_memory(memory_id: int, user: User, db: Session, options=()) -> Memory:
+    """404 (no 403) si no puedes verlo: ni siquiera revelamos que existe. `options`: lo que se carga en bloque."""
+    memory = db.scalar(select(Memory).where(Memory.id == memory_id, visible_to(user)).options(*options))
     if not memory:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Recuerdo no encontrado.")
     return memory

@@ -1148,7 +1148,7 @@ def test_respuestas_a_comentarios(monkeypatch):
     pushed = []
     monkeypatch.setattr("app.routers.notifications.send_email", lambda *a, **k: True)
     monkeypatch.setattr("app.routers.notifications.send_push",
-                        lambda db, ids, title, body, url="/", tag=None: pushed.append((set(ids), title, body)) or 1)
+                        lambda db, ids, title, body, url="/", tag=None, later=None: pushed.append((set(ids), title, body)) or 1)
     felix = register("Félix Responde", "felixresp@example.com")
     client.patch("/api/me", headers=felix, json={"full_name": "Félix Responde", "username": "felix_resp"})
     erwin = register("Erwin Responde", "erwinresp@example.com")
@@ -1860,3 +1860,96 @@ def test_ideas_convertidas_y_cuenta_borrada():
     from sqlalchemy import select
     with SessionLocal() as db:
         assert db.scalars(select(Idea).where(Idea.author_id == me)).all() == []
+
+
+# ---------- Rendimiento: responder primero, medir y sondeo ligero del chat ----------
+def _chat_pair(prefix):
+    a = register(f"{prefix} Uno", f"{prefix.lower()}.uno@x.com")
+    b = register(f"{prefix} Dos", f"{prefix.lower()}.dos@x.com")
+    p = add_person(a, "Dos", "amistad")
+    connect_users(b, a, p)
+    return a, b, p
+
+
+def test_server_timing_y_peticiones_lentas(monkeypatch, caplog):
+    import app.timing as timing
+    h = register("Tiempo Uno", "tiempo.uno@x.com")
+    r = client.get("/api/people", headers=h)
+    assert r.headers["server-timing"].startswith("app;dur=")
+    monkeypatch.setattr(timing, "SLOW_MS", -1)
+    with caplog.at_level("WARNING", logger="rehomi.timing"):
+        client.get("/api/people", headers=h)
+    assert "Petición lenta: GET /api/people" in caplog.text
+
+
+def test_avisos_en_paralelo_y_con_tope_en_vercel(monkeypatch):
+    """En Vercel no se confía en el trabajo después de responder: los avisos salen en paralelo y la respuesta
+    espera como mucho AFTER_BUDGET en total."""
+    import time as _time
+    import app.later as later
+    import app.push as push
+    monkeypatch.setattr(later, "inline", lambda: True)
+    a, b, p = _chat_pair("Paralelo")
+    for i in range(3):
+        client.post("/api/push/subscribe", headers=b, json={"endpoint": f"https://push.example/par{i}", "keys": {"p256dh": "B", "auth": "x"}})
+    sent = []
+    monkeypatch.setattr(push, "webpush", lambda info, data, **kw: (_time.sleep(0.4), sent.append(info["endpoint"])))
+    t = _time.perf_counter()
+    assert client.post(f"/api/people/{p['id']}/chat", headers=a, json={"body": "hola"}).status_code == 201
+    elapsed = _time.perf_counter() - t
+    assert len(sent) == 3 and elapsed < 1.0, elapsed           # 3 móviles a la vez (~0,4 s), no uno tras otro (1,2 s)
+
+    # Un servicio de avisos colgado no retiene la respuesta más del tope
+    monkeypatch.setattr(later, "AFTER_BUDGET", 0.5)
+    monkeypatch.setattr(push, "webpush", lambda info, data, **kw: _time.sleep(3))
+    t = _time.perf_counter()
+    r = client.post(f"/api/people/{p['id']}/chat", headers=a, json={"body": "¿sigues ahí?"})
+    assert r.status_code == 201 and _time.perf_counter() - t < 1.5
+    assert "after;dur=" in r.headers["server-timing"]
+
+
+def test_avisos_despues_de_responder_fuera_de_vercel(monkeypatch):
+    import app.push as push
+    a, b, p = _chat_pair("Despues")
+    client.post("/api/push/subscribe", headers=b, json={"endpoint": "https://push.example/despues", "keys": {"p256dh": "B", "auth": "x"}})
+    sent = []
+    monkeypatch.setattr(push, "webpush", lambda info, data, **kw: sent.append(info["endpoint"]))
+    assert client.post(f"/api/people/{p['id']}/chat", headers=a, json={"body": "hola"}).status_code == 201
+    assert sent == ["https://push.example/despues"]   # BackgroundTasks: después de la respuesta, pero se envía
+
+
+def test_chat_sondeo_incremental():
+    a, b, p = _chat_pair("Sondeo")
+    b_p = client.get("/api/people", headers=b).json()[0]
+    first = client.post(f"/api/people/{p['id']}/chat", headers=a, json={"body": "uno"}).json()
+    full = client.get(f"/api/people/{p['id']}/chat", headers=a).json()
+    assert full["partial"] is False and [m["body"] for m in full["messages"]] == ["uno"]
+    r = client.get(f"/api/people/{p['id']}/chat?after={first['id']}", headers=a).json()
+    assert r["partial"] is True and r["messages"] == [] and r["seen_upto"] is None
+    client.get(f"/api/people/{b_p['id']}/chat", headers=b)                         # b abre el chat: ve el "uno"
+    client.post(f"/api/people/{b_p['id']}/chat", headers=b, json={"body": "dos"})
+    r = client.get(f"/api/people/{p['id']}/chat?after={first['id']}", headers=a).json()
+    assert [m["body"] for m in r["messages"]] == ["dos"] and r["seen_upto"] == first["id"]
+    # Solo mensajes de esta conversación
+    c, d, q = _chat_pair("Ajeno")
+    client.post(f"/api/people/{q['id']}/chat", headers=c, json={"body": "secreto"})
+    r = client.get(f"/api/people/{p['id']}/chat?after=0", headers=a).json()
+    assert [m["body"] for m in r["messages"]] == ["uno", "dos"]
+
+
+def test_mapa_completa_lugares_pendientes(monkeypatch):
+    """Si la búsqueda de coordenadas no llegó a terminar (Vercel), el mapa la completa al abrirse."""
+    import app.routers.memories as mem
+    from app.database import SessionLocal
+    from app.models import Memory
+    a, b, p = _chat_pair("Pendiente")
+    monkeypatch.setattr(mem, "geocode", lambda text: None)
+    m = save(a, "Playa", people=[p], location="Sitges")
+    with SessionLocal() as db:
+        row = db.get(Memory, m["id"])
+        assert row.geo_tried is True and row.lat is None
+        row.geo_tried = None                       # como si el hilo se hubiera congelado antes de terminar
+        db.commit()
+    monkeypatch.setattr(mem, "geocode", lambda text: (41.23, 1.81) if text == "Sitges" else None)
+    r = client.get(f"/api/memories/map?person_id={p['id']}", headers=a).json()
+    assert [(x["memory_id"], x["lat"]) for x in r] == [(m["id"], 41.23)]

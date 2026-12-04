@@ -5,7 +5,9 @@ import base64
 import json
 import logging
 
-from sqlalchemy import select
+from concurrent.futures import ThreadPoolExecutor, wait
+
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -47,30 +49,64 @@ def public_key(db: Session) -> str:
     return _vapid(db)[1]
 
 
-def send_push(db: Session, user_ids, title: str, body: str, url: str = "/", tag: str | None = None) -> int:
-    """Envía el aviso a todos los móviles de esos usuarios. Devuelve cuántos se entregaron."""
+PUSH_BUDGET = 2.0   # tope en total para un envío: todos los móviles a la vez, nunca uno detrás de otro
+_pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="rehomi-push")
+
+
+def _prepare(db: Session, user_ids, title: str, body: str, url: str, tag: str | None):
+    """Lo que necesita la base de datos (rápido, dentro de la petición): los móviles y la clave VAPID."""
     ids = {u for u in user_ids if u}
     if not ids:
-        return 0
-    subs = db.scalars(select(PushSubscription).where(PushSubscription.user_id.in_(ids))).all()
+        return None
+    subs = db.execute(select(PushSubscription.id, PushSubscription.endpoint, PushSubscription.p256dh, PushSubscription.auth)
+                      .where(PushSubscription.user_id.in_(ids))).all()
     if not subs:
-        return 0
+        return None
     vapid, _ = _vapid(db)
     payload = json.dumps({"title": title, "body": body, "url": url, "tag": tag})
-    sent, dead = 0, []
-    for s in subs:
-        try:
-            webpush({"endpoint": s.endpoint, "keys": {"p256dh": s.p256dh, "auth": s.auth}}, data=payload,
-                    vapid_private_key=vapid, vapid_claims=dict(CLAIMS), ttl=86400, timeout=5)
-            sent += 1
-        except Exception as exc:  # noqa: BLE001 - un aviso fallido no debe romper la app
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            if status in (404, 410):
-                dead.append(s)
-            else:
-                log.warning("Aviso no entregado (%s): %s", status, exc)
-    for s in dead:
-        db.delete(s)
+    return [tuple(s) for s in subs], vapid, payload
+
+
+def _send_one(sub, vapid, payload) -> str:
+    """'ok', 'dead' (el móvil ya no existe) o 'fail'."""
+    _id, endpoint, p256dh, auth = sub
+    try:
+        webpush({"endpoint": endpoint, "keys": {"p256dh": p256dh, "auth": auth}}, data=payload,
+                vapid_private_key=vapid, vapid_claims=dict(CLAIMS), ttl=86400, timeout=5)
+        return "ok"
+    except Exception as exc:  # noqa: BLE001 - un aviso fallido no debe romper la app
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        if status in (404, 410):
+            return "dead"
+        log.warning("Aviso no entregado (%s): %s", status, exc)
+        return "fail"
+
+
+def _deliver(prepared, budget: float = PUSH_BUDGET) -> int:
+    """Envía a todos los móviles en paralelo y espera como mucho `budget` segundos en total.
+    No usa la sesión de la petición: los móviles caducados se borran con una sesión propia."""
+    subs, vapid, payload = prepared
+    futures = {_pool.submit(_send_one, s, vapid, payload): s for s in subs}
+    done, _ = wait(futures, timeout=budget)
+    results = {futures[f][0]: f.result() for f in done}
+    dead = [sid for sid, r in results.items() if r == "dead"]
     if dead:
-        db.commit()
-    return sent
+        from .database import SessionLocal
+        with SessionLocal() as db:
+            db.execute(delete(PushSubscription).where(PushSubscription.id.in_(dead)))
+            db.commit()
+    return sum(r == "ok" for r in results.values())
+
+
+def send_push(db: Session, user_ids, title: str, body: str, url: str = "/", tag: str | None = None,
+              later=None) -> int:
+    """Envía el aviso a todos los móviles de esos usuarios, en paralelo.
+    Con `later` (app/later.py) se envía después de responder y devuelve cuántos móviles hay;
+    sin él (el cron) espera, como mucho PUSH_BUDGET s, y devuelve cuántos se entregaron."""
+    prepared = _prepare(db, user_ids, title, body, url, tag)
+    if not prepared:
+        return 0
+    if later is not None:
+        later.add(_deliver, prepared)
+        return len(prepared[0])
+    return _deliver(prepared)

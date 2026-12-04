@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { mediaUrl } from '../../api/client'
+import { thumb } from '../../api/client'
 import Icon from '../../components/Icon'
 import { AppShell, EmptyState, ErrorBox, Spinner, TopBar, formatDate } from '../../components/ui'
 import { useApi } from '../../hooks'
@@ -14,7 +14,7 @@ const escape = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<':
 
 /** Pin propio (coral, con la foto si la hay): sin imágenes externas de Leaflet. */
 function pin(p) {
-  const img = p.thumb_url ? `<img src="${escape(mediaUrl(p.thumb_url))}" alt="" />` : '<span class="map-pin-dot"></span>'
+  const img = p.thumb_url ? `<img src="${escape(thumb(p.thumb_url, 96))}" alt="" loading="lazy" decoding="async" />` : '<span class="map-pin-dot"></span>'
   return L.divIcon({ className: 'map-pin', html: `<span class="map-pin-body">${img}</span>`, iconSize: [44, 52], iconAnchor: [22, 50] })
 }
 

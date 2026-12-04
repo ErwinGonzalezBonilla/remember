@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, mediaUrl } from '../../api/client'
+import { api, mediaUrl, thumb } from '../../api/client'
 import Icon from '../../components/Icon'
 import { formatDate } from '../../components/ui'
 import { MilestoneBadge } from './Milestone'
@@ -13,10 +13,11 @@ export const BURST_MS = 800
 
 function Cover({ memory }) {
   const url = mediaUrl(memory.media_url)
-  if (memory.kind === 'photo') return <img src={url} alt="" loading="lazy" />
+  // En la cuadrícula, la versión pequeña (si el almacén la ofrece), sin cargar las que no se ven
+  if (memory.kind === 'photo') return <img src={thumb(memory.media_url, 480)} alt="" loading="lazy" decoding="async" />
   if (memory.kind === 'video') {
     // Con miniatura no hace falta cargar el video: la cuadrícula va mucho más rápida
-    if (memory.poster_url) return <img src={mediaUrl(memory.poster_url)} alt="" loading="lazy" />
+    if (memory.poster_url) return <img src={thumb(memory.poster_url, 480)} alt="" loading="lazy" decoding="async" />
     return <video src={`${url}#t=0.1`} muted playsInline preload="metadata" />
   }
   return (

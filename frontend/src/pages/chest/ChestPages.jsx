@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import { AppShell, EmptyState, ErrorBox, Spinner, TopBar, ageAt, formatDate } from '../../components/ui'
-import { mediaUrl } from '../../api/client'
+import { mediaUrl, thumb } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks'
 import CalendarPage from '../CalendarPage'
@@ -103,7 +103,7 @@ export function ChestGallery({ kind }) {
                 <Link to={`/recuerdo/${it.memory_id}`} className="chest-gallery-item"
                   aria-label={`${it.title}, ${formatDate(it.happened_on)}`}>
                   {photo || it.poster_url
-                    ? <img src={mediaUrl(photo ? it.url : it.poster_url)} alt="" loading="lazy" />
+                    ? <img src={thumb(photo ? it.url : it.poster_url, 360)} alt="" loading="lazy" decoding="async" />
                     : <video src={`${mediaUrl(it.url)}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" />}
                   {!photo && <span className="chest-play small" aria-hidden="true"><Icon name="play" size={16} filled /></span>}
                 </Link>

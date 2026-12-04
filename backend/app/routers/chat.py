@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from ..later import Later, get_later
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
 from ..models import ChatMessage, Person, User
@@ -52,8 +53,10 @@ def _connected(person_id: int, user: User, db: Session) -> tuple[Person, User]:
 
 
 @router.get("/people/{person_id}/chat", response_model=ChatOut)
-def get_chat(person_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Los últimos mensajes, del más antiguo al más nuevo. Al abrirlo, lo recibido queda como visto."""
+def get_chat(person_id: int, after: int | None = Query(None, ge=0, description="Solo los mensajes posteriores a este id"),
+             user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Los últimos mensajes, del más antiguo al más nuevo. Al abrirlo, lo recibido queda como visto.
+    Con `after` (el sondeo cada 2 s) solo devuelve los nuevos y `seen_upto`: así cada consulta pesa casi nada."""
     person = get_own_person(person_id, user, db)
     other = other_user(person, user, db)
     if not other:
@@ -61,6 +64,13 @@ def get_chat(person_id: int, user: User = Depends(get_current_user), db: Session
     db.execute(update(ChatMessage).where(ChatMessage.sender_id == other.id, ChatMessage.recipient_id == user.id,
                                          ChatMessage.read_at.is_(None)).values(read_at=datetime.now(timezone.utc)))
     db.commit()
+    if after is not None:
+        rows = db.scalars(select(ChatMessage).where(between(user.id, other.id), ChatMessage.id > after)
+                          .order_by(ChatMessage.id).limit(PAGE)).all()
+        seen = db.scalar(select(func.max(ChatMessage.id)).where(
+            ChatMessage.sender_id == user.id, ChatMessage.recipient_id == other.id, ChatMessage.read_at.is_not(None)))
+        return ChatOut(can_chat=True, name=person.name, avatar_url=person.photo_url or other.avatar_url,
+                       messages=[to_out(m, user) for m in rows], partial=True, seen_upto=seen)
     rows = db.scalars(select(ChatMessage).where(between(user.id, other.id))
                       .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc()).limit(PAGE)).all()
     return ChatOut(can_chat=True, name=person.name, avatar_url=person.photo_url or other.avatar_url,
@@ -68,7 +78,7 @@ def get_chat(person_id: int, user: User = Depends(get_current_user), db: Session
 
 
 @router.post("/people/{person_id}/chat", response_model=ChatMessageOut, status_code=201)
-async def send(person_id: int, data: ChatIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def send(person_id: int, data: ChatIn, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     person, other = _connected(person_id, user, db)
     body = (data.body or "").strip() or None
     media_url = None
@@ -86,7 +96,7 @@ async def send(person_id: int, data: ChatIn, user: User = Depends(get_current_us
     # Aviso en su móvil, que abre el chat desde su cofre (un aviso por conversación: el nuevo sustituye al anterior)
     theirs = db.scalar(select(Person.id).where(Person.owner_id == other.id, Person.linked_user_id == user.id))
     preview = body if data.kind == "text" else ("📷 Foto" if data.kind == "photo" else "🎤 Nota de voz")
-    send_push(db, [other.id], user.full_name.split(" ")[0], preview[:120], f"/personas/{theirs}/chat", tag=f"chat-{user.id}")
+    send_push(db, [other.id], user.full_name.split(" ")[0], preview[:120], f"/personas/{theirs}/chat", tag=f"chat-{user.id}", later=later)
     return to_out(msg, user)
 
 

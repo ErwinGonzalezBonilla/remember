@@ -8,6 +8,7 @@ import { useApi } from '../../hooks'
 import CommentsSheet from './CommentsSheet'
 import { BURST_MS, useHeart } from './MemoryCard'
 import MemoryEdit from './MemoryEdit'
+import { markNoticesRead } from '../Notifications'
 import { MilestoneBadge } from './Milestone'
 import { ReactionButton } from './Reactions'
 import { copyLink, downloadItem, shareMemory } from './share'
@@ -433,8 +434,9 @@ export default function MemoryDetail() {
   const { id } = useParams()
   const { user } = useAuth()
   const { data, setData, loading, error } = useApi(`/api/memories/${id}`)
+  useEffect(() => { markNoticesRead((n) => String(n.memory_id) === id) }, [id])
 
   if (loading && !data) return <AppShell nav={false}><Spinner /></AppShell>
-  if (error) return <AppShell nav={false}><TopBar title="Recuerdo" /><ErrorBox error={error} /></AppShell>
+  if (error && !data) return <AppShell nav={false}><TopBar title="Recuerdo" /><ErrorBox error={error} /></AppShell>
   return <Viewer key={data.id} memory={data} setMemory={setData} me={user} />
 }

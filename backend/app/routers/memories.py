@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from ..later import Later, get_later
 from ..database import get_db
 from ..deps import get_current_user, get_own_person, get_visible_memory, visible_to
 from ..on_this_day import memory_day, on_this_day, utc_today
@@ -27,6 +28,10 @@ ALBUM_KINDS = {"photo", "video"}
 # Carga en bloque lo que necesita to_out(): ~6 consultas en total en vez de 4-5 por recuerdo
 EAGER = (joinedload(Memory.author), selectinload(Memory.tags).joinedload(MemoryTag.person),
          selectinload(Memory.reactions), selectinload(Memory.comments), selectinload(Memory.media))
+
+
+# El detalle, además, con quién escribió cada comentario
+DETAIL = (*EAGER[:3], selectinload(Memory.comments).joinedload(Comment.author), selectinload(Memory.media))
 
 
 def media_items(memory: Memory) -> list[MediaItemOut]:
@@ -130,6 +135,22 @@ def _require_author(memory: Memory, user: User):
         raise HTTPException(403, "Solo quien guardó este recuerdo puede cambiarlo.")
 
 
+def locate_memory(memory_id: int, location: str):
+    """Coordenadas del lugar (Nominatim), después de responder. Con su propia sesión: la de la petición ya se cerró.
+    Si mientras tanto cambiaron el lugar, no se toca."""
+    from ..database import SessionLocal
+    coords = geocode(location)
+    with SessionLocal() as db:
+        memory = db.get(Memory, memory_id)
+        if memory and memory.location == location:
+            if coords:
+                memory.lat, memory.lng = coords
+            memory.geo_tried = True
+            db.commit()
+
+
+LOCATE_ON_MAP = 2   # lugares sin coordenadas que el mapa completa en cada visita (Nominatim: 1 por segundo)
+
 def chest_condition(person_id: int, user: User, db: Session):
     """El cofre de una persona: lo que tú etiquetaste con ella y, si está conectada,
     también lo que ella guardó y etiquetó contigo (lo que compartís). Siempre junto a visible_to(user)."""
@@ -166,7 +187,16 @@ def chest_media(
 @router.get("/memories/map", response_model=list[MapPointOut])
 def chest_map(person_id: int = Query(..., description="El cofre de esta persona"),
               user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Mapa del cofre: los recuerdos compartidos con esa persona que tienen lugar con coordenadas."""
+    """Mapa del cofre: los recuerdos compartidos con esa persona que tienen lugar con coordenadas.
+    Antes completa unos pocos lugares que aún no se buscaron (p. ej. si en Vercel la búsqueda no llegó a terminar)."""
+    pending = db.execute(select(Memory.id, Memory.location).where(
+        visible_to(user), chest_condition(person_id, user, db), Memory.author_id == user.id,
+        Memory.location.is_not(None), Memory.lat.is_(None), Memory.geo_tried.is_not(True))
+        .order_by(Memory.id.desc()).limit(LOCATE_ON_MAP)).all()
+    if pending:
+        for memory_id, location in pending:
+            locate_memory(memory_id, location)
+        db.expire_all()
     q = (select(Memory).where(visible_to(user), chest_condition(person_id, user, db),
                               Memory.lat.is_not(None), Memory.lng.is_not(None))
          .order_by(Memory.happened_on.desc().nulls_last(), Memory.created_at.desc()).limit(500))
@@ -212,7 +242,7 @@ async def create_memory(
     poster_key: str | None = Form(None, description="Miniatura del video (JPEG) ya subida"),
     media_keys: str | None = Form(None, description='Álbum: lista JSON [{"key", "kind", "poster_key"}]'),
     idea_audio: int | None = Form(None, description="Audio: reutilizar la nota de voz de esta idea tuya"),
-    user: User = Depends(get_current_user),
+    later: Later = Depends(get_later), user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     if kind not in KINDS:
@@ -247,14 +277,13 @@ async def create_memory(
         tags=[MemoryTag(person_id=p.id) for p in people], media=album,
     )
     _sync_cover(memory)  # con álbum, el tipo y la portada son los del primer elemento
-    if memory.location:
-        # Para el mapa del cofre. Si no se encuentra (o no hay red), el recuerdo se guarda igual, sin punto.
-        from starlette.concurrency import run_in_threadpool
-        memory.lat, memory.lng = await run_in_threadpool(geocode, memory.location) or (None, None)
     db.add(memory)
     db.commit()
     db.refresh(memory)
-    notify_tagged(memory, {p.id for p in people}, user, db)
+    if memory.location:
+        # Para el mapa del cofre, después de responder. Si no se encuentra, el recuerdo se queda sin punto.
+        later.add_nowait(locate_memory, memory.id, memory.location)
+    notify_tagged(memory, {p.id for p in people}, user, db, later=later)
     return to_out(memory, user)
 
 
@@ -276,13 +305,13 @@ def memories_on_this_day(
 
 @router.get("/memories/{memory_id}", response_model=MemoryDetailOut)
 def get_memory(memory_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    memory = get_visible_memory(memory_id, user, db)
+    memory = get_visible_memory(memory_id, user, db, DETAIL)
     mark_memory_read(memory.id, user, db)
     return to_detail(memory, user)
 
 
 @router.put("/memories/{memory_id}", response_model=MemoryDetailOut)
-def update_memory(memory_id: int, data: MemoryUpdate, user: User = Depends(get_current_user),
+def update_memory(memory_id: int, data: MemoryUpdate, later: Later = Depends(get_later), user: User = Depends(get_current_user),
                   db: Session = Depends(get_db)):
     memory = get_visible_memory(memory_id, user, db)
     _require_author(memory, user)
@@ -290,8 +319,9 @@ def update_memory(memory_id: int, data: MemoryUpdate, user: User = Depends(get_c
     memory.title = data.title.strip()
     memory.description = (data.description or "").strip() or None
     location = (data.location or "").strip() or None
-    if location != memory.location or (location and memory.lat is None):
-        memory.lat, memory.lng = geocode(location) or (None, None)
+    relocate = location != memory.location or (location and memory.lat is None)
+    if relocate:
+        memory.lat = memory.lng = memory.geo_tried = None
     memory.location = location
     memory.happened_on = data.happened_on
     if "milestone" in data.model_fields_set:  # si no lo envían, se queda como estaba
@@ -301,7 +331,9 @@ def update_memory(memory_id: int, data: MemoryUpdate, user: User = Depends(get_c
     memory.tags = [t for t in memory.tags if t.person_id in wanted] + [MemoryTag(person_id=pid) for pid in added]
     db.commit()
     db.refresh(memory)
-    notify_tagged(memory, added, user, db)
+    if relocate and location:
+        later.add_nowait(locate_memory, memory.id, location)
+    notify_tagged(memory, added, user, db, later=later)
     return to_detail(memory, user)
 
 
@@ -378,7 +410,7 @@ def star(memory_id: int, data: StarIn, user: User = Depends(get_current_user), d
 
 
 @router.put("/memories/{memory_id}/reaction", response_model=MemoryOut)
-def react(memory_id: int, data: ReactionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def react(memory_id: int, data: ReactionIn, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     memory = get_visible_memory(memory_id, user, db)
     existing = next((r for r in memory.reactions if r.user_id == user.id), None)
     if existing:
@@ -388,7 +420,7 @@ def react(memory_id: int, data: ReactionIn, user: User = Depends(get_current_use
     db.commit()
     if memory.author_id != user.id:
         send_push(db, [memory.author_id], f"{user.full_name.split(' ')[0]} reaccionó {data.emoji} a tu recuerdo",
-                  f"«{memory.title}»", f"/recuerdo/{memory.id}", tag=f"reaction-{memory.id}")
+                  f"«{memory.title}»", f"/recuerdo/{memory.id}", tag=f"reaction-{memory.id}", later=later)
     return to_out(memory, user)
 
 
@@ -404,7 +436,7 @@ def unreact(memory_id: int, user: User = Depends(get_current_user), db: Session 
 
 # ---------- Comentarios ----------
 @router.post("/memories/{memory_id}/comments", response_model=MemoryDetailOut, status_code=201)
-def add_comment(memory_id: int, data: CommentIn, user: User = Depends(get_current_user),
+def add_comment(memory_id: int, data: CommentIn, later: Later = Depends(get_later), user: User = Depends(get_current_user),
                 db: Session = Depends(get_db)):
     memory = get_visible_memory(memory_id, user, db)
     parent = None
@@ -417,7 +449,7 @@ def add_comment(memory_id: int, data: CommentIn, user: User = Depends(get_curren
     memory.comments.append(Comment(author_id=user.id, body=data.body.strip(), parent_id=parent.id if parent else None))
     db.commit()
     db.refresh(memory)
-    notify_comment(memory, user, db, data.body.strip(), reply_to=parent)
+    notify_comment(memory, user, db, data.body.strip(), reply_to=parent, later=later)
     return to_detail(memory, user)
 
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api/client'
+import { api, cache } from '../api/client'
 import { AppShell, Avatar, EmptyState, ErrorBox, Spinner, TopBar } from '../components/ui'
 import { useApi } from '../hooks'
 import PushToggle from '../components/PushToggle'
@@ -24,6 +24,14 @@ export function noticeText(n) {
   return <><b>{first}</b> guardó {KIND[n.memory_kind] || 'un recuerdo'} contigo: «{n.memory_title}»</>
 }
 
+/** Al abrir un recuerdo o una idea, sus avisos quedan leídos también en la caché (el servidor ya lo hace al verlos). */
+export function markNoticesRead(match) {
+  cache.update('/api/notifications', (d) => {
+    const hit = d.items.filter((n) => !n.read && match(n)).length
+    return hit ? { ...d, unread: Math.max(0, d.unread - hit), items: d.items.map((n) => (match(n) ? { ...n, read: true } : n)) } : d
+  })
+}
+
 /** Adónde lleva cada aviso: al recuerdo o a la idea compartida. */
 export const noticeLink = (n) => (n.idea_id ? `/idea/${n.idea_id}` : `/recuerdo/${n.memory_id}`)
 
@@ -31,8 +39,14 @@ export const noticeLink = (n) => (n.idea_id ? `/idea/${n.idea_id}` : `/recuerdo/
 export default function Notifications() {
   const { data, loading, error } = useApi('/api/notifications')
 
+  // Leídos al momento (la campanita del inicio ya sale sin número); esta pantalla sigue resaltando los nuevos.
+  // Si el servidor da error, se deshace.
   useEffect(() => {
-    if (data?.unread) api('/api/notifications/read', { method: 'POST' }).catch(() => {})
+    if (!data?.unread) return
+    const before = data
+    cache.set('/api/notifications', { ...data, unread: 0, items: data.items.map((n) => ({ ...n, read: true })) })
+    api('/api/notifications/read', { method: 'POST', invalidate: false })
+      .catch(() => cache.set('/api/notifications', before))
   }, [data])
 
   return (

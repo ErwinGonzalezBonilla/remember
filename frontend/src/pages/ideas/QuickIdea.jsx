@@ -5,7 +5,7 @@ import BottomSheet from '../../components/BottomSheet'
 import Icon from '../../components/Icon'
 import { Avatar, ErrorBox, relationText } from '../../components/ui'
 import { useApi } from '../../hooks'
-import { progressText, tooBig, uploadFile, withMime } from '../../media'
+import { tooBig, uploadFile, withMime } from '../../media'
 import VoiceRecorder from '../memories/VoiceRecorder'
 import { CATEGORIES, duration, lastPerson } from './ideaUtils'
 
@@ -42,21 +42,44 @@ export function CategoryChips({ value, onChange }) {
   )
 }
 
+/** Sube la nota de voz (si la hay) y guarda la idea. Lo usa quien abrió la captura, ya con la hoja cerrada. */
+export async function persistIdea(draft) {
+  const audioKey = draft.audio ? await uploadFile(draft.audio.file, 'audio') : null
+  const idea = await api('/api/ideas', { method: 'POST', body: {
+    person_id: draft.person, text: draft.text.trim() || null, references: draft.refs.trim() || null,
+    category: draft.category || null, audio_key: audioKey, audio_duration: draft.audio ? draft.audio.seconds : null,
+  } })
+  lastPerson.set(draft.person)
+  return idea
+}
+
+/** La idea tal y como se verá en la lista mientras se guarda (UI optimista). */
+export function pendingIdea(draft, people) {
+  const p = people?.find((x) => x.id === draft.person)
+  const now = new Date().toISOString()
+  return {
+    id: `tmp-${Date.now()}`, pending: true, mine: true, author_name: '', person: p ? { id: p.id, name: p.name, photo_url: p.photo_url, is_linked: p.is_linked } : null,
+    text: draft.text.trim() || null, references: draft.refs.trim() || null, category: draft.category || null,
+    audio_url: null, audio_preview: draft.audio ? URL.createObjectURL(draft.audio.file) : null,
+    audio_duration: draft.audio?.seconds ?? null, shared: false, created_at: now, updated_at: now,
+  }
+}
+
 /**
  * Guardar una idea en segundos: se abre lista para grabar; el texto, la referencia y la categoría son opcionales.
- * Al guardar llama a onSaved(idea) y se cierra: nada más.
+ * Al tocar "Guardar idea" llama a onSave(borrador) y se cierra al momento: quien la abrió la guarda por detrás
+ * (persistIdea) y, si falla, la vuelve a abrir con `initial` para no perder nada.
  */
-export default function QuickIdea({ onClose, onSaved, personId }) {
+export default function QuickIdea({ onClose, onSave, personId, initial }) {
   const { data: people } = useApi('/api/people')
-  const [person, setPerson] = useState(personId || null)
-  const [audio, setAudio] = useState(null)          // { file, seconds, url }
-  const [showText, setShowText] = useState(false)
-  const [showRef, setShowRef] = useState(false)
-  const [text, setText] = useState('')
-  const [refs, setRefs] = useState('')
-  const [category, setCategory] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState('')
+  const [person, setPerson] = useState(initial?.person || personId || null)
+  const [audio, setAudio] = useState(() => (initial?.audio ? { ...initial.audio, url: URL.createObjectURL(initial.audio.file) } : null))
+  const [showText, setShowText] = useState(Boolean(initial?.text))
+  const [showRef, setShowRef] = useState(Boolean(initial?.refs))
+  const [text, setText] = useState(initial?.text || '')
+  const [refs, setRefs] = useState(initial?.refs || '')
+  const [category, setCategory] = useState(initial?.category || '')
+  const [error, setError] = useState(initial?.error || '')
   const [recState, setRecState] = useState('idle')
 
   // Preselecciona el último cofre usado (si sigue en tu lista); si no, el primero
@@ -75,29 +98,13 @@ export default function QuickIdea({ onClose, onSaved, personId }) {
     setAudio({ file, seconds, url: URL.createObjectURL(file) })
   }
 
-  async function save(e) {
+  function save(e) {
     e.preventDefault()
     if (recState === 'recording' || recState === 'paused') return setError('Toca «Terminar» para acabar la grabación antes de guardar.')
     if (!person) return setError('Elige en qué cofre guardarla.')
     if (!audio && !text.trim()) return setError('Graba un audio o escribe algo para guardar la idea.')
-    setError('')
-    try {
-      let audioKey = null
-      if (audio) {
-        setBusy(progressText('audio'))
-        audioKey = await uploadFile(audio.file, 'audio', (pct) => setBusy(progressText('audio', pct)))
-      }
-      setBusy('Guardando…')
-      const idea = await api('/api/ideas', { method: 'POST', body: {
-        person_id: person, text: text.trim() || null, references: refs.trim() || null, category: category || null,
-        audio_key: audioKey, audio_duration: audio ? audio.seconds : null,
-      } })
-      lastPerson.set(person)
-      onSaved(idea)
-    } catch (err) {
-      setError(err.message)
-      setBusy('')
-    }
+    lastPerson.set(person)
+    onSave({ person, text, refs, category, audio: audio && { file: audio.file, seconds: audio.seconds } })
   }
 
   return (
@@ -148,9 +155,39 @@ export default function QuickIdea({ onClose, onSaved, personId }) {
         </section>
 
         <ErrorBox error={error} />
-        <button className="btn btn-primary" disabled={!!busy}>{busy || <><Icon name="bulb" size={18} stroke={2} /> Guardar idea</>}</button>
+        <button className="btn btn-primary"><Icon name="bulb" size={18} stroke={2} /> Guardar idea</button>
         <small className="hint center"><Icon name="lock" size={13} /> Solo tú la verás hasta que decidas compartirla.</small>
       </form>
     </BottomSheet>
   )
+}
+
+/**
+ * La captura rápida con guardado optimista: "Idea guardada" sale al momento y la hoja se cierra.
+ * onPending(temporal) / onSaved(temporal, idea) / onFailed(temporal) permiten a una lista mostrarla ya.
+ * Si el servidor da error, la idea se quita y la hoja se abre otra vez con lo escrito y grabado.
+ */
+export function useQuickIdea(showToast, { personId, onPending, onSaved, onFailed } = {}) {
+  const [state, setState] = useState(null)        // null (cerrada) | { initial }
+  const { data: people } = useApi('/api/people')
+
+  function save(draft) {
+    setState(null)
+    showToast('Idea guardada · solo tú la ves')
+    const temp = pendingIdea(draft, people)
+    onPending?.(temp)
+    persistIdea(draft)
+      .then((idea) => onSaved?.(temp, idea))
+      .catch((err) => {
+        onFailed?.(temp)
+        showToast('No se pudo guardar la idea')
+        setState({ initial: { ...draft, error: `No se pudo guardar: ${err.message}` } })
+      })
+      .finally(() => { if (temp.audio_preview) setTimeout(() => URL.revokeObjectURL(temp.audio_preview), 60000) })
+  }
+
+  const sheet = state && (
+    <QuickIdea personId={personId} initial={state.initial} onClose={() => setState(null)} onSave={save} />
+  )
+  return [sheet, () => setState({})]
 }

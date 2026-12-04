@@ -74,7 +74,8 @@ function Comment({ c, me, memory, onReply, onDelete, reply = false }) {
         <strong>{c.author_id === me.id ? 'Tú' : c.author_name}</strong>
         <p>{c.body}</p>
         <div className="sheet-comment-meta">
-          <small className="muted"><time dateTime={c.created_at}>{ago(c.created_at)}</time></small>
+          <small className="muted"><time dateTime={c.created_at}>{c.pending ? 'Enviando…' : ago(c.created_at)}</time></small>
+          {!c.pending && <>
           <button type="button" className="btn-text" onClick={() => onReply(c)}
             aria-label={`Responder a ${c.author_id === me.id ? 'tu comentario' : c.author_name}`}>Responder</button>
           {canDelete && (
@@ -83,6 +84,7 @@ function Comment({ c, me, memory, onReply, onDelete, reply = false }) {
               <Icon name="trash" size={15} />
             </button>
           )}
+          </>}
         </div>
       </div>
     </div>
@@ -118,15 +120,24 @@ export default function CommentsSheet({ memory, me, onChange, onClose }) {
 
   async function send(e) {
     e.preventDefault()
-    if (!text.trim() || sending) return
+    const body = text.trim()
+    if (!body || sending) return
     setErr(''); setSending(true)
+    // Al momento: el comentario aparece ya ("Enviando…") y se cambia por el del servidor al confirmarse
+    const before = memory.comments
+    const parent = replyTo ? replyTo.parent_id || replyTo.id : null
+    const temp = { id: `tmp-${Date.now()}`, pending: true, body, parent_id: parent, created_at: new Date().toISOString(),
+      author_id: me.id, author_name: me.full_name, author_avatar: me.avatar_url }
+    onChange({ comments: [...before, temp], comment_count: before.length + 1 })
+    setText('')
+    setReplyTo(null)
     try {
       onChange(await api(`/api/memories/${memory.id}/comments`, {
-        method: 'POST', body: { body: text, ...(replyTo ? { parent_id: replyTo.id } : {}) },
+        method: 'POST', body: { body, ...(parent ? { parent_id: parent } : {}) },
       }))
-      setText('')
-      setReplyTo(null)
     } catch (e2) {
+      onChange({ comments: before, comment_count: before.length })   // se deshace
+      setText(body)
       setErr(e2.message)
     } finally {
       setSending(false)
@@ -137,12 +148,15 @@ export default function CommentsSheet({ memory, me, onChange, onClose }) {
     const replies = memory.comments.filter((x) => x.parent_id === c.id).length
     if (replies && !confirm(`¿Borrar el comentario y sus ${replies === 1 ? 'respuesta' : `${replies} respuestas`}?`)) return
     setErr('')
+    const before = memory.comments
+    // Al momento (con sus respuestas); se deshace si el servidor da error
+    const after = before.filter((x) => x.id !== c.id && x.parent_id !== c.id)
+    onChange({ comments: after, comment_count: after.length })
+    if (replyTo && (replyTo.id === c.id || replyTo.parent_id === c.id)) setReplyTo(null)
     try {
       await api(`/api/comments/${c.id}`, { method: 'DELETE' })
-      // Al borrar un comentario se borran también sus respuestas
-      onChange({ comments: memory.comments.filter((x) => x.id !== c.id && x.parent_id !== c.id) })
-      if (replyTo && (replyTo.id === c.id || replyTo.parent_id === c.id)) setReplyTo(null)
     } catch (e2) {
+      onChange({ comments: before, comment_count: before.length })
       setErr(e2.message)
     }
   }

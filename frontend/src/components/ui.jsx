@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { mediaUrl } from '../api/client'
+import { thumb } from '../api/client'
 import { useApi } from '../hooks'
 import Icon from './Icon'
 
@@ -213,10 +213,10 @@ export function greeting() {
 
 /* ---------- Componentes ---------- */
 export function Avatar({ name = '?', src, size = 44 }) {
-  const url = mediaUrl(src)
+  const url = thumb(src, size * 2)   // el doble, para pantallas retina
   return (
     <div className="avatar" style={{ width: size, height: size, fontSize: size * 0.4 }}>
-      {url ? <img src={url} alt="" /> : name.trim().charAt(0).toUpperCase()}
+      {url ? <img src={url} alt="" loading="lazy" decoding="async" /> : name.trim().charAt(0).toUpperCase()}
     </div>
   )
 }

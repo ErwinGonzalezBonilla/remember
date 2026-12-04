@@ -5,11 +5,12 @@ from html import escape
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, or_, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, idea_visible_to, visible_to
+from ..later import Later
 from ..mailer import first_name, send_email
 from ..push import send_push
 from ..models import Comment, Idea, Memory, Notification, Person, User
@@ -20,8 +21,10 @@ router = APIRouter(prefix="/api/notifications", tags=["avisos"])
 KIND_TEXT = {"photo": "una foto", "video": "un video", "audio": "un audio", "text": "una nota"}
 
 
-def notify_tagged(memory: Memory, person_ids: set[int], author: User, db: Session):
-    """Avisa (en la app y por correo) a las cuentas conectadas de las personas recién etiquetadas."""
+def notify_tagged(memory: Memory, person_ids: set[int], author: User, db: Session, later=None):
+    """Avisa (en la app y por correo) a las cuentas conectadas de las personas recién etiquetadas.
+    El correo y el aviso en el móvil van después de responder (`later`)."""
+    later = later or Later()
     if not person_ids:
         return
     users = db.scalars(select(User).join(Person, Person.linked_user_id == User.id).where(
@@ -34,8 +37,8 @@ def notify_tagged(memory: Memory, person_ids: set[int], author: User, db: Sessio
         db.add(Notification(user_id=to.id, actor_id=author.id, kind="memory_tag", memory_id=memory.id))
         db.commit()
         send_push(db, [to.id], f"{author.full_name.split(' ')[0]} guardó {KIND_TEXT.get(memory.kind, 'un recuerdo')} contigo",
-                  f"«{memory.title}»", f"/recuerdo/{memory.id}", tag=f"memory-{memory.id}")
-        send_email(
+                  f"«{memory.title}»", f"/recuerdo/{memory.id}", tag=f"memory-{memory.id}", later=later)
+        later.add(send_email,
             to.email, f"{author.full_name} guardó un recuerdo contigo", "Tienes un recuerdo nuevo 💛",
             [f"Hola, {first_name(to.full_name)}. <b>{first_name(author.full_name)}</b> guardó {KIND_TEXT.get(memory.kind, 'un recuerdo')} "
              f"contigo en Rehomi: <b>“{escape(memory.title)}”</b>.",
@@ -44,7 +47,7 @@ def notify_tagged(memory: Memory, person_ids: set[int], author: User, db: Sessio
         )
 
 
-def notify_comment(memory: Memory, commenter: User, db: Session, body: str = "", reply_to: Comment | None = None):
+def notify_comment(memory: Memory, commenter: User, db: Session, body: str = "", reply_to: Comment | None = None, later=None):
     """Avisa (en la app y en el móvil) al autor del recuerdo y a las demás personas conectadas etiquetadas.
     Si es una respuesta, quien escribió el comentario original recibe "respondió a tu comentario" en su lugar
     (nunca si se responde a sí mismo)."""
@@ -61,9 +64,9 @@ def notify_comment(memory: Memory, commenter: User, db: Session, body: str = "",
     text = (body if len(body) <= 90 else body[:88] + "…") or "Nuevo comentario"
     first = commenter.full_name.split(' ')[0]
     if to:
-        send_push(db, to, f"{first} comentó en «{memory.title}»", text, f"/recuerdo/{memory.id}", tag=f"comment-{memory.id}")
+        send_push(db, to, f"{first} comentó en «{memory.title}»", text, f"/recuerdo/{memory.id}", tag=f"comment-{memory.id}", later=later)
     if replied:
-        send_push(db, replied, f"{first} respondió a tu comentario", text, f"/recuerdo/{memory.id}", tag=f"reply-{memory.id}")
+        send_push(db, replied, f"{first} respondió a tu comentario", text, f"/recuerdo/{memory.id}", tag=f"reply-{memory.id}", later=later)
 
 
 def mark_memory_read(memory_id: int, user: User, db: Session):
@@ -86,7 +89,8 @@ def _visible(user: User):
 def list_notifications(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     q = _visible(user)
     unread = db.scalar(select(func.count()).select_from(q.where(Notification.read_at.is_(None)).subquery())) or 0
-    items = db.scalars(q.order_by(Notification.created_at.desc()).limit(40)).all()
+    items = db.scalars(q.order_by(Notification.created_at.desc()).limit(40)
+                       .options(joinedload(Notification.actor), joinedload(Notification.memory))).all()
     return NotificationsOut(unread=unread, items=[NotificationOut(
         id=n.id, kind=n.kind, created_at=n.created_at, read=n.read_at is not None,
         actor_name=n.actor.full_name, actor_avatar=n.actor.avatar_url,

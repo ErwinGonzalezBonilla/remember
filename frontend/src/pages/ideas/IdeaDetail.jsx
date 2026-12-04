@@ -11,6 +11,7 @@ import VoiceRecorder from '../memories/VoiceRecorder'
 import { IdeaStatus } from './IdeaCard'
 import { CONVERT, duration, referenceLines, timeText } from './ideaUtils'
 import { CategoryChips } from './QuickIdea'
+import { markNoticesRead } from '../Notifications'
 
 function References({ text }) {
   const lines = referenceLines(text)
@@ -63,9 +64,11 @@ export default function IdeaDetail() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [toast, showToast] = useToast()
+  useEffect(() => { markNoticesRead((n) => String(n.idea_id) === id) }, [id])
 
   useEffect(() => {
-    if (idea?.mine) setForm({ text: idea.text || '', references: idea.references || '', category: idea.category || '' })
+    // Lo que llega del servidor no pisa lo que estás escribiendo (touched): solo al abrir y después de guardar
+    if (idea?.mine) setForm((f) => (f?.touched ? f : { text: idea.text || '', references: idea.references || '', category: idea.category || '' }))
   }, [idea])
   useEffect(() => () => { if (newAudio?.url) URL.revokeObjectURL(newAudio.url) }, [newAudio])
 
@@ -75,7 +78,7 @@ export default function IdeaDetail() {
   if (!form) return <AppShell><TopBar title="Idea" /><Spinner /></AppShell>
 
   const name = idea.person?.name.split(' ')[0] || 'esa persona'
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value, touched: true }))
   const hasAudio = !!newAudio || (!!idea.audio_url && !removeAudio)
   const dirty = form.text !== (idea.text || '') || form.references !== (idea.references || '')
     || form.category !== (idea.category || '') || !!newAudio || removeAudio
@@ -102,7 +105,9 @@ export default function IdeaDetail() {
         body.audio_duration = newAudio.seconds
       } else if (removeAudio) body.remove_audio = true
       setBusy('Guardando…')
-      setIdea(await api(`/api/ideas/${id}`, { method: 'PATCH', body }))
+      const saved = await api(`/api/ideas/${id}`, { method: 'PATCH', body })
+      setForm(null)   // se vuelve a rellenar con lo guardado
+      setIdea(saved)
       setNewAudio(null)
       setRemoveAudio(false)
       showToast('Cambios guardados')
@@ -114,18 +119,22 @@ export default function IdeaDetail() {
       ? `¿Compartir esta idea con ${name}? ${name} podrá verla en vuestro cofre.`
       : `¿Compartir esta idea con ${name}? ${name} aún no tiene cuenta: quedará compartida y podrá verla en vuestro cofre cuando os conectéis.`
     if (!confirm(msg)) return
+    const before = idea
+    setIdea({ ...idea, shared: true, shared_at: new Date().toISOString() })   // al momento
+    showToast(`Compartida con ${name}`)
     try {
       setIdea(await api(`/api/ideas/${id}/share`, { method: 'POST' }))
-      showToast(`Compartida con ${name}`)
-    } catch (err) { setError(err.message) }
+    } catch (err) { setIdea(before); setError(err.message) }
   }
 
   async function unshare() {
     if (!confirm(`¿Dejar de compartir esta idea? ${name} ya no podrá verla.`)) return
+    const before = idea
+    setIdea({ ...idea, shared: false, shared_at: null })
+    showToast('Vuelve a ser privada')
     try {
       setIdea(await api(`/api/ideas/${id}/unshare`, { method: 'POST' }))
-      showToast('Vuelve a ser privada')
-    } catch (err) { setError(err.message) }
+    } catch (err) { setIdea(before); setError(err.message) }
   }
 
   async function remove() {
@@ -178,7 +187,7 @@ export default function IdeaDetail() {
         {form.references.trim() && form.references === (idea.references || '') && <References text={idea.references} />}
         <div className="field">
           <span className="compose-label">Categoría</span>
-          <CategoryChips value={form.category} onChange={(category) => setForm((f) => ({ ...f, category }))} />
+          <CategoryChips value={form.category} onChange={(category) => setForm((f) => ({ ...f, category, touched: true }))} />
         </div>
 
         <ErrorBox error={error} />

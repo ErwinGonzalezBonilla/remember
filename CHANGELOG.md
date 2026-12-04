@@ -2,6 +2,16 @@
 
 ## 4 de diciembre de 2026
 
+### La app va más rápida
+- **Chat al instante**: tu mensaje aparece en cuanto lo envías, con un relojito mientras llega; si falla, queda marcado **No enviado · Reintentar** (o Descartar). Las fotos y las notas de voz se ven con la vista previa del móvil mientras se suben.
+- **Mensajes nuevos antes**: con el chat abierto se pregunta cada 2 segundos solo por lo nuevo (no toda la conversación); tras 30 segundos sin mensajes, cada 5; con la app en segundo plano, nada. "Visto" se actualiza igual.
+- **Todo responde al momento**: reacciones, comentarios en recuerdos y cápsulas, destacar ⭐, marcar avisos como leídos, guardar, compartir y dejar de compartir ideas cambian en pantalla al tocar; solo se deshacen si el servidor da error. Guardar una idea cierra la hoja al momento; si no se pudo guardar, se vuelve a abrir con lo que habías grabado y escrito.
+- **Pantallas sin esperas**: inicio, cofre, recuerdos, cápsulas, calendario e ideas enseñan primero lo último que viste y se actualizan por detrás. Lo guardado se borra al cerrar la pestaña o la sesión, y cada cambio refresca solo lo afectado.
+- **El servidor responde primero**: los avisos al móvil, los correos y la búsqueda del lugar en el mapa ya no hacen esperar. En Vercel, donde no se garantiza el trabajo después de responder, los avisos salen todos a la vez y la espera tiene un tope de 2 segundos; el lugar del mapa se completa al abrir el mapa si no dio tiempo.
+- **Menos consultas**: la lista de cápsulas pasa de 40 consultas a 6 y la de avisos de 32 a 3.
+- **Imágenes más ligeras**: en listas y miniaturas se cargan solo las que se ven; con Cloudinary, además, en tamaño pequeño.
+- **Medición**: cada respuesta lleva la cabecera `Server-Timing` y las peticiones de más de 300 ms quedan en el registro.
+
 ### Ideas
 - **Guarda una idea en segundos**: pensamientos, experiencias, aprendizajes y enseñanzas que quieres conservar y quizá compartir más adelante. En el inicio hay un botón grande de micrófono, **Guardar una idea**, y un acceso **Ideas** con una bombilla.
 - La captura rápida se abre lista para grabar (el audio es lo principal; al terminar de grabar queda puesto). Debajo, **Añadir texto** y **Añadir referencia**, plegados; el cofre en fila de caras (recuerda el último que usaste) y la categoría opcional: Pensamiento, Experiencia, Aprendizaje, Enseñanza, Consejo u Otra. La fecha y la hora se guardan solas. Al guardar: "Idea guardada · solo tú la ves".

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import { relationText, AppShell, Avatar, EmptyState, ErrorBox, PageHead, RELATIONS, Spinner } from '../../components/ui'
 import { useApi } from '../../hooks'
-import { mediaUrl } from '../../api/client'
+import { thumb } from '../../api/client'
 
 export default function PeopleList() {
   const { data: people, loading, error } = useApi('/api/people')
@@ -44,7 +44,7 @@ export default function PeopleList() {
           {people.map((p) => (
             <Link key={p.id} to={`/personas/${p.id}`} className="person-tile">
               <span className="tile-photo">
-                {p.photo_url ? <img src={mediaUrl(p.photo_url)} alt="" /> : <span>{p.name.trim().charAt(0).toUpperCase()}</span>}
+                {p.photo_url ? <img src={thumb(p.photo_url, 320)} alt="" loading="lazy" decoding="async" /> : <span>{p.name.trim().charAt(0).toUpperCase()}</span>}
                 <span className={`tile-badge ${p.is_linked ? 'open' : ''}`}
                   title={p.is_linked ? 'Conectada' : 'Su cofre espera'}>{p.is_linked ? '🔓' : '🔒'}</span>
               </span>

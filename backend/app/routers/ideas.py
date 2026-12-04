@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
+from ..later import Later, get_later
 from ..database import get_db
 from ..deps import get_current_user, get_own_idea, get_own_person, get_visible_idea
 from ..models import Idea, Memory, Notification, Person, TimeCapsule, User
@@ -148,7 +149,7 @@ def delete_idea(idea_id: int, user: User = Depends(get_current_user), db: Sessio
 
 # ---------- Compartir ----------
 @router.post("/ideas/{idea_id}/share", response_model=IdeaOut)
-def share(idea_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def share(idea_id: int, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Comparte la idea en vuestro cofre. Si la persona aún no tiene cuenta, queda compartida y la verá al conectaros."""
     idea = get_own_idea(idea_id, user, db)
     if idea.shared_at:
@@ -168,7 +169,7 @@ def share(idea_id: int, user: User = Depends(get_current_user), db: Session = De
         first = user.full_name.split(" ")[0]
         preview = (idea.text or "").split("\n")[0]
         body = (preview[:88] + "…" if len(preview) > 90 else preview) or "Una nota de voz para ti"
-        send_push(db, [to_id], f"{first} compartió una idea contigo 💡", body, f"/idea/{idea.id}", tag=f"idea-{idea.id}")
+        send_push(db, [to_id], f"{first} compartió una idea contigo 💡", body, f"/idea/{idea.id}", tag=f"idea-{idea.id}", later=later)
     return to_out(idea, user)
 
 

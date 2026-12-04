@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
 import Logo from '../components/Logo'
@@ -8,7 +7,7 @@ import { useApi } from '../hooks'
 import { remainingText } from './capsules/capsuleUtils'
 import { MemoryThumb } from './memories/MemoryCard'
 import { noticeLink, noticeText } from './Notifications'
-import QuickIdea from './ideas/QuickIdea'
+import { useQuickIdea } from './ideas/QuickIdea'
 import { useToast } from '../components/Toast'
 import PushToggle from '../components/PushToggle'
 
@@ -59,8 +58,8 @@ export default function Home() {
   const { data: capsules } = useApi('/api/capsules')
   const { data: notices } = useApi('/api/notifications')
   const newTags = notices?.items.filter((n) => !n.read && (n.kind === 'memory_tag' || n.kind === 'idea_shared')).slice(0, 3) || []
-  const [capture, setCapture] = useState(false)
   const [toast, showToast] = useToast()
+  const [ideaSheet, openIdea] = useQuickIdea(showToast)
   const event = people && upcoming(people)
   const waiting = capsules?.received.filter((c) => c.status === 'sealed') || []
   const openedForMe = capsules?.received.filter((c) => c.status === 'open' && !c.my_reaction && !c.comment_count) || []
@@ -105,7 +104,7 @@ export default function Home() {
 
       {/* Ideas: capturar en segundos (el micrófono) y la lista */}
       <section className="idea-home" aria-label="Ideas">
-        <button type="button" className="idea-mic" onClick={() => setCapture(true)} aria-haspopup="dialog">
+        <button type="button" className="idea-mic" onClick={openIdea} aria-haspopup="dialog">
           <span className="idea-mic-circle"><Icon name="mic" size={26} stroke={2} /></span>
           <span className="idea-mic-text"><strong>Guardar una idea</strong><small>Un pensamiento, algo que aprendiste…</small></span>
         </button>
@@ -204,10 +203,7 @@ export default function Home() {
 
       <PrivateBadge text="Solo tú decides quién ve cada recuerdo" />
 
-      {capture && (
-        <QuickIdea onClose={() => setCapture(false)}
-          onSaved={() => { setCapture(false); showToast('Idea guardada · solo tú la ves') }} />
-      )}
+      {ideaSheet}
       {toast}
     </AppShell>
   )
