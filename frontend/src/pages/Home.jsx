@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
 import Logo from '../components/Logo'
@@ -6,7 +7,9 @@ import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks'
 import { remainingText } from './capsules/capsuleUtils'
 import { MemoryThumb } from './memories/MemoryCard'
-import { noticeText } from './Notifications'
+import { noticeLink, noticeText } from './Notifications'
+import QuickIdea from './ideas/QuickIdea'
+import { useToast } from '../components/Toast'
 import PushToggle from '../components/PushToggle'
 
 /** Próxima fecha especial (cumpleaños o aniversario) de tus personas, si cae en ≤ 30 días. */
@@ -55,7 +58,9 @@ export default function Home() {
   const { data: requests } = useApi('/api/connect/requests')
   const { data: capsules } = useApi('/api/capsules')
   const { data: notices } = useApi('/api/notifications')
-  const newTags = notices?.items.filter((n) => !n.read && n.kind === 'memory_tag').slice(0, 3) || []
+  const newTags = notices?.items.filter((n) => !n.read && (n.kind === 'memory_tag' || n.kind === 'idea_shared')).slice(0, 3) || []
+  const [capture, setCapture] = useState(false)
+  const [toast, showToast] = useToast()
   const event = people && upcoming(people)
   const waiting = capsules?.received.filter((c) => c.status === 'sealed') || []
   const openedForMe = capsules?.received.filter((c) => c.status === 'open' && !c.my_reaction && !c.comment_count) || []
@@ -98,13 +103,25 @@ export default function Home() {
       </div>
       </section>
 
+      {/* Ideas: capturar en segundos (el micrófono) y la lista */}
+      <section className="idea-home" aria-label="Ideas">
+        <button type="button" className="idea-mic" onClick={() => setCapture(true)} aria-haspopup="dialog">
+          <span className="idea-mic-circle"><Icon name="mic" size={26} stroke={2} /></span>
+          <span className="idea-mic-text"><strong>Guardar una idea</strong><small>Un pensamiento, algo que aprendiste…</small></span>
+        </button>
+        <Link to="/ideas" className="idea-shortcut">
+          <span className="idea-shortcut-icon"><Icon name="bulb" size={24} stroke={2} /></span>
+          <span>Ideas</span>
+        </Link>
+      </section>
+
       <ErrorBox error={error} />
       <PushToggle compact />
 
       {newTags.map((n) => (
-        <Link key={`n${n.id}`} to={`/recuerdo/${n.memory_id}`} className="highlight opened">
+        <Link key={`n${n.id}`} to={noticeLink(n)} className="highlight opened">
           <Avatar name={n.actor_name} src={n.actor_avatar} size={40} />
-          <span><strong>{noticeText(n)}</strong><small>Toca para verlo</small></span>
+          <span><strong>{noticeText(n)}</strong><small>{n.idea_id ? 'Toca para verla' : 'Toca para verlo'}</small></span>
           <Icon name="chevron" className="muted" />
         </Link>
       ))}
@@ -186,6 +203,12 @@ export default function Home() {
       )}
 
       <PrivateBadge text="Solo tú decides quién ve cada recuerdo" />
+
+      {capture && (
+        <QuickIdea onClose={() => setCapture(false)}
+          onSaved={() => { setCapture(false); showToast('Idea guardada · solo tú la ves') }} />
+      )}
+      {toast}
     </AppShell>
   )
 }

@@ -18,11 +18,17 @@ export const canRecord = () => typeof window !== 'undefined' && !!navigator.medi
 
 /**
  * Grabadora de notas de voz en la página: grabar, pausar y seguir, escuchar, repetir y añadir.
- * Al tocar "Añadir" llama a onRecorded(File) con audio/mp4 (Safari), audio/webm u audio/ogg.
+ * Al tocar "Añadir" llama a onRecorded(File, segundos) con audio/mp4 (Safari), audio/webm u audio/ogg.
+ * Con `instant`, la entrega en cuanto se termina de grabar (sin el paso de escuchar y añadir).
+ * `onStateChange(estado)` avisa de idle | recording | paused | done.
  */
-export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCancel }) {
+export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCancel, instant = false, onStateChange }) {
   const [state, setState] = useState('idle')   // idle | recording | paused | done
   const [seconds, setSeconds] = useState(0)
+  const secondsRef = useRef(0)
+  const latest = useRef({ onRecorded, instant })
+  latest.current = { onRecorded, instant }
+  useEffect(() => { onStateChange?.(state) }, [state, onStateChange])
   const [error, setError] = useState('')
   const [file, setFile] = useState(null)
   const [url, setUrl] = useState(null)
@@ -39,7 +45,10 @@ export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCanc
   }, [])
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
 
-  const tick = () => { clearInterval(timer.current); timer.current = setInterval(() => setSeconds((s) => s + 1), 1000) }
+  const tick = () => {
+    clearInterval(timer.current)
+    timer.current = setInterval(() => { secondsRef.current += 1; setSeconds(secondsRef.current) }, 1000)
+  }
 
   async function start() {
     setError('')
@@ -57,6 +66,7 @@ export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCanc
         const mime = (rec.mimeType || type || 'audio/webm').split(';')[0]   // sin ";codecs=…" para el servidor
         const f = new File(chunks, `nota-de-voz.${EXT[mime] || 'weba'}`, { type: mime })
         if (!f.size) { setState('idle'); setError('No se grabó nada. Inténtalo de nuevo.'); return }
+        if (latest.current.instant) { setState('idle'); setSeconds(0); latest.current.onRecorded(f, secondsRef.current); return }
         setFile(f)
         setUrl(URL.createObjectURL(f))
         setState('done')
@@ -64,6 +74,7 @@ export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCanc
       discard.current = false
       rec.start(1000)   // trozos de 1 s: Safari a veces no entrega nada sin timeslice
       recorder.current = rec
+      secondsRef.current = 0
       setSeconds(0)
       setState('recording')
       tick()
@@ -92,7 +103,7 @@ export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCanc
   }
   function add() {
     if (!file) return
-    onRecorded(file)
+    onRecorded(file, seconds)
     setFile(null)
     setUrl(null)
     setSeconds(0)

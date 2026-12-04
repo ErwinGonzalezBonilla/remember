@@ -8,7 +8,9 @@ App privada para guardar recuerdos con las personas que importan y compartirlos 
 
 **Cápsula del tiempo:** escribes una carta y añades hasta 10 fotos, videos o audios para una persona, eliges el día y la hora, y la sellas. Hasta esa fecha la persona destinataria solo ve una cuenta atrás, quién se la dejó y cuántos archivos hay: el servidor no envía el contenido. Ese día se abre y puede reaccionar y comentar.
 
-**Regla de privacidad:** ves un recuerdo si lo creaste tú o si estás etiquetado en él y conectado con quien lo guardó.
+**Ideas:** pensamientos, experiencias y enseñanzas que capturas en segundos (una nota de voz o un texto) en el cofre de una persona. Son privadas hasta que decides compartirlas; después puedes convertirlas en un recuerdo o una cápsula.
+
+**Regla de privacidad:** ves un recuerdo si lo creaste tú o si estás etiquetado en él y conectado con quien lo guardó. Ves una idea si la escribiste tú, o si está compartida, es de tu cofre y estáis conectados.
 Stack: **React + Vite** → **FastAPI** → **SQLAlchemy** → **PostgreSQL** (SQLite en local), JWT, Cloudinary opcional.
 
 ```
@@ -17,12 +19,12 @@ rehomi/
 │   ├── app/
 │   │   ├── main.py         app, CORS, errores en español, /uploads
 │   │   ├── config.py       variables de entorno (.env)
-│   │   ├── models.py       User, Person, Memory, MemoryTag, Comment, Reaction, PasswordReset
+│   │   ├── models.py       User, Person, Memory, MemoryTag, Comment, Reaction, TimeCapsule, Idea…
 │   │   ├── schemas.py      validación (Pydantic)
 │   │   ├── security.py     bcrypt, JWT, códigos de invitación
-│   │   ├── deps.py         usuario actual + regla de visibilidad de recuerdos
+│   │   ├── deps.py         usuario actual + reglas de visibilidad de recuerdos e ideas
 │   │   ├── storage.py      subida de fotos/video/audio con límites (local o Cloudinary)
-│   │   └── routers/        auth · me · people · memories · connect
+│   │   └── routers/        auth · me · people · memories · connect · capsules · ideas…
 │   └── tests/test_flujo.py flujo completo + privacidad
 └── frontend/           React + Vite
     └── src/
@@ -32,6 +34,7 @@ rehomi/
         ├── pages/auth/         Login, Registro, Recuperar, Restablecer
         ├── pages/people/       Tus personas, Añadir/editar persona, Cofre (línea de tiempo)
         ├── pages/memories/     Galería con filtros, Nuevo recuerdo (con etiquetas y grabadora), Detalle
+        ├── pages/ideas/        Captura rápida, Ideas (por día, con filtros), Detalle, Ideas del cofre
         ├── pages/              Home, Perfil/Bienvenida, Calendario (cumpleaños y fechas), Ajustes
         └── styles/app.css      sistema visual (paleta del informe, modo oscuro)
 ```
@@ -74,6 +77,7 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 | Calendario | ✅ Cumpleaños y fechas especiales de tus personas |
 | Conectar y abrir el cofre | ✅ @usuario, solicitudes, "¡Tu cofre se ha abierto!" |
 | Cápsula del tiempo | ✅ Borrador → sellada (cuenta atrás) → abierta; carta + 10 archivos; reacciones y comentarios al abrirse |
+| Ideas | ✅ Captura rápida por voz o texto en el cofre de una persona, categoría y referencias; privadas por defecto; compartir y dejar de compartir con aviso; convertir en nota, carta, foto, video, audio o cápsula sin perder la idea |
 | Correos reales | ✅ Bienvenida, recuperar contraseña, solicitud de conexión, cofre abierto, cápsula recibida y cápsula abierta (Resend o SMTP) |
 
 ## Decisiones de privacidad y seguridad
@@ -83,7 +87,8 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 - **Login con mensaje genérico** ("Correo o contraseña incorrectos"), así nadie averigua qué correos tienen cuenta.
 - Contraseñas con **bcrypt**; tokens de recuperación guardados como hash SHA-256.
 - Multimedia: lista blanca de formatos, límite de tamaño (`MAX_UPLOAD_MB`) y nombres aleatorios.
-- Eliminar cuenta borra sus recuerdos, personas, comentarios y reacciones.
+- **Ideas privadas por defecto:** una idea solo sale del servidor para su autor; para la otra persona, solo si está compartida y estáis conectados (si no, *404*). Solo su autor puede cambiarla.
+- Eliminar cuenta borra sus recuerdos, ideas, personas, comentarios y reacciones.
 
 ## Publicar (Vercel + Railway)
 

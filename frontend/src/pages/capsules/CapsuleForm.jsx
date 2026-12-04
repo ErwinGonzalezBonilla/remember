@@ -10,6 +10,7 @@ import { relationText, AppShell, Avatar, ErrorBox, Field, Spinner, TopBar } from
 import { useApi } from '../../hooks'
 import { AUDIO_ACCEPT, LIMITS_MB, compressImage, kindOf, progressText, tooBig, uploadFile, videoPoster, withMime } from '../../media'
 import { countsText, openDateText, openPhrase } from './capsuleUtils'
+import { titleFrom } from '../ideas/ideaUtils'
 
 const MAX_ITEMS = 10
 const localTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid' } catch { return 'Europe/Madrid' } }
@@ -74,6 +75,17 @@ export default function CapsuleForm() {
   const [showWhen, setShowWhen] = useState(false)   // el día y la hora, al tocar la frase
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
+  // Convertir una idea (?idea=ID): su persona como destinataria, su texto en la carta y su nota de voz como archivo
+  const ideaId = !id && /^\d+$/.test(params.get('idea') || '') ? params.get('idea') : null
+  const { data: idea } = useApi(ideaId ? `/api/ideas/${ideaId}` : null)
+  const [ideaAudio, setIdeaAudio] = useState(false)
+  useEffect(() => {
+    if (!idea?.mine) return
+    setForm((f) => ({ ...f, person_id: idea.person?.id ?? f.person_id, title: f.title || titleFrom(idea),
+      message: f.message || idea.text || '' }))
+    setIdeaAudio(!!idea.audio_url)
+  }, [idea])
+
   useEffect(() => {
     if (!existing) return
     if (!existing.is_author || existing.status !== 'draft') { navigate(`/capsula/${existing.id}`, { replace: true }); return }
@@ -101,7 +113,7 @@ export default function CapsuleForm() {
 
   async function pick(fileList) {
     setError('')
-    const room = MAX_ITEMS - items.length - pending.length
+    const room = MAX_ITEMS - items.length - pending.length - (ideaAudio ? 1 : 0)
     const files = [...fileList].slice(0, Math.max(0, room))
     if (fileList.length > files.length) setError(`Una cápsula puede tener como máximo ${MAX_ITEMS} archivos.`)
     const added = []
@@ -122,7 +134,7 @@ export default function CapsuleForm() {
     if (!form.person_id) return 'Elige para quién es la cápsula.'
     if (Number.isNaN(openAt.getTime())) return 'Elige el día y la hora en que se abrirá.'
     if (openAt <= new Date()) return 'La fecha de apertura tiene que ser en el futuro.'
-    if (sealing && !form.message.trim() && !items.length && !pending.length) {
+    if (sealing && !form.message.trim() && !items.length && !pending.length && !ideaAudio) {
       return 'Escribe un mensaje o añade al menos una foto, video o audio.'
     }
     return ''
@@ -142,6 +154,20 @@ export default function CapsuleForm() {
         ? await api(`/api/capsules/${id}`, { method: 'PUT', body })
         : await api('/api/capsules', { method: 'POST', body })
       capsuleId = saved.id
+      if (idea?.mine && !id) {
+        // La idea no se borra: solo queda marcada como convertida en esta cápsula
+        await api(`/api/ideas/${idea.id}/converted`, { method: 'POST', body: { kind: 'capsule', id: capsuleId } }).catch(() => {})
+      }
+      if (ideaAudio) {
+        // La misma nota de voz de la idea, sin volver a subirla
+        setBusy(progressText('audio'))
+        const fd = new FormData()
+        fd.append('kind', 'audio')
+        fd.append('idea_id', idea.id)
+        const after = await api(`/api/capsules/${capsuleId}/items`, { method: 'POST', form: fd })
+        setItems(after.items)
+        setIdeaAudio(false)
+      }
       // Uno por uno, directos al almacén; aquí solo se envía la clave de cada archivo
       for (let i = 0; i < pending.length; i += 1) {
         const { kind, file } = pending[i]
@@ -182,14 +208,14 @@ export default function CapsuleForm() {
 
   if (loadError) return <AppShell nav={false}><TopBar title="Cápsula" /><ErrorBox error={loadError} /></AppShell>
   if (id && !existing) return <AppShell nav={false}><Spinner /></AppShell>
-  const total = items.length + pending.length
+  const total = items.length + pending.length + (ideaAudio ? 1 : 0)
 
   const firstName = person ? person.name.split(' ')[0] : ''
   const validDate = !Number.isNaN(openAt.getTime()) && openAt > new Date()
   const whenOpen = showWhen || !validDate
   const full = total >= MAX_ITEMS
   const counts = countsText(Object.fromEntries(['photo', 'video', 'audio']
-    .map((k) => [k, [...items, ...pending].filter((x) => x.kind === k).length]).filter(([, n]) => n)))
+    .map((k) => [k, [...items, ...pending, ...(ideaAudio ? [{ kind: 'audio' }] : [])].filter((x) => x.kind === k).length]).filter(([, n]) => n)))
 
   return (
     <AppShell nav={false}>
@@ -198,6 +224,7 @@ export default function CapsuleForm() {
           onDone={() => navigate(`/capsula/${sealAnim.id}`, { replace: true, state: { sealed: true } })} />
       )}
       <TopBar title={id ? 'Editar cápsula' : 'Nueva cápsula'} />
+      {idea?.mine && <p className="idea-from"><Icon name="bulb" size={16} stroke={2} /> Desde tu idea. La idea se queda donde está.</p>}
       <form onSubmit={(e) => { e.preventDefault(); save(false) }} className="capsule-compose">
         <header className="compose-hero">
           <GiftArt />
@@ -285,6 +312,12 @@ export default function CapsuleForm() {
                   <button type="button" className="file-x" aria-label="Quitar archivo" onClick={() => removeItem(it.id)}><Icon name="x" size={14} /></button>
                 </div>
               ))}
+              {ideaAudio && (
+                <div className="capsule-file pending" title="La nota de voz de tu idea">
+                  <FilePreview kind="audio" />
+                  <button type="button" className="file-x" aria-label="Quitar la nota de voz de la idea" onClick={() => setIdeaAudio(false)}><Icon name="x" size={14} /></button>
+                </div>
+              )}
               {pending.map((p, i) => (
                 <div key={p.url} className="capsule-file pending">
                   <FilePreview kind={p.kind} url={p.url} />

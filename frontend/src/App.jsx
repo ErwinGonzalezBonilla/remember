@@ -30,6 +30,10 @@ import PersonProfile from './pages/people/PersonProfile'
 const MapPage = lazy(() => import('./pages/chest/MapPage'))
 const ChatPage = lazy(() => import('./pages/chest/ChatPage'))
 const SongsPage = lazy(() => import('./pages/chest/SongsPage'))
+// Las ideas también (la captura rápida del inicio sí va en la app)
+const IdeasPage = lazy(() => import('./pages/ideas/IdeasPage'))
+const ChestIdeas = lazy(() => import('./pages/ideas/IdeasPage').then((m) => ({ default: m.ChestIdeas })))
+const IdeaDetail = lazy(() => import('./pages/ideas/IdeaDetail'))
 const ConnectPage = lazy(() => import('./pages/connect/ConnectPage'))   // lleva el lector y el generador de QR
 const lazyPage = (el) => <Suspense fallback={<AppShell><Spinner /></AppShell>}>{el}</Suspense>
 
@@ -87,6 +91,7 @@ export default function App() {
       <Route path="/personas/:id/calendario" element={<Private><ChestCalendar /></Private>} />
       <Route path="/personas/:id/canciones" element={<Private>{lazyPage(<SongsPage />)}</Private>} />
       <Route path="/personas/:id/chat" element={<Private>{lazyPage(<ChatPage />)}</Private>} />
+      <Route path="/personas/:id/ideas" element={<Private>{lazyPage(<ChestIdeas />)}</Private>} />
       <Route path="/personas/:id/mapa" element={<Private>{lazyPage(<MapPage />)}</Private>} />
 
       <Route path="/c/:username" element={<Private><QrLink /></Private>} />
@@ -97,6 +102,9 @@ export default function App() {
       <Route path="/recuerdos" element={<Private><MemoriesGallery /></Private>} />
       <Route path="/recuerdos/nuevo" element={<Private><NewMemory /></Private>} />
       <Route path="/recuerdo/:id" element={<Private><MemoryDetail /></Private>} />
+
+      <Route path="/ideas" element={<Private>{lazyPage(<IdeasPage />)}</Private>} />
+      <Route path="/idea/:id" element={<Private>{lazyPage(<IdeaDetail />)}</Private>} />
 
       <Route path="/capsulas" element={<Private><CapsulesPage /></Private>} />
       <Route path="/capsulas/nueva" element={<Private><CapsuleForm /></Private>} />

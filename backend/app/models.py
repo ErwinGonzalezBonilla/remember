@@ -8,6 +8,8 @@
 - Memory: foto, video, audio o nota. Pertenece a quien la crea y se etiqueta con 0..n personas.
 - TimeCapsule: mensaje, fotos, videos y audios para una persona, sellados hasta una fecha.
   Borrador (sealed_at vacío) → Sellada → Abierta (cuando llega open_at).
+- Idea: pensamiento, experiencia o enseñanza capturada en segundos (audio y/o texto) en el cofre de una persona.
+  Privada hasta que su autor la comparte (shared_at).
 """
 from datetime import date, datetime, timezone
 
@@ -244,13 +246,16 @@ class Notification(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     actor_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    kind: Mapped[str] = mapped_column(String(20))          # memory_tag | comment
-    memory_id: Mapped[int] = mapped_column(ForeignKey("memories.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))          # memory_tag | comment | reply | idea_shared
+    # Cada aviso apunta a un recuerdo o (idea_shared) a una idea
+    memory_id: Mapped[int | None] = mapped_column(ForeignKey("memories.id", ondelete="CASCADE"), index=True)
+    idea_id: Mapped[int | None] = mapped_column(ForeignKey("ideas.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     actor: Mapped[User] = relationship(foreign_keys=[actor_id])
-    memory: Mapped[Memory] = relationship()
+    memory: Mapped[Memory | None] = relationship()
+    idea: Mapped["Idea | None"] = relationship()
 
 
 class PushSubscription(Base):
@@ -300,3 +305,28 @@ class Song(Base):
     url: Mapped[str] = mapped_column(String(500))
     note: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class Idea(Base):
+    """Idea capturada en segundos: un pensamiento, una experiencia, un aprendizaje o una enseñanza que quieres
+    conservar en el cofre de una persona. Tiene audio, texto o los dos. Es privada (shared_at vacío) hasta que
+    su autor la comparte; entonces la ve la otra persona si está conectada (Person.linked_user_id).
+    Puede convertirse después en un recuerdo o una cápsula (converted_kind/converted_id) sin borrarse."""
+    __tablename__ = "ideas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"), index=True)
+    audio_url: Mapped[str | None] = mapped_column(String(500))
+    audio_duration: Mapped[int | None] = mapped_column(Integer)          # segundos
+    text: Mapped[str | None] = mapped_column(Text)
+    references: Mapped[str | None] = mapped_column(Text)                 # enlaces o notas, uno por línea
+    category: Mapped[str | None] = mapped_column(String(30))
+    shared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # vacío = privada
+    converted_kind: Mapped[str | None] = mapped_column(String(10))       # memory | capsule
+    converted_id: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+    author: Mapped[User] = relationship()
+    person: Mapped[Person] = relationship()

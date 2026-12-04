@@ -1,10 +1,10 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import exists, or_, select
+from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import Session
 
 from .database import get_db
-from .models import Memory, MemoryTag, Person, User
+from .models import Idea, Memory, MemoryTag, Person, User
 from .security import decode_access_token
 
 bearer = HTTPBearer(auto_error=False)
@@ -46,3 +46,29 @@ def get_own_person(person_id: int, user: User, db: Session) -> Person:
     if not person or person.owner_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Persona no encontrada.")
     return person
+
+
+def idea_visible_to(user: User):
+    """Regla de privacidad de las ideas: ves una idea si la escribiste tú, o si está compartida (shared_at) y
+    es del cofre de tu cuenta (su Person.linked_user_id eres tú: estáis conectados). Nada más."""
+    shared_with_me = and_(
+        Idea.shared_at.is_not(None),
+        exists().where(Person.id == Idea.person_id, Person.linked_user_id == user.id),
+    )
+    return or_(Idea.author_id == user.id, shared_with_me)
+
+
+def get_visible_idea(idea_id: int, user: User, db: Session) -> Idea:
+    """404 si no puedes verla: una idea privada ni siquiera existe para la otra persona."""
+    idea = db.scalar(select(Idea).where(Idea.id == idea_id, idea_visible_to(user)))
+    if not idea:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Idea no encontrada.")
+    return idea
+
+
+def get_own_idea(idea_id: int, user: User, db: Session) -> Idea:
+    """Solo su autor la cambia. A quien solo puede verla, 403; a cualquier otra persona, 404."""
+    idea = get_visible_idea(idea_id, user, db)
+    if idea.author_id != user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo quien guardó esta idea puede cambiarla.")
+    return idea

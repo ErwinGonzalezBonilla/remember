@@ -16,6 +16,7 @@ from ..schemas import (MEDIA_MAX, ChestMediaOut, CommentIn, MapPointOut, Comment
 from ..geocode import geocode
 from ..push import send_push
 from ..storage import media_from, poster_from
+from .ideas import idea_audio_for
 from .notifications import mark_memory_read, notify_comment, notify_tagged
 
 router = APIRouter(prefix="/api", tags=["recuerdos"])
@@ -210,6 +211,7 @@ async def create_memory(
     media_key: str | None = Form(None, description="Clave del archivo ya subido con /api/uploads"),
     poster_key: str | None = Form(None, description="Miniatura del video (JPEG) ya subida"),
     media_keys: str | None = Form(None, description='Álbum: lista JSON [{"key", "kind", "poster_key"}]'),
+    idea_audio: int | None = Form(None, description="Audio: reutilizar la nota de voz de esta idea tuya"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -227,6 +229,8 @@ async def create_memory(
     elif kind == "text":
         if not (description or "").strip():
             raise HTTPException(422, "Escribe el texto de tu nota.")
+    elif kind == "audio" and idea_audio and not file and not media_key:
+        media_url = idea_audio_for(idea_audio, user, db)   # la idea convertida en recuerdo (la idea se queda)
     else:
         if not file and not media_key:
             raise HTTPException(422, "Adjunta el archivo del recuerdo.")

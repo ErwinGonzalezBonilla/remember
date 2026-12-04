@@ -26,6 +26,7 @@ from ..models import CapsuleComment, CapsuleItem, CapsuleReaction, Person, TimeC
 from ..schemas import (CapsuleDetailOut, CapsuleIn, CapsuleItemOut, CapsuleOut, CapsulesOut, CommentIn, CommentOut,
                        PersonTag, ReactionIn)
 from ..storage import media_from, poster_from
+from .ideas import idea_audio_for
 
 router = APIRouter(prefix="/api", tags=["cápsulas"])
 log = logging.getLogger("rehomi.cron")
@@ -199,13 +200,17 @@ def update(capsule_id: int, data: CapsuleIn, user: User = Depends(get_current_us
 @router.post("/capsules/{capsule_id}/items", response_model=CapsuleDetailOut, status_code=201)
 async def add_item(capsule_id: int, kind: str = Form(...), file: UploadFile | None = File(None),
                    media_key: str | None = Form(None), poster_key: str | None = Form(None),
+                   idea_id: int | None = Form(None, description="Audio: la nota de voz de esta idea tuya"),
                    user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     c = own_draft(capsule_id, user, db)
     if kind not in {"photo", "video", "audio"}:
         raise HTTPException(422, "Tipo de archivo no válido.")
     if len(c.items) >= MAX_ITEMS:
         raise HTTPException(422, f"Una cápsula puede tener como máximo {MAX_ITEMS} archivos.")
-    url = await media_from(file, media_key, user.id, kind, f"u{user.id}/capsulas")
+    if kind == "audio" and idea_id and not file and not media_key:
+        url = idea_audio_for(idea_id, user, db)
+    else:
+        url = await media_from(file, media_key, user.id, kind, f"u{user.id}/capsulas")
     poster = await poster_from(poster_key, user.id) if kind == "video" else None
     c.items.append(CapsuleItem(kind=kind, media_url=url, poster_url=poster))
     db.commit()

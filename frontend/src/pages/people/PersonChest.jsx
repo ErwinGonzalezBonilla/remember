@@ -26,6 +26,7 @@ function actions(id) {
     { to: `/personas/${id}/videos`, icon: 'video', label: 'Video' },
     { to: `/personas/${id}/canciones`, icon: 'music', label: 'Canciones' },
     { to: `/personas/${id}/capsulas`, icon: 'hourglass', label: 'Cápsula' },
+    { to: `/personas/${id}/ideas`, icon: 'bulb', label: 'Ideas' },
     { to: `/personas/${id}/chat`, icon: 'chat', label: 'Chat', key: 'chat' },
     { to: `/personas/${id}/calendario`, icon: 'calendar', label: 'Calendario' },
     { to: `/personas/${id}/mapa`, icon: 'map', label: 'Mapa' },

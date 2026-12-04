@@ -1665,3 +1665,198 @@ def test_capsula_vista_por_la_destinataria(monkeypatch):
         assert db.get(TimeCapsule, cap["id"]).seen_at == first
     assert client.get("/api/capsules", headers=hugo).json()["received"][0]["seen_by_recipient"] is True
     assert client.get("/api/capsules", headers=ines).json()["sent"][0]["seen_by_recipient"] is True
+
+
+# ---------- Ideas ----------
+def _idea(h, person, **data):
+    return client.post("/api/ideas", headers=h, json={"person_id": person["id"], **data})
+
+
+def test_ideas_crear_con_audio_texto_o_vacia():
+    ana = register("Ana Idea", "ana.idea@x.com")
+    hijo = add_person(ana, "Hugo", "hijo/a")
+    key = _upload(ana, "audio", "audio/mp4", b"\x00\x00\x00 ftypM4A fake")
+
+    # Solo audio
+    r = _idea(ana, hijo, audio_key=key, audio_duration=12)
+    assert r.status_code == 201, r.text
+    solo_audio = r.json()
+    assert solo_audio["audio_url"] == key and solo_audio["audio_duration"] == 12 and solo_audio["text"] is None
+    assert solo_audio["shared"] is False and solo_audio["mine"] and solo_audio["person"]["name"] == "Hugo"
+    assert solo_audio["created_at"]   # la fecha y la hora se registran solas
+
+    # Solo texto, con categoría y referencias
+    r = _idea(ana, hijo, text="  Pide perdón aunque te cueste  ", category="Enseñanza",
+              references="https://ejemplo.com\nLo decía la abuela")
+    assert r.status_code == 201, r.text
+    texto = r.json()
+    assert texto["text"] == "Pide perdón aunque te cueste" and texto["audio_url"] is None
+    assert texto["category"] == "Enseñanza" and texto["references"].startswith("https://ejemplo.com")
+
+    # Vacía (o solo espacios): falla
+    assert _idea(ana, hijo).status_code == 422
+    assert _idea(ana, hijo, text="   ", category="Pensamiento").status_code == 422
+    # Un audio que no es tuyo o no existe: falla
+    assert _idea(ana, hijo, audio_key="/uploads/u999/x.m4a").status_code in (403, 422)
+
+    # Lista: las mías, de la más reciente a la más antigua, con filtros
+    mias = client.get("/api/ideas", headers=ana).json()
+    assert [i["id"] for i in mias] == [texto["id"], solo_audio["id"]]
+    assert [i["id"] for i in client.get("/api/ideas?category=enseñanza", headers=ana).json()] == [texto["id"]]
+    assert [i["id"] for i in client.get("/api/ideas?q=PERDÓN", headers=ana).json()] == [texto["id"]]
+    assert [i["id"] for i in client.get(f"/api/ideas?person_id={hijo['id']}", headers=ana).json()] == [texto["id"], solo_audio["id"]]
+
+    # Editar: no puede quedarse vacía
+    assert client.patch(f"/api/ideas/{solo_audio['id']}", headers=ana, json={"remove_audio": True}).status_code == 422
+    r = client.patch(f"/api/ideas/{solo_audio['id']}", headers=ana, json={"text": "Ahora con texto", "remove_audio": True})
+    assert r.status_code == 200 and r.json()["audio_url"] is None and r.json()["text"] == "Ahora con texto"
+    r = client.patch(f"/api/ideas/{texto['id']}", headers=ana, json={"category": None})
+    assert r.json()["category"] is None and r.json()["text"] == "Pide perdón aunque te cueste"
+
+
+def test_ideas_privacidad_y_compartir(monkeypatch):
+    import json as _json
+    import app.push as push
+    sent = []
+    monkeypatch.setattr(push, "webpush", lambda info, data, **kw: sent.append((info["endpoint"], _json.loads(data))))
+    monkeypatch.setattr("app.routers.connect.send_email", lambda *a, **k: True, raising=False)
+
+    papa = register("Pablo Idea", "pablo.idea@x.com")
+    client.patch("/api/me", headers=papa, json={"full_name": "Pablo Idea", "username": "pablo_idea"})
+    hija = register("Lucía Idea", "lucia.idea@x.com")
+    client.patch("/api/me", headers=hija, json={"full_name": "Lucía Idea", "username": "lucia_idea"})
+    otro = register("Otro Idea", "otro.idea@x.com")
+    assert client.post("/api/push/subscribe", headers=hija,
+                       json={"endpoint": "https://push.example/lucia", "keys": {"p256dh": "B", "auth": "x"}}).status_code == 204
+
+    lucia_para_papa = add_person(papa, "Lucía", "hijo/a")
+    connect_users(hija, papa, lucia_para_papa)   # Pablo acepta: cada uno queda vinculado en la lista del otro
+    papa_para_lucia = client.get("/api/people", headers=hija).json()[0]
+
+    idea = _idea(papa, lucia_para_papa, text="Lo que aprendí al perder mi primer trabajo", category="Experiencia").json()
+    url = f"/api/ideas/{idea['id']}"
+    chest_hija = f"/api/people/{papa_para_lucia['id']}/ideas"
+    chest_papa = f"/api/people/{lucia_para_papa['id']}/ideas"
+
+    # Privada: Lucía no la ve en ningún sitio (ni el detalle, ni el cofre, ni su lista, ni los avisos)
+    assert client.get(url, headers=hija).status_code == 404
+    assert client.get(chest_hija, headers=hija).json() == []
+    assert client.get(chest_papa, headers=papa).json() == []   # el cofre solo lleva las compartidas, también las mías
+    assert client.get("/api/ideas", headers=hija).json() == []
+    assert client.get(url, headers=otro).status_code == 404
+    assert not any(n["kind"] == "idea_shared" for n in client.get("/api/notifications", headers=hija).json()["items"])
+
+    # Ni la otra persona ni nadie más pueden compartirla, editarla o borrarla
+    assert client.post(f"{url}/share", headers=hija).status_code == 404
+    assert client.post(f"{url}/share", headers=otro).status_code == 404
+
+    # Compartida: Lucía la ve (solo lectura), con aviso en la app y en el móvil
+    r = client.post(f"{url}/share", headers=papa)
+    assert r.status_code == 200 and r.json()["shared"] is True
+    vista = client.get(url, headers=hija)
+    assert vista.status_code == 200
+    v = vista.json()
+    assert v["text"].startswith("Lo que aprendí") and v["mine"] is False and v["author_name"] == "Pablo Idea"
+    assert v["person"] is None and v["converted_kind"] is None   # la ficha de Pablo y sus conversiones no salen
+    assert [i["id"] for i in client.get(chest_hija, headers=hija).json()] == [idea["id"]]
+    assert [i["id"] for i in client.get(chest_papa, headers=papa).json()] == [idea["id"]]
+    avisos = client.get("/api/notifications", headers=hija).json()
+    aviso = next(n for n in avisos["items"] if n["kind"] == "idea_shared")
+    assert aviso["idea_id"] == idea["id"] and aviso["memory_id"] is None and aviso["actor_name"] == "Pablo Idea"
+    assert sent[-1] == ("https://push.example/lucia", {
+        "title": "Pablo compartió una idea contigo 💡", "body": "Lo que aprendí al perder mi primer trabajo",
+        "url": f"/idea/{idea['id']}", "tag": f"idea-{idea['id']}"})
+    assert client.get(url, headers=otro).status_code == 404
+
+    # Lucía no puede editarla, borrarla, dejar de compartirla ni marcarla como convertida
+    assert client.patch(url, headers=hija, json={"text": "cambiada"}).status_code == 403
+    assert client.delete(url, headers=hija).status_code == 403
+    assert client.post(f"{url}/unshare", headers=hija).status_code == 403
+    assert client.post(f"{url}/converted", headers=hija, json={"kind": "memory", "id": 1}).status_code == 403
+    assert client.patch(url, headers=otro, json={"text": "cambiada"}).status_code == 404
+    assert client.delete(url, headers=otro).status_code == 404
+
+    # Una idea de Lucía compartida sale también en el cofre de Pablo
+    suya = _idea(hija, papa_para_lucia, text="Gracias por enseñarme a montar en bici").json()
+    client.post(f"/api/ideas/{suya['id']}/share", headers=hija)
+    assert {i["id"] for i in client.get(chest_papa, headers=papa).json()} == {idea["id"], suya["id"]}
+
+    # Deja de compartirla: Lucía deja de verla (y su aviso desaparece)
+    assert client.post(f"{url}/unshare", headers=papa).json()["shared"] is False
+    assert client.get(url, headers=hija).status_code == 404
+    assert [i["id"] for i in client.get(chest_hija, headers=hija).json()] == [suya["id"]]
+    assert not any(n["kind"] == "idea_shared" for n in client.get("/api/notifications", headers=hija).json()["items"])
+
+    # Al desconectaros, tampoco la ve aunque esté compartida
+    client.post(f"{url}/share", headers=papa)
+    assert client.get(url, headers=hija).status_code == 200
+    client.post(f"/api/people/{lucia_para_papa['id']}/unlink", headers=papa)
+    assert client.get(url, headers=hija).status_code == 404
+
+    # Sigue siendo de Pablo: la borra
+    assert client.delete(url, headers=papa).status_code == 204
+    assert client.get(url, headers=papa).status_code == 404
+
+
+def test_ideas_solo_en_tus_personas_y_sin_cuenta():
+    ana = register("Ana Ajena", "ana.ajena@x.com")
+    beto = register("Beto Ajeno", "beto.ajeno@x.com")
+    de_beto = add_person(beto, "Carla", "amistad")
+    assert _idea(ana, de_beto, text="No es mi persona").status_code == 404
+    assert client.get(f"/api/people/{de_beto['id']}/ideas", headers=ana).status_code == 404
+    assert client.get("/api/ideas", headers=ana).json() == []
+
+    # Compartir con alguien sin cuenta: queda compartida, sin aviso a nadie
+    bebe = add_person(ana, "Bebé", "hijo/a")
+    idea = _idea(ana, bebe, text="Tu primera noche en casa").json()
+    r = client.post(f"/api/ideas/{idea['id']}/share", headers=ana)
+    assert r.status_code == 200 and r.json()["shared"] and r.json()["person"]["is_linked"] is False
+
+
+def test_ideas_convertidas_y_cuenta_borrada():
+    ana = register("Ana Convierte", "ana.convierte@x.com")
+    hijo = add_person(ana, "Leo", "hijo/a")
+    key = _upload(ana, "audio", "audio/mp4", b"\x00\x00\x00 ftypM4A voz")
+    idea = _idea(ana, hijo, text="Cuando naciste llovía", audio_key=key, audio_duration=30).json()
+
+    # En un recuerdo de audio, con la misma nota de voz (la idea no se borra)
+    r = client.post("/api/memories", headers=ana, data={
+        "kind": "audio", "title": "Cuando naciste", "person_ids": str(hijo["id"]), "idea_audio": str(idea["id"])})
+    assert r.status_code == 201, r.text
+    memory = r.json()
+    assert memory["media_url"] == key
+    r = client.post(f"/api/ideas/{idea['id']}/converted", headers=ana, json={"kind": "memory", "id": memory["id"]})
+    assert r.status_code == 200 and r.json()["converted_kind"] == "memory" and r.json()["converted_id"] == memory["id"]
+    assert client.get(f"/api/ideas/{idea['id']}", headers=ana).status_code == 200
+
+    # En una cápsula, con el audio como archivo
+    cap = client.post("/api/capsules", headers=ana, json={
+        "title": "Para tus 18", "message": "Cuando naciste llovía", "person_id": hijo["id"], "open_at": future()}).json()
+    r = client.post(f"/api/capsules/{cap['id']}/items", headers=ana, data={"kind": "audio", "idea_id": str(idea["id"])})
+    assert r.status_code == 201 and r.json()["items"][0]["media_url"] == key
+    assert client.post(f"/api/ideas/{idea['id']}/converted", headers=ana,
+                       json={"kind": "capsule", "id": cap["id"]}).json()["converted_kind"] == "capsule"
+
+    # Ni el audio ni la conversión de algo ajeno
+    beto = register("Beto Convierte", "beto.convierte@x.com")
+    r = client.post("/api/memories", headers=beto, data={"kind": "audio", "title": "x", "idea_audio": str(idea["id"])})
+    assert r.status_code == 404
+    suya = _idea(beto, add_person(beto, "Eva", "amistad"), text="Mía").json()
+    assert client.post(f"/api/ideas/{suya['id']}/converted", headers=beto,
+                       json={"kind": "memory", "id": memory["id"]}).status_code == 404
+    assert client.post(f"/api/ideas/{idea['id']}/converted", headers=ana, json={"kind": "otro", "id": 1}).status_code == 422
+
+    # Borrar a la persona borra las ideas de su cofre
+    otra = add_person(ana, "Mara", "amistad")
+    de_mara = _idea(ana, otra, text="Para Mara").json()
+    assert client.delete(f"/api/people/{otra['id']}", headers=ana).status_code == 204
+    assert client.get(f"/api/ideas/{de_mara['id']}", headers=ana).status_code == 404
+
+    # Borrar la cuenta borra sus ideas
+    me = client.get("/api/me", headers=ana).json()["id"]
+    assert client.delete("/api/me", headers=ana).status_code == 204
+    from app.database import SessionLocal
+    from app.models import Idea
+    from sqlalchemy import select
+    with SessionLocal() as db:
+        assert db.scalars(select(Idea).where(Idea.author_id == me)).all() == []

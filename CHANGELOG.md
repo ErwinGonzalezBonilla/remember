@@ -2,6 +2,17 @@
 
 ## 4 de diciembre de 2026
 
+### Ideas
+- **Guarda una idea en segundos**: pensamientos, experiencias, aprendizajes y enseñanzas que quieres conservar y quizá compartir más adelante. En el inicio hay un botón grande de micrófono, **Guardar una idea**, y un acceso **Ideas** con una bombilla.
+- La captura rápida se abre lista para grabar (el audio es lo principal; al terminar de grabar queda puesto). Debajo, **Añadir texto** y **Añadir referencia**, plegados; el cofre en fila de caras (recuerda el último que usaste) y la categoría opcional: Pensamiento, Experiencia, Aprendizaje, Enseñanza, Consejo u Otra. La fecha y la hora se guardan solas. Al guardar: "Idea guardada · solo tú la ves".
+- **Ideas**: tus ideas agrupadas por día ("Hoy", "Ayer"…), con filtros por cofre y por categoría y búsqueda. Cada una muestra la cara del cofre, el inicio del texto o el reproductor, la categoría, la hora y si es **Privada**, **Compartida** o **Convertida en recuerdo/cápsula** (con enlace).
+- **Detalle**: editar el texto, las referencias (los enlaces se pueden abrir) y la categoría; regrabar, añadir o quitar el audio.
+- **Compartir con {nombre}**, con confirmación: "podrá verla en vuestro cofre". Si aún no tiene cuenta, queda compartida y la verá cuando os conectéis. Le llega un aviso en la app y en el móvil: "{nombre} compartió una idea contigo". También **Dejar de compartir**.
+- **Convertir en…** Nota, Carta, Foto, Video, Audio o Cápsula del tiempo: se abre Nuevo recuerdo o Nueva cápsula con la persona y el texto ya puestos, y la nota de voz si es un audio o una cápsula (sin volver a subirla). La idea no se borra: queda marcada como convertida.
+- **Ideas en el cofre**: nuevo acceso en la fila del cofre con solo las ideas compartidas entre los dos. Si no hay: "Aquí aparecerán las ideas que decidáis compartir".
+- **Privacidad**, comprobada en el servidor en cada petición: solo su autor ve, edita, comparte o borra una idea; la otra persona solo ve las compartidas, si estáis conectados, y sin poder cambiarlas. Al desconectaros deja de verlas. Borrar la cuenta o a la persona borra sus ideas.
+- Las páginas de ideas se descargan solo al abrirlas.
+
 ### Marca del Manual de identidad 2026
 - **Paleta** del manual: azul petróleo `#0F4C5C` (base), azul profundo `#083D4A` (contraste), arena `#E8DCC6`, coral `#FF7F6E` (acento puntual), papel `#FBF8F2` (fondo) y azul Rehomi `#00777B` (color del logotipo). Sombras, fondos con ondas, confeti de las cápsulas, QR y modo oscuro ajustados a los nuevos tonos.
 - **Tipografías**: Manrope sigue en textos (se añade el peso 300) y **Tangerine** sustituye a Allura en cartas, notas y frases; los tamaños suben un 20 % porque Tangerine es más pequeña.

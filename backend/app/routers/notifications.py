@@ -1,18 +1,18 @@
-"""Avisos: "Félix guardó un recuerdo contigo", "Félix comentó en «…»", "Félix respondió a tu comentario".
-Se crean al etiquetar a una persona conectada o al comentar, y se marcan como leídos al verlos."""
+"""Avisos: "Félix guardó un recuerdo contigo", "Félix comentó en «…»", "Félix respondió a tu comentario",
+"Félix compartió una idea contigo". Se crean al etiquetar a una persona conectada o al comentar, y se marcan como leídos al verlos."""
 from datetime import datetime, timezone
 from html import escape
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
-from ..deps import get_current_user, visible_to
+from ..deps import get_current_user, idea_visible_to, visible_to
 from ..mailer import first_name, send_email
 from ..push import send_push
-from ..models import Comment, Memory, Notification, Person, User
+from ..models import Comment, Idea, Memory, Notification, Person, User
 from ..schemas import NotificationOut, NotificationsOut
 
 router = APIRouter(prefix="/api/notifications", tags=["avisos"])
@@ -74,10 +74,12 @@ def mark_memory_read(memory_id: int, user: User, db: Session):
 
 
 def _visible(user: User):
-    """Solo avisos de recuerdos que siguen existiendo y que todavía puedes ver."""
-    return select(Notification).join(Memory, Memory.id == Notification.memory_id).where(
+    """Solo avisos de recuerdos o ideas que siguen existiendo y que todavía puedes ver
+    (una idea que se dejó de compartir no sale)."""
+    return select(Notification).where(
         Notification.user_id == user.id,
-        Memory.id.in_(select(Memory.id).where(visible_to(user))))
+        or_(Notification.memory_id.in_(select(Memory.id).where(visible_to(user))),
+            Notification.idea_id.in_(select(Idea.id).where(idea_visible_to(user)))))
 
 
 @router.get("", response_model=NotificationsOut)
@@ -88,7 +90,8 @@ def list_notifications(user: User = Depends(get_current_user), db: Session = Dep
     return NotificationsOut(unread=unread, items=[NotificationOut(
         id=n.id, kind=n.kind, created_at=n.created_at, read=n.read_at is not None,
         actor_name=n.actor.full_name, actor_avatar=n.actor.avatar_url,
-        memory_id=n.memory_id, memory_title=n.memory.title, memory_kind=n.memory.kind) for n in items])
+        memory_id=n.memory_id, memory_title=n.memory.title if n.memory else None,
+        memory_kind=n.memory.kind if n.memory else None, idea_id=n.idea_id) for n in items])
 
 
 @router.post("/read", status_code=204)

@@ -68,6 +68,12 @@ def add_missing_columns():
                 continue
             existing = {c["name"] for c in insp.get_columns(table.name)}
             missing += [(table.name, col) for col in table.columns if col.name not in existing and col.nullable]
+        # Columnas que pasaron a ser opcionales (los avisos de ideas no tienen recuerdo)
+        relax = []
+        if "notifications" in tables:
+            cols = {c["name"]: c for c in insp.get_columns("notifications")}
+            if not cols.get("memory_id", {}).get("nullable", True):
+                relax.append(("notifications", "memory_id"))
     # 2) Aplicar los cambios
     with engine.begin() as conn:
         for table_name, col in missing:
@@ -76,3 +82,23 @@ def add_missing_columns():
         conn.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS uq_users_username ON users (username)'))
         # Respuestas a comentarios: la columna llega sin índice en las bases de datos ya existentes
         conn.execute(text('CREATE INDEX IF NOT EXISTS ix_comments_parent_id ON comments (parent_id)'))
+        conn.execute(text('CREATE INDEX IF NOT EXISTS ix_notifications_idea_id ON notifications (idea_id)'))
+        for table_name, column in relax:
+            if engine.dialect.name == "sqlite":
+                _sqlite_rebuild(conn, table_name)
+            else:
+                conn.execute(text(f'ALTER TABLE {table_name} ALTER COLUMN {column} DROP NOT NULL'))
+
+
+def _sqlite_rebuild(conn, table_name: str):
+    """SQLite no puede quitar un NOT NULL: se crea la tabla de nuevo con el modelo actual y se copian las filas."""
+    table = Base.metadata.tables[table_name]
+    old = f"{table_name}__old"
+    cols = [c["name"] for c in inspect(conn).get_columns(table_name)]
+    for ix in inspect(conn).get_indexes(table_name):
+        conn.execute(text(f'DROP INDEX IF EXISTS "{ix["name"]}"'))
+    conn.execute(text(f'ALTER TABLE {table_name} RENAME TO {old}'))
+    table.create(conn)
+    keep = ", ".join(f'"{c}"' for c in cols if c in table.columns)
+    conn.execute(text(f'INSERT INTO {table_name} ({keep}) SELECT {keep} FROM {old}'))
+    conn.execute(text(f'DROP TABLE {old}'))

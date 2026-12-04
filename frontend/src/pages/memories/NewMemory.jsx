@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api } from '../../api/client'
+import { api, mediaUrl } from '../../api/client'
 import Icon from '../../components/Icon'
 import PeoplePicker from '../../components/PeoplePicker'
 import { AppShell, ErrorBox, Field, TopBar } from '../../components/ui'
@@ -10,6 +10,7 @@ import { ALBUM_ACCEPT, ALBUM_MAX, AlbumStrip, moveItem, prepareFiles, uploadAlbu
 import { KIND_LABEL } from './MemoryCard'
 import { MilestonePicker } from './Milestone'
 import VoiceRecorder from './VoiceRecorder'
+import { titleFrom } from '../ideas/ideaUtils'
 
 const isAlbum = (kind) => kind === 'photo' || kind === 'video'
 const KINDS = [
@@ -39,6 +40,18 @@ export default function NewMemory() {
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  // Convertir una idea (?idea=ID): su persona, su texto como descripción y, si es un audio, su nota de voz
+  const ideaId = /^\d+$/.test(params.get('idea') || '') ? params.get('idea') : null
+  const { data: idea } = useApi(ideaId ? `/api/ideas/${ideaId}` : null)
+  const [ideaAudio, setIdeaAudio] = useState(false)
+  useEffect(() => {
+    if (!idea?.mine) return
+    if (idea.person) setTagged((t) => (t.includes(idea.person.id) ? t : [...t, idea.person.id]))
+    setForm((f) => ({ ...f, title: f.title || titleFrom(idea), description: f.description || idea.text || '' }))
+    setIdeaAudio(!!idea.audio_url)
+  }, [idea])
+  const withIdeaAudio = kind === 'audio' && ideaAudio && !file
 
   useEffect(() => {
     if (!file) return setPreview(null)
@@ -81,7 +94,7 @@ export default function NewMemory() {
     e.preventDefault()
     if (!form.title.trim()) return setError('Dale un título a tu recuerdo.')
     if (kind === 'text' && !form.description.trim()) return setError('Escribe el texto de tu nota.')
-    if (kind === 'audio' && !file) return setError('Adjunta el archivo del recuerdo.')
+    if (kind === 'audio' && !file && !withIdeaAudio) return setError('Adjunta el archivo del recuerdo.')
     if (isAlbum(kind) && !album.length) return setError('Elige al menos una foto o un video.')
     setBusy(true); setError('')
     const fd = new FormData()
@@ -99,8 +112,14 @@ export default function NewMemory() {
         setProgress(progressText(kind))
         fd.append('media_key', await uploadFile(file, kind, (pct) => setProgress(progressText(kind, pct))))
         setProgress('Guardando…')
+      } else if (withIdeaAudio) {
+        fd.append('idea_audio', ideaId)   // la misma nota de voz de la idea, sin volver a subirla
       }
       const memory = await api('/api/memories', { method: 'POST', form: fd })
+      if (idea?.mine) {
+        // La idea no se borra: solo queda marcada como convertida
+        await api(`/api/ideas/${idea.id}/converted`, { method: 'POST', body: { kind: 'memory', id: memory.id } }).catch(() => {})
+      }
       navigate(`/recuerdo/${memory.id}`, { replace: true })
     } catch (err) {
       setError(err.message)
@@ -112,6 +131,7 @@ export default function NewMemory() {
   return (
     <AppShell nav={false}>
       <TopBar title="Nuevo recuerdo" />
+      {idea?.mine && <p className="idea-from"><Icon name="bulb" size={16} stroke={2} /> Desde tu idea. La idea se queda donde está.</p>}
       <form onSubmit={submit} className="stack">
         <div className="kind-picker" role="radiogroup" aria-label="Tipo de recuerdo">
           {KINDS.map((k) => (
@@ -146,7 +166,13 @@ export default function NewMemory() {
         {kind === 'audio' && (
           <div className="card upload">
             {preview && <audio src={preview} controls />}
-            {!file && <VoiceRecorder onRecorded={pick} />}
+            {withIdeaAudio && (
+              <>
+                <audio src={mediaUrl(idea.audio_url)} controls aria-label="La nota de voz de tu idea" />
+                <button type="button" className="btn-text" onClick={() => setIdeaAudio(false)}>Usar otra grabación</button>
+              </>
+            )}
+            {!file && !withIdeaAudio && <VoiceRecorder onRecorded={pick} />}
             <label className="btn btn-ghost">
               <Icon name={file ? 'refresh' : 'plus'} size={18} />
               {file ? 'Cambiar archivo' : 'O sube un audio'}

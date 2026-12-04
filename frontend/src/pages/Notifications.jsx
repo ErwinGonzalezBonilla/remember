@@ -19,9 +19,13 @@ export function timeAgo(iso) {
 export function noticeText(n) {
   const first = n.actor_name.split(' ')[0]
   if (n.kind === 'comment') return <><b>{first}</b> comentó en «{n.memory_title}»</>
+  if (n.kind === 'idea_shared') return <><b>{first}</b> compartió una idea contigo</>
   if (n.kind === 'reply') return <><b>{first}</b> respondió a tu comentario en «{n.memory_title}»</>
   return <><b>{first}</b> guardó {KIND[n.memory_kind] || 'un recuerdo'} contigo: «{n.memory_title}»</>
 }
+
+/** Adónde lleva cada aviso: al recuerdo o a la idea compartida. */
+export const noticeLink = (n) => (n.idea_id ? `/idea/${n.idea_id}` : `/recuerdo/${n.memory_id}`)
 
 /** Avisos: quién te etiquetó en un recuerdo o comentó. Al abrir la pantalla quedan como leídos. */
 export default function Notifications() {
@@ -39,12 +43,12 @@ export default function Notifications() {
       {loading && !data && <Spinner />}
       {data && !data.items.length && (
         <EmptyState icon="bell" title="Todavía no tienes avisos"
-          text="Cuando alguien guarde un recuerdo contigo o comente en uno vuestro, te avisaremos aquí y por correo." />
+          text="Cuando alguien guarde un recuerdo contigo, comente en uno vuestro o comparta una idea contigo, te avisaremos aquí." />
       )}
       {data?.items.length > 0 && (
         <div className="card list">
           {data.items.map((n) => (
-            <Link key={n.id} to={`/recuerdo/${n.memory_id}`} className={`list-row notice ${n.read ? '' : 'unread'}`}>
+            <Link key={n.id} to={noticeLink(n)} className={`list-row notice ${n.read ? '' : 'unread'}`}>
               <Avatar name={n.actor_name} src={n.actor_avatar} size={42} />
               <span className="row-text">
                 <span>{noticeText(n)}</span>
