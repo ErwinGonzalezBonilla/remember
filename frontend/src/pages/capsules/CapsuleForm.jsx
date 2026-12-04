@@ -46,7 +46,7 @@ function GiftArt() {
       <circle cx="48" cy="52" r="40" className="gift-art-bg" />
       <path d="M16 22l3 3M80 20l-3 4M86 46h-5M10 50h5" stroke="var(--coral)" strokeWidth="2.5" strokeLinecap="round" />
       <rect x="24" y="46" width="48" height="34" rx="6" fill="var(--petrol)" />
-      <rect x="20" y="35" width="56" height="13" rx="5" fill="#0B6676" />
+      <rect x="20" y="35" width="56" height="13" rx="5" fill="#14616F" />
       <rect x="44" y="35" width="8" height="45" fill="var(--coral)" />
       <path d="M48 35c-4-9-15-12-16-5-1 5 8 6 16 5Zm0 0c4-9 15-12 16-5 1 5-8 6-16 5Z" fill="var(--coral)" />
       <path d="M30 58h8M30 64h5" stroke="var(--sky)" strokeWidth="2" strokeLinecap="round" opacity=".7" />

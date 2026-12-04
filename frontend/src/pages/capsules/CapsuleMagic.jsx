@@ -83,7 +83,7 @@ function Petals({ n = 26 }) {
   const petals = useMemo(() => {
     let x = 7
     const rnd = () => { x = (x * 9301 + 49297) % 233280; return x / 233280 }
-    const colors = ['#E98F7D', '#F3B7A8', '#FBEDE9', '#F3ECE0', '#E9DCC6', '#D9705C']
+    const colors = ['#FF7F6E', '#FFB3A8', '#FFEDEA', '#F3ECE0', '#E8DCC6', '#E8604E']
     return Array.from({ length: n }, (_, i) => ({
       left: `${Math.round(rnd() * 100)}%`, delay: `${(rnd() * 0.9).toFixed(2)}s`, dur: `${(1.6 + rnd() * 1.2).toFixed(2)}s`,
       size: `${Math.round(8 + rnd() * 9)}px`, rot: `${Math.round(rnd() * 360)}deg`, drift: `${Math.round(rnd() * 80 - 40)}px`,

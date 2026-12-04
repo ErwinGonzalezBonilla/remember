@@ -15,7 +15,7 @@ from .routers import auth, capsules, chat, connect, memories, notifications, peo
 ensure_schema()
 
 app = FastAPI(title="REHOMI API", version="0.2.0",
-              description="Conecta · Guarda · Siempre")
+              description="Tú y yo, unidos por siempre")
 
 app.add_middleware(
     CORSMiddleware,

@@ -9,7 +9,7 @@ import { useApi } from '../../hooks'
 import FoundSheet from './FoundSheet'
 import QrScan from './QrScan'
 
-const PETROL = '#064F5B' // = --petrol (el SVG del QR no admite variables CSS)
+const PETROL = '#0F4C5C' // = --petrol (el SVG del QR no admite variables CSS)
 
 /** Vincular por QR: enseñar mi código o escanear el de otra persona. Como alternativa,
  *  buscarla por su @usuario o correo. Después se le envía una solicitud de conexión. */

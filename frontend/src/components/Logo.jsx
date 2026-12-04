@@ -1,4 +1,5 @@
-// Logo oficial de Rehomi: la R con el corazón + el nombre. En modo oscuro el nombre pasa a claro.
+// Logo oficial de Rehomi (manual 2026): la R con el corazón + el nombre. En modo oscuro el nombre pasa a claro.
+// Debajo, el lema de la marca en Tangerine.
 export default function Logo({ size = 48, tagline = true, className = '', onDark = false }) {
   return (
     <div className={`logo ${className}`}>
@@ -8,7 +9,7 @@ export default function Logo({ size = 48, tagline = true, className = '', onDark
           <img src="/logo-dark.png" alt="Rehomi" className="logo-on-dark" height={size} />
         </>}
       </span>
-      {tagline && <div className="logo-tag">Conecta · Guarda · Siempre</div>}
+      {tagline && <div className="logo-tag">Tú y yo, unidos por siempre</div>}
     </div>
   )
 }

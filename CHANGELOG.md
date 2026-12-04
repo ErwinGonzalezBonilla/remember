@@ -1,5 +1,14 @@
 # Rehomi · Registro de cambios
 
+## 4 de diciembre de 2026
+
+### Marca del Manual de identidad 2026
+- **Paleta** del manual: azul petróleo `#0F4C5C` (base), azul profundo `#083D4A` (contraste), arena `#E8DCC6`, coral `#FF7F6E` (acento puntual), papel `#FBF8F2` (fondo) y azul Rehomi `#00777B` (color del logotipo). Sombras, fondos con ondas, confeti de las cápsulas, QR y modo oscuro ajustados a los nuevos tonos.
+- **Tipografías**: Manrope sigue en textos (se añade el peso 300) y **Tangerine** sustituye a Allura en cartas, notas y frases; los tamaños suben un 20 % porque Tangerine es más pequeña.
+- **Lema** bajo el logo: "Tú y yo, unidos por siempre".
+- **Logos e iconos nuevos** generados desde los originales del manual: logo para fondo claro, para modo oscuro y blanco; icono de la app, favicon, icono de iPhone a sangre, icono *maskable* para Android e `icon-1024.png` para la App Store; imágenes de bienvenida, Acerca de, splash, cofre abierto y cabecera de los correos.
+- **Correos**: colores del manual, botón en petróleo y el lema en la cabecera.
+
 ## 25 de noviembre de 2026
 
 ### Abrir y sellar cápsulas, con magia
