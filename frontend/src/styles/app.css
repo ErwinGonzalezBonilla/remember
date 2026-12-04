@@ -287,7 +287,20 @@ input:focus, select:focus, textarea:focus { border-color: var(--petrol); outline
   display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: var(--radius);
   background: var(--petrol-50); color: var(--text); transition: transform .1s;
 }
-.create-grid a:active { transform: scale(.97); }
+.create-grid a:active, .create-idea:active { transform: scale(.97); }
+/* "Idea": primera opción, a todo el ancho, con el icono al lado del texto */
+.create-idea {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; border-radius: var(--radius);
+  background: var(--petrol-50); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform .1s;
+}
+.create-idea > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.create-idea .create-icon { margin: 0; flex: none; background: var(--coral); }
+.create-grid a:focus-visible, .create-idea:focus-visible, .create-more:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.create-more {
+  align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  border-radius: 999px; color: var(--text-2); font-size: .9rem; font-weight: 700;
+}
+.create-more:hover { color: var(--petrol); }
 .create-grid strong { font-size: 1rem; color: var(--petrol); }
 .create-grid small { font-size: .8rem; color: var(--text-2); line-height: 1.3; }
 .create-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--petrol); color: #fff; display: grid; place-items: center; margin-bottom: 6px; }
@@ -295,6 +308,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--petrol); outline
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) {
   .create-backdrop, .create-sheet { animation: none; }
+  .create-grid a, .create-idea { transition: none; }
+  .create-grid a:active, .create-idea:active { transform: none; }
   .nav-create-circle, .bottom-nav a::before { transition: none; }
 }
 
@@ -816,7 +831,7 @@ input:disabled { opacity: .65; }
   :root:not([data-theme="light"]) .letter-input { background: var(--surface); }
   :root:not([data-theme="light"]) .capsule-status { color: var(--sky) !important; }
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .create-grid strong, :root:not([data-theme="light"]) .create-sheet h2 { color: var(--sky); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .create-grid strong, :root:not([data-theme="light"]) .create-sheet h2, :root:not([data-theme="light"]) .create-more:hover { color: var(--sky); } }
 
 /* ---------- Marca ---------- */
 .splash img { border-radius: 24px; animation: splash-pulse 1.6s ease-in-out infinite; }
@@ -2157,21 +2172,6 @@ button.media-button:focus-visible { outline: 3px solid var(--sky); outline-offse
 /* =========================================================
    Ideas: capturar en segundos, lista, detalle y cofre
    ========================================================= */
-/* Inicio: el micrófono grande y el acceso a Ideas */
-.idea-home { display: flex; gap: 10px; align-items: stretch; }
-.idea-mic { flex: 1; display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 12px; border: 0; border-radius: var(--radius);
-  background: var(--petrol); color: #fff; text-align: left; box-shadow: 0 6px 16px rgba(15, 76, 92, .22); transition: transform .12s; }
-.idea-mic:active { transform: scale(.98); }
-.idea-mic-circle { width: 52px; height: 52px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  background: var(--coral); color: #fff; }
-.idea-mic-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.idea-mic-text strong { font-size: 1.02rem; }
-.idea-mic-text small { color: var(--sand); font-size: .8rem; }
-.idea-shortcut { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); color: var(--petrol); font-weight: 800; font-size: .85rem; }
-.idea-shortcut-icon { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--sand-50); }
-.idea-mic:focus-visible, .idea-shortcut:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
-
 /* Aviso breve */
 .app-toast-wrap { position: fixed; z-index: 95; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 96px);
   display: flex; justify-content: center; pointer-events: none; }
@@ -2241,7 +2241,6 @@ article.idea-detail { display: flex; flex-direction: column; gap: 14px; }
   background: var(--sand-50); color: var(--petrol); font-size: .85rem; font-weight: 700; }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .idea-shortcut,
   :root:not([data-theme="light"]) .idea-extra,
   :root:not([data-theme="light"]) .idea-card-meta strong,
   :root:not([data-theme="light"]) .idea-cat,
@@ -2253,8 +2252,8 @@ article.idea-detail { display: flex; flex-direction: column; gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-toast { animation: none; }
-  .idea-mic, .convert-option { transition: none; }
-  .idea-mic:active, .convert-option:active { transform: none; }
+  .convert-option { transition: none; }
+  .convert-option:active { transform: none; }
 }
 
 /* ---------- Chat: mensajes enviándose y no enviados ---------- */

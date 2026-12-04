@@ -2,6 +2,12 @@
 
 ## 4 de diciembre de 2026
 
+### Ideas desde el botón +
+- **Guardar una idea** pasa al botón **+** coral de la barra inferior: **Idea** es la primera opción del menú ("Graba un pensamiento") y abre directamente la captura rápida, desde cualquier pantalla.
+- Debajo de las opciones, **Ver mis ideas** lleva a la lista de ideas.
+- El inicio ya no tiene el bloque del micrófono ni la tarjeta **Ideas**, y pasa directamente de **Tus personas** al resto de secciones.
+- La captura rápida se descarga solo la primera vez que se abre, así que el inicio carga un poco menos.
+
 ### La app va más rápida
 - **Chat al instante**: tu mensaje aparece en cuanto lo envías, con un relojito mientras llega; si falla, queda marcado **No enviado · Reintentar** (o Descartar). Las fotos y las notas de voz se ven con la vista previa del móvil mientras se suben.
 - **Mensajes nuevos antes**: con el chat abierto se pregunta cada 2 segundos solo por lo nuevo (no toda la conversación); tras 30 segundos sin mensajes, cada 5; con la app en segundo plano, nada. "Visto" se actualiza igual.

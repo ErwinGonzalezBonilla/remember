@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { thumb } from '../api/client'
 import { useApi } from '../hooks'
@@ -352,6 +352,8 @@ const NAV = [
   { to: '/ajustes', icon: 'gear', label: 'Ajustes' },
 ]
 
+const IdeaLauncher = lazy(() => import('../pages/ideas/IdeaLauncher'))
+
 const CREATE = [
   { kind: 'photo', icon: 'camera', label: 'Foto', text: 'Del carrete o la cámara' },
   { kind: 'video', icon: 'video', label: 'Video', text: 'Un momento en movimiento' },
@@ -377,6 +379,7 @@ export function BottomNav() {
   const { data: requests } = useApi('/api/connect/requests')
   const pending = (requests?.incoming.length || 0) + (requests?.opened.length || 0)
   const [open, setOpen] = useState(false)
+  const [ideaRequest, setIdeaRequest] = useState(0)   // cada toque en "Idea" abre la captura rápida
 
   useEffect(() => {
     if (!open) return
@@ -394,6 +397,11 @@ export function BottomNav() {
             <span className="sheet-handle" aria-hidden="true" />
             <h2 id="create-title">Guarda un recuerdo</h2>
             <div className="create-grid">
+              <button type="button" className="create-idea" aria-haspopup="dialog"
+                onClick={() => { setOpen(false); setIdeaRequest((n) => n + 1) }}>
+                <span className="create-icon"><Icon name="mic" /></span>
+                <span><strong>Idea</strong><small>Graba un pensamiento</small></span>
+              </button>
               {CREATE.map((c) => (
                 <Link key={c.kind} to={`/recuerdos/nuevo?tipo=${c.kind}`} onClick={() => setOpen(false)}>
                   <span className="create-icon"><Icon name={c.icon} /></span>
@@ -402,9 +410,13 @@ export function BottomNav() {
                 </Link>
               ))}
             </div>
+            <Link to="/ideas" className="create-more" onClick={() => setOpen(false)}>
+              <Icon name="bulb" size={18} /> Ver mis ideas
+            </Link>
           </div>
         </div>
       )}
+      {ideaRequest > 0 && <Suspense fallback={null}><IdeaLauncher request={ideaRequest} /></Suspense>}
       <nav className="bottom-nav glass" aria-label="Navegación principal">
         <NavItem {...first} />
         <NavItem {...second} dot={pending} />
