@@ -180,7 +180,8 @@ def chest_media(
         for it in media_items(m):
             if it.kind == kind:
                 out.append(ChestMediaOut(memory_id=m.id, title=m.title, happened_on=m.happened_on or m.created_at.date(),
-                                         kind=it.kind, url=it.url, poster_url=it.poster_url, position=it.position))
+                                         kind=it.kind, url=it.url, poster_url=it.poster_url, position=it.position,
+                                         starred=bool(m.starred), milestone=m.milestone))
     return out
 
 

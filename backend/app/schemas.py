@@ -293,6 +293,8 @@ class ChestMediaOut(BaseModel):
     url: MediaURL
     poster_url: MediaURL = None
     position: int
+    starred: bool = False              # el recuerdo está destacado en el cofre
+    milestone: str | None = None       # o es un hito
 
 
 class StarIn(BaseModel):
@@ -499,6 +501,7 @@ class MapPointOut(BaseModel):
 # ---------- Ideas ----------
 IDEA_TEXT_MAX = 10000
 IDEA_REFS_MAX = 4000
+IDEA_QUESTION_MAX = 300
 
 
 def _clean_text(v: str | None) -> str | None:
@@ -509,10 +512,11 @@ class _IdeaFields(BaseModel):
     text: str | None = Field(default=None, max_length=IDEA_TEXT_MAX)
     references: str | None = Field(default=None, max_length=IDEA_REFS_MAX)   # enlaces o notas, uno por línea
     category: str | None = Field(default=None, max_length=30)               # sugeridas: Pensamiento, Experiencia…
+    question: str | None = Field(default=None, max_length=IDEA_QUESTION_MAX)  # la "Idea para hoy" que responde
     audio_key: str | None = Field(default=None, max_length=600)             # nota de voz ya subida con /api/uploads
     audio_duration: int | None = Field(default=None, ge=0, le=6 * 3600)
 
-    @field_validator("text", "references", "category")
+    @field_validator("text", "references", "category", "question")
     @classmethod
     def _strip(cls, v: str | None) -> str | None:
         return _clean_text(v)
@@ -549,6 +553,7 @@ class IdeaOut(BaseModel):
     text: str | None
     references: str | None
     category: str | None
+    question: str | None = None        # la pregunta del día que responde (si la hay)
     audio_url: MediaURL = None
     audio_duration: int | None
     shared: bool

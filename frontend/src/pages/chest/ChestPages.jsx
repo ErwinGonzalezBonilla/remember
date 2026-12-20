@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import { AppShell, EmptyState, ErrorBox, Spinner, TopBar, ageAt, formatDate } from '../../components/ui'
-import { mediaUrl, thumb } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks'
 import CalendarPage from '../CalendarPage'
@@ -71,47 +70,6 @@ export function ChestMemories() {
           </div>
         </section>
       ))}
-    </AppShell>
-  )
-}
-
-/** Galería del cofre: cada foto (o video) de los recuerdos compartidos. */
-export function ChestGallery({ kind }) {
-  const { id, name, gate } = useChestPerson()
-  const { data: items, error } = useApi(`/api/memories/media?person_id=${id}&kind=${kind}`)
-  if (gate) return gate
-  const photo = kind === 'photo'
-  return (
-    <AppShell>
-      <TopBar title={photo ? `Fotos con ${name}` : `Videos con ${name}`}
-        right={<Link to={`/recuerdos/nuevo?persona=${id}&tipo=${kind}`} className="icon-btn"
-          aria-label={photo ? 'Guardar una foto' : 'Guardar un video'}><Icon name="plus" /></Link>} />
-      <ErrorBox error={error} />
-      {!items && !error && <Spinner />}
-      {items && !items.length && (
-        <EmptyState icon={photo ? 'camera' : 'video'} title={photo ? 'Aún no hay fotos' : 'Aún no hay videos'}
-          text={`Las ${photo ? 'fotos' : 'videos'} de los recuerdos que compartís con ${name} aparecerán aquí.`}
-          action={<Link to={`/recuerdos/nuevo?persona=${id}&tipo=${kind}`} className="btn btn-primary">
-            {photo ? 'Guardar una foto' : 'Guardar un video'}</Link>} />
-      )}
-      {items?.length > 0 && (
-        <>
-          <p className="muted small">{items.length} {photo ? (items.length === 1 ? 'foto' : 'fotos') : (items.length === 1 ? 'video' : 'videos')}</p>
-          <ul className="chest-gallery">
-            {items.map((it, i) => (
-              <li key={`${it.memory_id}-${it.position}-${i}`}>
-                <Link to={`/recuerdo/${it.memory_id}`} className="chest-gallery-item"
-                  aria-label={`${it.title}, ${formatDate(it.happened_on)}`}>
-                  {photo || it.poster_url
-                    ? <img src={thumb(photo ? it.url : it.poster_url, 360)} alt="" loading="lazy" decoding="async" />
-                    : <video src={`${mediaUrl(it.url)}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" />}
-                  {!photo && <span className="chest-play small" aria-hidden="true"><Icon name="play" size={16} filled /></span>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </AppShell>
   )
 }

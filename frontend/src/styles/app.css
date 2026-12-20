@@ -2264,3 +2264,233 @@ article.idea-detail { display: flex; flex-direction: column; gap: 14px; }
   font-weight: 700; color: var(--danger); }
 .msg-failed .btn-text { font-size: .75rem; padding: 4px 6px; }
 .msg.is-failed { flex-wrap: wrap; }
+
+/* =========================================================
+   Fase 1 · Cofre nuevo e Ideas del día
+   Petróleo de base, arena para descansar y coral solo de acento.
+   ========================================================= */
+:root {
+  --illus-paper: #FFFDF8;
+  --illus-line: #C9B79A;
+  --illus-rule: #EADFCB;
+  --illus-leaf: #6E9B7B;
+  --illus-leaf-fill: #CFE3D2;
+  --illus-glass: rgba(167, 214, 217, .35);
+  --illus-shadow: rgba(15, 76, 92, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --illus-paper: #F3ECE0;
+    --illus-line: #8C7B62;
+    --illus-rule: #D9CBB2;
+    --illus-leaf: #8DBB98;
+    --illus-leaf-fill: #2F4A3A;
+    --illus-glass: rgba(143, 199, 200, .18);
+    --illus-shadow: rgba(0, 0, 0, .25);
+  }
+}
+.illus { display: block; flex: none; }
+
+/* ---------- Cabecera del cofre: foto en círculo ---------- */
+.chest-face, .chest-face-link { border-radius: 50%; }
+.chest-face .avatar { border-radius: 50%; }
+.chest-face-heart { right: 0; bottom: 0; }
+.chest-private.is-solo { color: #D7E7EB; }
+
+/* ---------- Cabecera de las páginas del cofre: corazón de línea fina ---------- */
+.topbar-deco { position: absolute; right: 44px; top: 4px; width: 92px; height: 50px; color: rgba(255, 255, 255, .5);
+  pointer-events: none; transition: opacity .2s; }
+.topbar.glass .topbar-deco { opacity: 0; }
+.topbar.has-deco > :not(.topbar-deco) { position: relative; }
+@media (prefers-reduced-motion: reduce) { .topbar-deco { transition: none; } }
+
+/* ---------- Selector Mes / Año ---------- */
+.period-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px;
+  background: var(--surface); border: 1.5px solid var(--sand); }
+.period-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  border: 0; border-radius: 999px; background: none; color: var(--petrol); font-weight: 700; font-size: .98rem; }
+.period-switch button.on { background: var(--petrol); color: #fff; }
+.period-switch button:focus-visible { outline: 3px solid var(--coral); outline-offset: 1px; }
+
+/* ---------- Pestañas de dos ---------- */
+.two-tabs { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px;
+  border-radius: 999px; border: 1.5px solid var(--sand); background: var(--surface); color: var(--petrol); font-weight: 800; font-size: .95rem; }
+.two-tabs button.on { background: var(--petrol); border-color: var(--petrol); color: #fff; }
+.two-tabs button:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+
+/* ---------- Bloques plegables ---------- */
+.fold { display: flex; flex-direction: column; gap: 10px; }
+.fold-h { font-size: inherit; }
+.fold-h button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 4px; border: 0;
+  background: none; color: var(--petrol); text-align: left; font-weight: 800; }
+.fold-title { flex: 1; min-width: 0; font-size: 1.15rem; }
+.fold-icon { display: grid; place-items: center; flex: none; color: var(--petrol); }
+.fold-chev { flex: none; transition: transform .2s; }
+.fold.open .fold-chev { transform: rotate(180deg); }
+.fold-h button:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; border-radius: 12px; }
+.fold-body[hidden] { display: none; }
+.fold.is-period + .fold.is-period { border-top: 1px solid var(--border); padding-top: 6px; }
+/* Destacados: banda arena con el icono en un círculo coral */
+.fold.is-highlight { padding: 4px 10px 12px; border-radius: 22px; background: var(--sand-50); }
+.fold.is-highlight .fold-h button { padding-inline: 4px; }
+.fold.is-highlight .fold-icon { width: 36px; height: 36px; border-radius: 50%; background: var(--coral); color: #fff; }
+.fold.is-highlight .fold-title { font-size: 1.08rem; }
+@media (prefers-reduced-motion: reduce) { .fold-chev { transition: none; } }
+
+/* ---------- Cuadrícula de fotos y videos ---------- */
+.media-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.media-strip { list-style: none; margin: 0 -10px; padding: 0 10px 2px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  scroll-snap-type: x proximity; }
+.media-strip::-webkit-scrollbar { display: none; }
+.media-strip li { flex: none; width: 31%; min-width: 104px; scroll-snap-align: start; }
+.media-strip .media-tile { aspect-ratio: 4 / 5; }
+.media-tile { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 16px; background: var(--mist); }
+.media-tile img, .media-tile video { width: 100%; height: 100%; object-fit: cover; }
+.media-tile-title { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 8px 7px; font-size: .78rem; font-weight: 700; color: #fff;
+  line-height: 1.2; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-tile:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+
+/* ---------- Audios ---------- */
+.audio-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.audio-list.in-highlight { gap: 0; border-radius: 18px; background: var(--surface); overflow: visible; }
+.audio-list.in-highlight .audio-row { box-shadow: none; border-radius: 0; background: none; }
+.audio-list.in-highlight .audio-row + .audio-row { border-top: 1px solid var(--border); }
+.audio-row { display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 10px; border-radius: 18px; background: var(--surface);
+  box-shadow: var(--shadow); }
+.audio-wave, .letter-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+.tone-teal { background: var(--petrol-50); color: var(--teal); }
+.tone-coral { background: var(--coral-50); color: #D8604F; }
+.tone-lavender { background: color-mix(in srgb, var(--lavender) 40%, var(--surface)); color: #6B5FC4; }
+.audio-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; color: inherit; }
+.audio-text strong { color: var(--petrol); font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.audio-text small, .letter-text small { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: .84rem;
+  font-variant-numeric: tabular-nums; }
+.audio-play { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; padding: 0 0 0 2px;
+  border: 1.5px solid var(--sand); background: var(--surface); color: var(--petrol); }
+.audio-play.on { padding: 0; background: var(--petrol); border-color: var(--petrol); color: #fff; }
+.audio-play:focus-visible, .audio-text:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.audio-more { flex: none; color: var(--petrol); }
+
+/* ---------- Notas: diario, cartas y notas ---------- */
+.diary-hero { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 22px;
+  background: linear-gradient(135deg, var(--coral-50) 0%, var(--sand-50) 100%); overflow: hidden; }
+.diary-hero > div { flex: 1; min-width: 0; padding-right: 92px; }
+.diary-hero h2 { font-size: 1.15rem; font-weight: 800; color: var(--petrol); }
+.diary-hero p { font-size: .9rem; margin-top: 4px; }
+.diary-hero-icon { color: var(--coral); flex: none; margin-top: 2px; }
+.diary-hero-illus { position: absolute; right: 4px; bottom: -6px; width: 112px; }
+.diary-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.diary-entry, .letter-row { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; background: var(--surface);
+  box-shadow: var(--shadow); color: inherit; }
+.diary-entry:focus-visible, .letter-row:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.date-block { width: 58px; flex: none; display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-radius: 14px;
+  background: var(--sand-50); line-height: 1.1; }
+.date-block small { font-size: .72rem; font-weight: 700; color: var(--petrol); }
+.date-block small:last-child { color: var(--text-2); font-weight: 600; }
+.date-block strong { font-size: 1.5rem; font-weight: 800; color: var(--petrol); font-variant-numeric: tabular-nums; }
+.diary-text, .letter-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.diary-text strong, .letter-text strong { color: var(--petrol); font-size: 1rem; overflow-wrap: anywhere; }
+.diary-text small { color: var(--text-2); font-size: .86rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.diary-thumb { width: 72px; flex: none; }
+.diary-thumb .thumb { border-radius: 12px; }
+.diary-chev { color: var(--petrol); flex: none; }
+
+/* ---------- Cápsulas: regalo para el futuro ---------- */
+.capsule-hero { position: relative; display: block; padding: 18px 18px 20px; border-radius: 24px; color: var(--text); overflow: hidden;
+  background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--sky) 45%, transparent) 0 34%, transparent 35%), var(--sand-50); }
+.capsule-hero-icon { width: 48px; height: 48px; background: var(--coral-50); color: #D8604F; }
+.capsule-hero h2 { margin-top: 10px; max-width: 60%; font-size: 1.5rem; line-height: 1.1; color: var(--petrol); }
+.capsule-hero p { max-width: 64%; margin-top: 8px; color: var(--text); font-size: .9rem; }
+.capsule-hero-illus { position: absolute; right: 8px; top: 18px; width: 34%; max-width: 132px; }
+.capsule-hero .btn { width: 100%; margin-top: 16px; }
+.capsule-period { display: flex; flex-direction: column; gap: 8px; }
+.capsule-period + .capsule-period { margin-top: 6px; }
+.capsule-period-title { display: flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 800; color: var(--petrol); padding: 2px 4px; }
+.private-note { display: flex; align-items: flex-start; gap: 12px; padding: 16px; margin-bottom: 24px; border-radius: 22px;
+  background: var(--petrol-50); color: var(--petrol); }
+.private-note svg { flex: none; }
+.private-note p { font-size: .9rem; color: var(--text); }
+.private-note strong { display: block; font-size: 1rem; color: var(--petrol); }
+
+/* ---------- La historia de {nombre} ---------- */
+.chest-story { gap: 14px; }
+.chest-h3 { font-size: 1rem; font-weight: 800; color: var(--petrol); margin-bottom: 10px; }
+.story-strip { list-style: none; margin: 0 -16px; padding: 2px 16px 6px; display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none;
+  scroll-snap-type: x proximity; }
+.story-strip::-webkit-scrollbar { display: none; }
+.story-strip li { flex: none; width: 112px; scroll-snap-align: start; }
+.story-item { display: flex; flex-direction: column; gap: 4px; color: inherit; }
+.story-thumb { position: relative; display: block; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+.story-thumb .thumb { border-radius: 0; }
+.story-item strong { font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.story-item small { font-size: .74rem; color: var(--text-2); }
+.story-more .story-thumb { aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 4px; background: var(--sand-50);
+  color: var(--petrol); font-weight: 800; box-shadow: none; }
+.story-item:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 16px; }
+.chest-story .chest-note { text-align: center; padding: 4px 8px 0; }
+
+/* ---------- Menú del "+" ---------- */
+.create-grid a, .create-idea { background: var(--surface); box-shadow: var(--shadow); }
+.create-grid a .create-icon { background: var(--petrol-50); color: var(--petrol); }
+.create-idea .create-icon { width: 52px; height: 52px; }
+.create-idea strong { font-size: 1.05rem; color: var(--petrol); }
+.create-idea small { font-size: .84rem; color: var(--text-2); }
+.create-more { color: #B84A3B; font-size: 1rem; }   /* coral oscurecido: el coral puro no llega a 4,5:1 sobre claro */
+.create-more:hover { color: #9A3B2E; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .create-more, :root:not([data-theme="light"]) .create-more:hover { color: var(--coral); }
+}
+.center-link { align-self: center; }
+
+/* ---------- Ideas: idea para hoy, mis ideas guardadas ---------- */
+.idea-today { position: relative; display: flex; align-items: center; gap: 8px; padding: 16px; border-radius: 24px; overflow: hidden;
+  background: linear-gradient(135deg, var(--coral-50) 0%, var(--sand-50) 100%); }
+.idea-today-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.idea-today h2 { display: flex; align-items: center; gap: 10px; font-size: 1.3rem; font-weight: 800; color: var(--petrol); }
+.idea-today-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: color-mix(in srgb, var(--coral) 22%, var(--surface)); color: #D8604F; }
+.idea-today p { font-size: 1rem; line-height: 1.4; }
+.idea-today .btn { align-self: flex-start; margin-top: 4px; }
+.idea-today-illus { width: 34%; max-width: 128px; align-self: center; }
+.idea-saved-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.idea-saved-head h2 { font-size: 1.3rem; font-weight: 800; color: var(--petrol); }
+.idea-filters .chip.with-avatar .avatar { border-radius: 50%; }
+.idea-filters .chip { min-height: 40px; }
+.idea-card-main .avatar { border-radius: 50%; }
+.idea-question { display: flex; align-items: flex-start; gap: 6px; font-size: .84rem; font-weight: 600; color: var(--text-2); line-height: 1.35; }
+.idea-question svg { flex: none; margin-top: 1px; color: var(--coral); }
+.idea-question.is-ask { padding: 12px 14px; border-radius: 16px; background: var(--sand-50); color: var(--text); font-size: .98rem; }
+
+@media (max-width: 360px) {
+  .idea-today-illus, .capsule-hero-illus { display: none; }
+  .capsule-hero h2, .capsule-hero p { max-width: none; }
+  .diary-hero > div { padding-right: 0; }
+  .diary-hero-illus { display: none; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .period-switch button:not(.on), :root:not([data-theme="light"]) .two-tabs button:not(.on),
+  :root:not([data-theme="light"]) .fold-h button, :root:not([data-theme="light"]) .fold-icon,
+  :root:not([data-theme="light"]) .audio-text strong, :root:not([data-theme="light"]) .audio-play:not(.on),
+  :root:not([data-theme="light"]) .audio-more, :root:not([data-theme="light"]) .diary-text strong,
+  :root:not([data-theme="light"]) .letter-text strong, :root:not([data-theme="light"]) .date-block small:first-child,
+  :root:not([data-theme="light"]) .date-block strong, :root:not([data-theme="light"]) .diary-chev,
+  :root:not([data-theme="light"]) .diary-hero h2, :root:not([data-theme="light"]) .capsule-hero h2,
+  :root:not([data-theme="light"]) .capsule-period-title, :root:not([data-theme="light"]) .private-note,
+  :root:not([data-theme="light"]) .private-note strong, :root:not([data-theme="light"]) .chest-h3,
+  :root:not([data-theme="light"]) .story-more .story-thumb, :root:not([data-theme="light"]) .create-grid a .create-icon,
+  :root:not([data-theme="light"]) .create-idea strong, :root:not([data-theme="light"]) .idea-today h2,
+  :root:not([data-theme="light"]) .idea-saved-head h2 { color: var(--sky); }
+  :root:not([data-theme="light"]) .period-switch, :root:not([data-theme="light"]) .two-tabs button:not(.on),
+  :root:not([data-theme="light"]) .audio-play:not(.on) { border-color: var(--border); }
+  :root:not([data-theme="light"]) .period-switch button.on, :root:not([data-theme="light"]) .two-tabs button.on,
+  :root:not([data-theme="light"]) .audio-play.on { background: var(--teal); border-color: var(--teal); }
+  :root:not([data-theme="light"]) .tone-coral { color: var(--coral); }
+  :root:not([data-theme="light"]) .tone-teal { color: var(--sky); }
+  :root:not([data-theme="light"]) .tone-lavender { background: #2B2A4A; color: var(--lavender); }
+  :root:not([data-theme="light"]) .capsule-hero-icon, :root:not([data-theme="light"]) .idea-today-icon { background: var(--coral-50); color: var(--coral); }
+}
+/* Que el ajuste del desplazamiento respete el margen de 16 px de las tiras */
+.story-strip, .chest-highlights, .media-strip { scroll-padding-inline: 16px; }
+.media-strip { scroll-padding-inline: 10px; }

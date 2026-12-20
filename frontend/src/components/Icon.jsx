@@ -1,4 +1,4 @@
-// Iconos de trazo (24x24) en una sola pieza para no añadir dependencias.
+// Iconos de trazo (24x24, línea de 2 px) en una sola pieza para no añadir dependencias.
 const PATHS = {
   heart: 'M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5C19 15.6 12 20 12 20Z',
   archive: 'M3 4h18v4H3zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4',
@@ -57,6 +57,11 @@ const PATHS = {
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4',
   bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2v2h5v-2c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z',
+  wave: 'M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4',
+  mail: 'M3 6h18v12H3zM3.5 6.5 12 13l8.5-6.5',
+  book: 'M12 6.5C10 5 7 4.5 4 5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5ZM12 6.5v14',
+  feather: 'M20 4C13 4 8.5 8.5 8 15l-3.5 5M8 15c3.5 0 7.5-1.5 9.5-6M10.5 11c2 0 4-.5 6-2',
+  inbox: 'M3 13h5l1.5 3h5l1.5-3h5M3 13l3-8h12l3 8v6H3z',
   cake: 'M4 21h16v-8H4zM4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.5 4 0M12 13V9M12 6.5a1.5 1.5 0 0 1-1.5-1.5c0-1 1.5-3 1.5-3s1.5 2 1.5 3A1.5 1.5 0 0 1 12 6.5Z',
 }
 
@@ -74,7 +79,7 @@ const SOLID = {
  * `filled` rellena el mismo trazo; `solid` usa la versión sólida de SOLID si existe (si no, rellena el trazo).
  * `stroke` cambia el grosor de la línea.
  */
-export default function Icon({ name, size = 22, filled = false, solid = false, stroke = 1.8, className = '', title }) {
+export default function Icon({ name, size = 22, filled = false, solid = false, stroke = 2, className = '', title }) {
   const s = solid && SOLID[name]
   return (
     <svg

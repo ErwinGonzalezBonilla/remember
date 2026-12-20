@@ -26,17 +26,9 @@ export function dayLabel(iso) {
   return formatDate(d, { year: d.getFullYear() !== today.getFullYear() })
 }
 
-/** Agrupa por día local, en el orden en que llegan (de la más reciente a la más antigua). */
-export function byDay(ideas, field = 'created_at') {
-  const groups = []
-  for (const idea of ideas) {
-    const key = dayKey(new Date(idea[field]))
-    const last = groups[groups.length - 1]
-    if (last?.key === key) last.items.push(idea)
-    else groups.push({ key, label: dayLabel(idea[field]), items: [idea] })
-  }
-  return groups
-}
+/** Fecha relativa con la hora: "Hoy · 10:05", "Ayer · 22:53", "25 nov · 19:40" (con el año si no es este). */
+export const whenText = (iso) => `${dayLabel(iso)} · ${timeText(iso)}`
+
 
 /** "1:05" */
 export const duration = (s) => (s == null ? '' : `${Math.floor(s / 60)}:${pad(s % 60)}`)

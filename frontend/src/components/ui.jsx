@@ -277,12 +277,27 @@ export function useScrolled(px = 8) {
   return scrolled
 }
 
-/** Barra de arriba: banda petróleo arriba del todo; al bajar se queda fija y pasa a cristal. */
-export function TopBar({ title, back = true, right }) {
+/** Corazón de línea fina con una cola curva, solo decorativo (cabeceras del cofre). */
+export function HeartLine({ className = '' }) {
+  return (
+    <svg className={className} viewBox="0 0 120 64" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"
+      strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 62c26-2 48-8 62-20" />
+      <path d="M64 42C46 30 40 16 50 10c6-3.5 12 0 14 6 2-6 8-9.5 14-6 10 6 4 20-14 32Z" />
+    </svg>
+  )
+}
+
+/**
+ * Barra de arriba: banda petróleo arriba del todo; al bajar se queda fija y pasa a cristal.
+ * `deco`: añade el corazón de línea fina de las páginas del cofre.
+ */
+export function TopBar({ title, back = true, right, deco = false }) {
   const navigate = useNavigate()
   const scrolled = useScrolled()
   return (
-    <header className={`topbar ${scrolled ? 'glass' : ''}`}>
+    <header className={`topbar ${scrolled ? 'glass' : ''} ${deco ? 'has-deco' : ''}`}>
+      {deco && <HeartLine className="topbar-deco" />}
       {back ? (
         <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Volver">
           <Icon name="back" />
@@ -354,11 +369,12 @@ const NAV = [
 
 const IdeaLauncher = lazy(() => import('../pages/ideas/IdeaLauncher'))
 
+// Debajo de "Ideas", en dos columnas. "Notas" son las de voz y "Cartas" las escritas, como en la maqueta.
 const CREATE = [
-  { kind: 'photo', icon: 'camera', label: 'Foto', text: 'Del carrete o la cámara' },
+  { kind: 'photo', icon: 'camera', label: 'Fotos', text: 'Del carrete o la cámara' },
   { kind: 'video', icon: 'video', label: 'Video', text: 'Un momento en movimiento' },
-  { kind: 'audio', icon: 'mic', label: 'Audio', text: 'Graba tu voz o sube un audio' },
-  { kind: 'text', icon: 'note', label: 'Carta', text: 'Escribe lo que quieres que quede' },
+  { kind: 'audio', icon: 'mic', label: 'Notas', text: 'Graba tu voz o un pensamiento' },
+  { kind: 'text', icon: 'note', label: 'Cartas', text: 'Escribe lo que quieres que quede' },
 ]
 
 function NavItem({ to, icon, label, end, dot }) {
@@ -399,8 +415,8 @@ export function BottomNav() {
             <div className="create-grid">
               <button type="button" className="create-idea" aria-haspopup="dialog"
                 onClick={() => { setOpen(false); setIdeaRequest((n) => n + 1) }}>
-                <span className="create-icon"><Icon name="mic" /></span>
-                <span><strong>Idea</strong><small>Graba un pensamiento</small></span>
+                <span className="create-icon"><Icon name="bulb" /></span>
+                <span><strong>Ideas</strong><small>Inspiración para crear nuevos recuerdos</small></span>
               </button>
               {CREATE.map((c) => (
                 <Link key={c.kind} to={`/recuerdos/nuevo?tipo=${c.kind}`} onClick={() => setOpen(false)}>

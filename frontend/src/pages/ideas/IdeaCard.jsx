@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { mediaUrl } from '../../api/client'
 import Icon from '../../components/Icon'
 import { Avatar } from '../../components/ui'
-import { convertedLink, duration, timeText } from './ideaUtils'
+import { convertedLink, duration, whenText } from './ideaUtils'
 
 const PREVIEW = 160
 
@@ -21,9 +21,16 @@ export function IdeaStatus({ idea }) {
   )
 }
 
+/** La pregunta del día que responde la idea, encima de la respuesta. */
+export function IdeaQuestion({ question }) {
+  if (!question) return null
+  return <span className="idea-question"><Icon name="bulb" size={15} /> <span>{question}</span></span>
+}
+
 /**
- * Una idea en una lista: la cara del cofre (o de quien la escribió, si no es tuya), el inicio del texto
- * o un reproductor si es solo audio, la categoría, la hora y el estado.
+ * Una idea en una lista: la cara y el nombre del cofre (o de quien la escribió, si no es tuya), la categoría,
+ * la fecha relativa ("Ayer · 22:53"), la pregunta del día si la responde, el texto (o un reproductor si es
+ * solo audio) y el estado.
  */
 export default function IdeaCard({ idea }) {
   const face = idea.mine && idea.person
@@ -31,16 +38,18 @@ export default function IdeaCard({ idea }) {
     : { name: idea.author_name, src: idea.author_avatar }
   const text = idea.text && (idea.text.length > PREVIEW ? `${idea.text.slice(0, PREVIEW).trimEnd()}…` : idea.text)
   const label = idea.mine ? `Idea para ${face.name}` : `Idea de ${face.name}`
+  const asked = idea.question ? `, respuesta a «${idea.question}»` : ''
   return (
     <article className={`idea-card ${idea.pending ? 'is-pending' : ''}`} aria-busy={idea.pending || undefined}>
-      <Main to={`/idea/${idea.id}`} pending={idea.pending} className="idea-card-main" aria-label={`${label}${text ? `: ${text}` : ', nota de voz'}`}>
-        <Avatar name={face.name} src={face.src} size={42} />
+      <Main to={`/idea/${idea.id}`} pending={idea.pending} className="idea-card-main" aria-label={`${label}${asked}${text ? `: ${text}` : ', nota de voz'}`}>
+        <Avatar name={face.name} src={face.src} size={48} />
         <span className="idea-card-body">
           <span className="idea-card-meta">
             <strong>{idea.mine ? face.name.split(' ')[0] : `De ${face.name.split(' ')[0]}`}</strong>
             {idea.category && <span className="idea-cat">{idea.category}</span>}
-            <time dateTime={idea.created_at}>{timeText(idea.created_at)}</time>
+            <time dateTime={idea.created_at}>{whenText(idea.created_at)}</time>
           </span>
+          <IdeaQuestion question={idea.question} />
           {text
             ? <span className="idea-card-text">{text}</span>
             : <span className="idea-card-text muted"><Icon name="mic" size={15} /> Nota de voz {duration(idea.audio_duration)}</span>}

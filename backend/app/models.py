@@ -323,6 +323,7 @@ class Idea(Base):
     text: Mapped[str | None] = mapped_column(Text)
     references: Mapped[str | None] = mapped_column(Text)                 # enlaces o notas, uno por línea
     category: Mapped[str | None] = mapped_column(String(30))
+    question: Mapped[str | None] = mapped_column(String(300))            # "Idea para hoy": la pregunta que responde
     shared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # vacío = privada
     converted_kind: Mapped[str | None] = mapped_column(String(10))       # memory | capsule
     converted_id: Mapped[int | None] = mapped_column(Integer)

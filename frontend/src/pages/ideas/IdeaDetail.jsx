@@ -8,7 +8,7 @@ import { AppShell, Avatar, ErrorBox, Field, Spinner, TopBar, formatDate } from '
 import { useApi } from '../../hooks'
 import { progressText, tooBig, uploadFile, withMime } from '../../media'
 import VoiceRecorder from '../memories/VoiceRecorder'
-import { IdeaStatus } from './IdeaCard'
+import { IdeaQuestion, IdeaStatus } from './IdeaCard'
 import { CONVERT, duration, referenceLines, timeText } from './ideaUtils'
 import { CategoryChips } from './QuickIdea'
 import { markNoticesRead } from '../Notifications'
@@ -43,6 +43,7 @@ function ReadOnly({ idea }) {
           <small className="muted">{formatDate(idea.created_at)} · {timeText(idea.created_at)}{idea.category && ` · ${idea.category}`}</small>
         </span>
       </header>
+      <IdeaQuestion question={idea.question} />
       {idea.audio_url && <audio className="idea-player" src={mediaUrl(idea.audio_url)} controls
         aria-label={`Nota de voz${idea.audio_duration != null ? ` de ${duration(idea.audio_duration)}` : ''}`} />}
       {idea.text && <p className="idea-text">{idea.text}</p>}
@@ -157,6 +158,7 @@ export default function IdeaDetail() {
           </span>
         </header>
         <IdeaStatus idea={idea} />
+        <IdeaQuestion question={idea.question} />
 
         <section className="stack-sm" aria-label="Nota de voz">
           {newAudio && <audio className="idea-player" src={newAudio.url} controls aria-label="La nueva grabación, sin guardar" />}

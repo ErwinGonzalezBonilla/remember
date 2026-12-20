@@ -16,7 +16,8 @@ import MemoriesGallery from './pages/memories/MemoriesGallery'
 import MemoryDetail from './pages/memories/MemoryDetail'
 import NewMemory from './pages/memories/NewMemory'
 import CapsuleDetail from './pages/capsules/CapsuleDetail'
-import { ChestCalendar, ChestCapsules, ChestGallery, ChestMemories } from './pages/chest/ChestPages'
+import { ChestCalendar, ChestCapsules, ChestMemories } from './pages/chest/ChestPages'
+import { ChestAudios, ChestGallery } from './pages/chest/ChestMedia'
 import CapsuleForm from './pages/capsules/CapsuleForm'
 import CapsulesPage from './pages/capsules/CapsulesPage'
 import ChestOpened from './pages/connect/ChestOpened'
@@ -30,6 +31,7 @@ import PersonProfile from './pages/people/PersonProfile'
 const MapPage = lazy(() => import('./pages/chest/MapPage'))
 const ChatPage = lazy(() => import('./pages/chest/ChatPage'))
 const SongsPage = lazy(() => import('./pages/chest/SongsPage'))
+const ChestNotes = lazy(() => import('./pages/chest/ChestNotes').then((m) => ({ default: m.ChestNotes })))
 // Las ideas también (la captura rápida del inicio sí va en la app)
 const IdeasPage = lazy(() => import('./pages/ideas/IdeasPage'))
 const ChestIdeas = lazy(() => import('./pages/ideas/IdeasPage').then((m) => ({ default: m.ChestIdeas })))
@@ -87,6 +89,8 @@ export default function App() {
       <Route path="/personas/:id/recuerdos" element={<Private><ChestMemories /></Private>} />
       <Route path="/personas/:id/fotos" element={<Private><ChestGallery key="photo" kind="photo" /></Private>} />
       <Route path="/personas/:id/videos" element={<Private><ChestGallery key="video" kind="video" /></Private>} />
+      <Route path="/personas/:id/audios" element={<Private><ChestAudios /></Private>} />
+      <Route path="/personas/:id/notas" element={<Private>{lazyPage(<ChestNotes />)}</Private>} />
       <Route path="/personas/:id/capsulas" element={<Private><ChestCapsules /></Private>} />
       <Route path="/personas/:id/calendario" element={<Private><ChestCalendar /></Private>} />
       <Route path="/personas/:id/canciones" element={<Private>{lazyPage(<SongsPage />)}</Private>} />

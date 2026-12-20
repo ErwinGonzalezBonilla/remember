@@ -9,3 +9,6 @@ node_modules/
 frontend/dist/
 .DS_Store
 docs/
+
+# Maquetas del cliente (no se suben)
+docs/maquetas/

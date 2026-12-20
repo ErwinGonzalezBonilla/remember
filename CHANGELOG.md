@@ -1,5 +1,24 @@
 # Rehomi · Registro de cambios
 
+## 20 de diciembre de 2026
+
+### Cofre nuevo e Ideas del día
+- **Cabecera del cofre**: la foto de la persona, ahora en círculo, "El cofre de {nombre}" y "{relación} · Desde {año}". Debajo, **Espacio privado compartido** si estáis conectados o **Solo tú por ahora** si aún no.
+- **La historia de {nombre}**: los últimos recuerdos en una tira horizontal (con "Ver todo"), los **Momentos destacados** (con su hito o la estrella, el título y la fecha) y la nota del cofre escrita a mano.
+- **Accesos del cofre**: Fotos, Videos, **Audios** (nuevo), **Notas** (nuevo), Cápsulas, Ideas, Canciones, Chat, Calendario y Mapa.
+- **Una página por tipo**, todas con el selector **Mes / Año** arriba (se recuerda en el móvil) y una cabecera común: flecha atrás, título, un corazón de línea fina y **+**, que abre la creación de ese tipo con la persona ya puesta.
+  - **Fotos con {nombre}** y **Videos con {nombre}**: "Momentos destacados (n)" plegable arriba y la cuadrícula por mes o año, con cada grupo plegable y el título encima de cada foto (▶ en los videos).
+  - **Audios con {nombre}**: destacados arriba y la lista por mes o año, con la onda, el título, la fecha y la duración, el botón de escuchar (suena uno a la vez) y el menú ⋯ (Ver el recuerdo, Descargar).
+  - **Notas con {nombre}**, con dos pestañas: **Diario** (las notas escritas, con la fecha en un bloque NOV / 28 / Vie, las primeras líneas y la foto si la tiene) y **Cartas y notas** (las cartas de vuestras cápsulas que se pueden leer y las ideas escritas que compartís).
+  - **Cápsulas del tiempo**: "Un regalo para el futuro" con **Crear una cápsula**, pestañas **Enviadas (n)** / **Recibidas (n)**, el grupo "Para {nombre}" con su resumen y, dentro, las cápsulas por mes o año de apertura; al final, la nota **Espacio privado**. La lista general de Cápsulas estrena la misma tarjeta, pestañas y nota.
+  - **Ideas con {nombre}**: por mes o año; si no hay, "Sin ideas compartidas" con **Ver mis ideas**. El **+** abre la captura rápida con la persona puesta.
+- **Ideas**:
+  - **Idea para hoy**: una pregunta al día (la misma para todo el mundo ese día, de una lista de 60) con **Guardar mi respuesta**, que abre la captura rápida con la pregunta puesta. La pregunta se guarda con la idea y se ve encima de la respuesta, en la lista y en el detalle.
+  - **Mis ideas guardadas** con el contador, el buscador (que también busca en las preguntas), las personas con su foto y las categorías. Cada tarjeta lleva la foto y el nombre, la categoría, la fecha relativa ("Ayer · 22:53"), el texto y si es **Privada** o **Compartida**.
+- **Botón +**: "Guarda un recuerdo" con **Ideas · Inspiración para crear nuevos recuerdos** a todo el ancho, debajo Fotos, Video, Notas (de voz) y Cartas en dos columnas, y **Ver mis ideas** al final.
+- Iconos de línea de 2 px en toda la app. Modo oscuro, "Reducir movimiento", lector de pantalla y navegación con teclado en todo lo nuevo.
+- Servidor: las ideas guardan la pregunta del día (columna nueva `question`, opcional; se añade sola al arrancar) y la galería del cofre indica qué fotos y videos son destacados.
+
 ## 4 de diciembre de 2026
 
 ### Ideas desde el botón +
