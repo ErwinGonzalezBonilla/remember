@@ -72,6 +72,7 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 | Sistema visual | ✅ Paleta del informe, logo, Nunito/Caveat, modo oscuro, mobile-first |
 | Cuenta | ✅ Registro en 7 pasos (edad mínima comprobada en el servidor, primer cofre y primera memoria; retoma donde se quedó), login, recuperar contraseña (enlace de 1 h y un solo uso), cambio de contraseña, eliminar cuenta |
 | Perfil | ✅ Foto, frase, cumpleaños y familia; el @usuario nace del correo y se cambia aquí |
+| Ajustes y seguridad | ✅ Datos personales (apellido, @usuario, cambio de correo con código), cambio de contraseña que cierra las demás sesiones, verificación en dos pasos (TOTP + 8 códigos de recuperación), dispositivos y sesiones, espacio usado (`FREE_STORAGE_GB`, sin bloquear subidas), preguntas diarias, formato de fecha (en `frontend/src/dates.js`), permisos del navegador y centro de ayuda (`frontend/src/pages/settings/helpFaq.js`) |
 | Cofres de menores | ✅ Marca de menor en hijo/a, apertura estimada, invitación de un solo uso (enlace y código) que se puede anular; no se conectan por la vía normal |
 | Textos legales | ⚠️ /terminos, /privacidad y /normas con texto provisional ("pendiente de revisión legal") en `frontend/src/pages/legal/legalTexts.js` |
 | Inicio | ✅ Tus personas en círculos, "Guarda un recuerdo" como acción principal, fecha especial próxima |
@@ -90,6 +91,8 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 - **Solo puedes etiquetar a personas de tu propia lista.** Borrar a una persona no borra tus recuerdos: solo quita la etiqueta.
 - **Login con mensaje genérico** ("Correo o contraseña incorrectos"), así nadie averigua qué correos tienen cuenta.
 - Contraseñas con **bcrypt**; tokens de recuperación guardados como hash SHA-256.
+- **Sesiones en el servidor:** cada token lleva su sesión (`user_sessions`) y `get_current_user` comprueba que siga activa en la misma consulta que carga al usuario. Cambiar la contraseña, restablecerla o «Cerrar todas las demás» las invalida al momento.
+- **Verificación en dos pasos (TOTP):** el secreto se guarda cifrado con una clave derivada de `SECRET_KEY` (si cambias `SECRET_KEY`, hay que volver a activarla) y no sale del servidor una vez activada; un código no se puede reutilizar; los códigos de recuperación se guardan como hash.
 - Multimedia: lista blanca de formatos, límite de tamaño (`MAX_UPLOAD_MB`) y nombres aleatorios.
 - **Ideas privadas por defecto:** una idea solo sale del servidor para su autor; para la otra persona, solo si está compartida y estáis conectados (si no, *404*). Solo su autor puede cambiarla.
 - Eliminar cuenta borra sus recuerdos, ideas, personas, comentarios y reacciones.

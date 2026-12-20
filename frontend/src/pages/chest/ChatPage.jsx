@@ -7,6 +7,7 @@ import { AUDIO_ACCEPT, compressImage, progressText, tooBig, uploadFile, withMime
 import VoiceRecorder, { canRecord } from '../memories/VoiceRecorder'
 import { buzz } from '../../vibration'
 import { useChestPerson } from './ChestPages'
+import { WEEKDAYS, formatLongDate } from '../../dates'
 import { firstName } from './chestUtils'
 
 /** Sondeo mientras el chat está abierto y visible (Vercel no tiene websockets): cada 2 s; si en 30 s no llega
@@ -15,8 +16,6 @@ const FAST_MS = 2000
 const SLOW_MS = 5000
 const QUIET_MS = 30000
 const FULL_EVERY = 15
-const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 const hhmm = (iso) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 function dayLabel(iso) {
@@ -27,7 +26,7 @@ function dayLabel(iso) {
   if (diff === 0) return 'Hoy'
   if (diff === 1) return 'Ayer'
   if (diff < 7) return WEEKDAYS[d.getDay()].replace(/^./, (c) => c.toUpperCase())
-  return `${d.getDate()} de ${MONTHS[d.getMonth()]}${d.getFullYear() !== today.getFullYear() ? ` de ${d.getFullYear()}` : ''}`
+  return formatLongDate(d, { year: d.getFullYear() !== today.getFullYear() })
 }
 
 function Bubble({ m, selected, onSelect, onDelete, onRetry, seen }) {

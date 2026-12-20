@@ -43,6 +43,22 @@ class User(Base):
     family: Mapped[dict | None] = mapped_column(JSON)
     # Terminó el registro nuevo (False solo mientras está a medias). Las cuentas anteriores quedan en True.
     onboarding_done: Mapped[bool | None] = mapped_column()
+    last_name: Mapped[str | None] = mapped_column(String(120))           # apellido (opcional)
+    # Preferencias (vacío = valor por defecto: preguntas diarias activadas y DD/MM/AAAA)
+    daily_questions: Mapped[bool | None] = mapped_column()
+    date_format: Mapped[str | None] = mapped_column(String(10))           # DD/MM/AAAA · MM/DD/AAAA · AAAA-MM-DD
+    # Verificación en dos pasos (TOTP). Los secretos van cifrados (security.encrypt) y nunca salen del servidor
+    # una vez activada. totp_pending: el secreto del QR mientras se activa.
+    totp_secret: Mapped[str | None] = mapped_column(Text)
+    totp_pending: Mapped[str | None] = mapped_column(Text)
+    totp_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    totp_last_timecode: Mapped[int | None] = mapped_column(Integer)      # contra la reutilización de un código
+    totp_recovery: Mapped[list | None] = mapped_column(JSON)             # hashes de los códigos de recuperación sin usar
+    two_factor_fails: Mapped[int | None] = mapped_column(Integer)
+    two_factor_failed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Los tokens anteriores a las sesiones (sin "sid") solo valen mientras esto esté vacío: cerrar las demás
+    # sesiones o cambiar la contraseña lo rellena y los invalida.
+    sessions_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
     people: Mapped[list["Person"]] = relationship(
@@ -57,6 +73,47 @@ class PasswordReset(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used: Mapped[bool] = mapped_column(default=False)
+
+
+class UserSession(Base):
+    """Un dispositivo o navegador con la sesión iniciada. Cada token lleva su id ("sid") y el servidor comprueba
+    en cada petición que siga activa: cerrar una sesión la invalida al momento."""
+    __tablename__ = "user_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    device: Mapped[str | None] = mapped_column(String(80))       # "Safari en iPhone"
+    city: Mapped[str | None] = mapped_column(String(80))         # aproximada (solo en Vercel, por la IP)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class EmailChange(Base):
+    """Cambio de correo pendiente: código de 6 dígitos enviado al correo nuevo (15 min, 5 intentos)."""
+    __tablename__ = "email_changes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    new_email: Mapped[str] = mapped_column(String(255))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    done: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class MediaFile(Base):
+    """Tamaño de cada archivo subido (lo que se guarda en media_url, avatar_url…). Se apunta al subir; los
+    archivos antiguos se miden una vez en segundo plano (source = "measured", o "missing" si ya no existe)."""
+    __tablename__ = "media_files"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(500), unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    size: Mapped[int] = mapped_column(Integer, default=0)      # bytes
+    source: Mapped[str] = mapped_column(String(10), default="upload")   # upload | measured | missing
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
 class Person(Base):

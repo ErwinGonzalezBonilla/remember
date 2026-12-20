@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     min_account_age: int = 18     # MIN_ACCOUNT_AGE: edad mínima para crear una cuenta
     minor_access_age: int = 18    # MINOR_ACCESS_AGE: edad a la que un hijo o hija puede abrir su cofre
 
+    # Plan Rehomi Free: espacio que se muestra en Ajustes (todavía NO se bloquean subidas al pasarlo)
+    free_storage_gb: float = 5    # FREE_STORAGE_GB
+    # Correo de "Contactar con Rehomi" (mailto). Vacío: el botón no se muestra.
+    support_email: str = ""       # SUPPORT_EMAIL
+
     @field_validator("database_url")
     @classmethod
     def use_psycopg3(cls, v: str) -> str:

@@ -1,115 +1,120 @@
 import { useState } from 'react'
-import PushToggle from '../components/PushToggle'
-import VibrateToggle from '../components/VibrateToggle'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import Icon from '../components/Icon'
-import { AppShell, Avatar, ErrorBox, Field, ListRow, PageHead, PasswordInput } from '../components/ui'
+import PushToggle from '../components/PushToggle'
+import VibrateToggle from '../components/VibrateToggle'
+import { AppShell, Avatar, ErrorBox, PageHead } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
-import PasswordChecklist from './auth/PasswordChecklist'
-import { passwordOk } from './auth/passwordRules'
+import { DATE_FORMATS, formatExample } from '../dates'
+import { useApi } from '../hooks'
+import { SetRow, SetSection, StorageBar, SwitchRow, formatBytes } from './settings/settingsKit'
 
+/** Ajustes, en secciones como la maqueta: Mi cuenta · Plan y almacenamiento · Preferencias · Privacidad · Ayuda. */
 export default function Settings() {
-  const { user, logout } = useAuth()
+  const { user, setUser, logout } = useAuth()
   const navigate = useNavigate()
-  const [panel, setPanel] = useState(null) // 'password' | 'privacy'
-  const [pw, setPw] = useState({ current_password: '', new_password: '' })
+  const { data: storage } = useApi('/api/me/storage')
+  const { data: config } = useApi('/api/auth/config')
   const [err, setErr] = useState('')
-  const [msg, setMsg] = useState('')
 
-  const open = (p) => { setPanel(panel === p ? null : p); setErr(''); setMsg('') }
-
-  async function run(fn, ok) {
-    setErr(''); setMsg('')
-    try { await fn(); setMsg(ok) } catch (e) { setErr(e.message) }
+  async function savePref(body) {
+    setErr('')
+    const before = user
+    setUser({ ...user, ...body })              // al momento; se deshace si el servidor falla
+    try { setUser(await api('/api/me/preferences', { method: 'PATCH', body })) }
+    catch (e) { setUser(before); setErr(e.message) }
   }
 
-  const savePassword = (e) => {
-    e.preventDefault()
-    if (!passwordOk(pw.new_password)) return setErr('La nueva contraseña no cumple los requisitos.')
-    run(async () => {
-      await api('/api/me/password', { method: 'POST', body: pw })
-      setPw({ current_password: '', new_password: '' })
-    }, 'Contraseña actualizada.')
-  }
-
-  const deleteAccount = () => {
+  const deleteAccount = async () => {
     if (!confirm('Se eliminará tu cuenta y todo lo que has publicado. Esta acción no se puede deshacer. ¿Continuar?')) return
-    run(async () => {
+    setErr('')
+    try {
       await api('/api/me', { method: 'DELETE' })
       logout()
       navigate('/login', { replace: true })
-    })
+    } catch (e) { setErr(e.message) }
   }
+
+  const support = config?.support_email
+  const fullName = [user.full_name, user.last_name].filter(Boolean).join(' ')
 
   return (
     <AppShell>
       <PageHead title="Ajustes" />
 
-      <Link to="/perfil" className="card profile-card">
+      <Link to="/ajustes/datos" className="card profile-card">
         <Avatar name={user.full_name} src={user.avatar_url} size={56} />
         <span className="row-text">
-          <strong>{user.full_name}</strong>
+          <strong>{fullName}</strong>
           <small className="muted">{user.username ? `@${user.username}` : user.email}</small>
         </span>
         <span className="link-small">Editar</span>
       </Link>
 
-      <div className="private-note">
-        <Icon name="shield" size={20} />
-        <span><strong>Tus memorias son solo tuyas.</strong><small>Privado por defecto. Una persona solo ve lo que etiquetas con ella, y solo cuando os conectéis.</small></span>
-      </div>
-
       <ErrorBox error={err} />
-      {msg && <div className="alert alert-ok">{msg}</div>}
 
-      <h2 className="small-title">Cuenta</h2>
-      <div className="card list">
-        <ListRow to="/perfil" icon="user" title="Mi perfil" subtitle="Foto, nombre, algo sobre ti y cumpleaños" />
-        <ListRow icon="lock" title="Cambiar contraseña" subtitle="Más seguridad para tu cuenta" onClick={() => open('password')} />
-        {panel === 'password' && (
-          <form onSubmit={savePassword} className="inline-panel stack">
-            <Field label="Contraseña actual" htmlFor="cp">
-              <PasswordInput id="cp" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} />
-            </Field>
-            <Field label="Nueva contraseña" htmlFor="np">
-              <PasswordInput id="np" autoComplete="new-password" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} />
-              <PasswordChecklist password={pw.new_password} />
-            </Field>
-            <button className="btn btn-primary">Actualizar contraseña</button>
-          </form>
-        )}
+      <SetSection title="Mi cuenta">
+        <SetRow to="/ajustes/datos" icon="user" title="Datos personales" />
+        <SetRow to="/ajustes/seguridad" icon="shield" title="Seguridad de la cuenta"
+          subtitle={user.two_factor_enabled ? 'Verificación en dos pasos activada' : undefined} />
+        <SetRow to="/perfil" icon="heart" title="Mi perfil" subtitle="Algo sobre ti y tu familia" />
+      </SetSection>
+
+      <SetSection title="Plan y almacenamiento">
+        <SetRow to="/ajustes/premium" icon="crown" title="Rehomi Premium" subtitle="Próximamente: más espacio y funciones." tone="premium" />
+        <SetRow to="/ajustes/plan" icon="database" title="Plan actual" subtitle="Rehomi Free" badge="Gratis" />
+        <SetRow to="/ajustes/plan" icon="database" title="Almacenamiento"
+          right={storage && <span className="set-value">{storage.approximate ? '≈ ' : ''}{formatBytes(storage.used_bytes)} de {formatBytes(storage.limit_bytes)}</span>}>
+          {storage && <StorageBar used={storage.used_bytes} limit={storage.limit_bytes} />}
+        </SetRow>
+      </SetSection>
+
+      <SetSection title="Preferencias">
+        <SwitchRow icon="bulb" title="Preguntas diarias" subtitle="Recibe una pregunta cada día en Ideas."
+          checked={user.daily_questions !== false} onChange={(v) => savePref({ daily_questions: v })} />
+        <PushToggle row />
+        <VibrateToggle row />
+        <div className="set-row">
+          <span className="set-icon" aria-hidden="true"><Icon name="globe" size={22} /></span>
+          <span className="set-text"><strong id="lang-label">Idioma</strong></span>
+          <span className="set-pill" aria-labelledby="lang-label">Español</span>
+        </div>
+        <div className="set-row">
+          <span className="set-icon" aria-hidden="true"><Icon name="calendar" size={22} /></span>
+          <label className="set-text" htmlFor="date-format"><strong>Formato de fecha</strong></label>
+          <span className="set-select">
+            <select id="date-format" value={user.date_format || 'DD/MM/AAAA'} onChange={(e) => savePref({ date_format: e.target.value })}>
+              {DATE_FORMATS.map((f) => <option key={f} value={f} title={`Hoy: ${formatExample(f)}`}>{f}</option>)}
+            </select>
+            <Icon name="down" size={18} />
+          </span>
+        </div>
+      </SetSection>
+
+      <SetSection title="Privacidad">
+        <SetRow to="/privacidad" icon="doc" title="Política de privacidad" />
+        <SetRow to="/normas" icon="shield" title="Normas de contenido" />
+        <SetRow to="/ajustes/permisos" icon="sliders" title="Permisos y privacidad" />
+        <SetRow to="/personas" icon="users" title="Tus personas" subtitle="Sus cofres, fechas y fotos" />
+        <SetRow to="/avisos" icon="bell" title="Avisos" subtitle="Te avisamos en la app y por correo cuando te etiquetan" />
+      </SetSection>
+
+      <SetSection title="Ayuda y soporte">
+        <SetRow to="/ajustes/ayuda" icon="help" title="Centro de ayuda" />
+        {support && <SetRow href={`mailto:${support}?subject=${encodeURIComponent('Ayuda con Rehomi')}`} icon="chat" title="Contactar con Rehomi" subtitle={support} />}
+      </SetSection>
+
+      <SetSection title="Próximamente">
+        <SetRow icon="archive" title="Exportar mis datos" subtitle="Descarga todos tus recuerdos" disabled />
+      </SetSection>
+
+      <div className="card set-list">
+        <SetRow icon="logout" title="Cerrar sesión" tone="logout"
+          onClick={() => { logout(); navigate('/login', { replace: true }) }} />
       </div>
+      <button type="button" className="btn-text danger set-delete" onClick={deleteAccount}>Eliminar cuenta</button>
 
-      <h2 className="small-title">Avisos</h2>
-      <PushToggle />
-      <VibrateToggle />
-
-      <h2 className="small-title">Privacidad</h2>
-      <div className="card list">
-        <ListRow icon="shield" title="Quién puede ver tu contenido" subtitle="Solo las personas etiquetadas" onClick={() => open('privacy')} />
-        {panel === 'privacy' && (
-          <div className="inline-panel">
-            <p className="muted">
-              Cada recuerdo es tuyo. Solo lo verá una persona cuando la etiquetes y, además, esté conectada contigo.
-              Lo que guardas con Sofía no lo ve Allison, y al revés.
-            </p>
-          </div>
-        )}
-        <ListRow to="/personas" icon="users" title="Tus personas" subtitle="Sus cofres, fechas y fotos" />
-        <ListRow to="/avisos" icon="bell" title="Avisos" subtitle="Te avisamos en la app y por correo cuando te etiquetan" />
-      </div>
-
-      <h2 className="small-title">Próximamente</h2>
-      <div className="card list soon-list">
-        <div className="list-row" aria-disabled="true"><span className="row-icon"><Icon name="lock" size={20} /></span><span className="row-text"><strong>Verificación en dos pasos</strong><small>Una capa extra de seguridad</small></span></div>
-        <div className="list-row" aria-disabled="true"><span className="row-icon"><Icon name="archive" size={20} /></span><span className="row-text"><strong>Exportar mis datos</strong><small>Descarga todos tus recuerdos</small></span></div>
-      </div>
-
-      <div className="card list">
-        <ListRow icon="logout" title="Cerrar sesión" onClick={() => { logout(); navigate('/login', { replace: true }) }} />
-        <ListRow icon="trash" title="Eliminar cuenta" subtitle="Borra tu cuenta de forma permanente" danger onClick={deleteAccount} />
-      </div>
       <footer className="about-brand">
         <img src="/brand/about.png" alt="Rehomi" width="64" height="64" />
         <small>Conecta · Guarda · Siempre</small>

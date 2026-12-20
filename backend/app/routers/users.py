@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
@@ -7,9 +7,11 @@ from .chat import remove_user_chat
 from .ideas import remove_user_ideas
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import ChestInvite, Comment, ConnectionRequest, Memory, Notification, Person, PushSubscription, Reaction, Song, User
+from ..models import (ChestInvite, Comment, ConnectionRequest, EmailChange, MediaFile, Memory, Notification, Person,
+                      PushSubscription, Reaction, Song, User, UserSession)
 from ..schemas import ChangePasswordIn, UserOut, UserUpdate
 from ..security import hash_password, verify_password
+from ..sessions import revoke_sessions, start_session
 from ..storage import media_from
 
 router = APIRouter(prefix="/api/me", tags=["usuario"])
@@ -77,12 +79,21 @@ def remove_avatar(user: User = Depends(get_current_user), db: Session = Depends(
 
 
 @router.post("/password")
-def change_password(data: ChangePasswordIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def change_password(data: ChangePasswordIn, request: Request, user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)):
+    """Cambia la contraseña y cierra todas las demás sesiones (este dispositivo sigue dentro)."""
     if not verify_password(data.current_password, user.password_hash):
         raise HTTPException(400, "La contraseña actual no es correcta.")
+    if data.current_password == data.new_password:
+        raise HTTPException(400, "La nueva contraseña tiene que ser distinta de la actual.")
     user.password_hash = hash_password(data.new_password)
+    current = request.state.session_id
+    revoke_sessions(db, user, keep=current)
     db.commit()
-    return {"message": "Contraseña actualizada."}
+    out = {"message": "Contraseña actualizada. Hemos cerrado la sesión en tus otros dispositivos."}
+    if current is None:   # token antiguo (sin sesión): también ha caducado, así que este dispositivo recibe uno nuevo
+        out["access_token"] = start_session(db, user, request)
+    return out
 
 
 @router.delete("", status_code=204)
@@ -94,6 +105,9 @@ def delete_account(user: User = Depends(get_current_user), db: Session = Depends
     remove_user_ideas(user, db)
     db.execute(delete(Song).where(Song.author_id == user.id))
     db.execute(delete(PushSubscription).where(PushSubscription.user_id == user.id))
+    db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    db.execute(delete(EmailChange).where(EmailChange.user_id == user.id))
+    db.execute(delete(MediaFile).where(MediaFile.user_id == user.id))
     mine = select(Memory.id).where(Memory.author_id == user.id)
     db.execute(delete(Notification).where((Notification.user_id == user.id) | (Notification.actor_id == user.id)
                                           | Notification.memory_id.in_(mine)))

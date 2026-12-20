@@ -3,15 +3,14 @@ import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import Icon from '../components/Icon'
 import { Avatar, ErrorBox, formatDate } from '../components/ui'
+import { formatDayMonth, formatLongDate } from '../dates'
 import { EventIcon, title } from './calendarEvents'
 import { useSheetDrag } from './memories/CommentsSheet'
 
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
-const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-/** "Martes 22 de diciembre de 2026" */
-export const longDate = (d) => `${WEEKDAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()}`
+/** "Martes 22 de diciembre de 2026" (con el formato de fecha elegido en Ajustes) */
+export const longDate = (d) => formatLongDate(d, { weekday: true }).replace(/^./, (c) => c.toUpperCase())
 /** "2026-12-22" (fecha local, sin pasar por UTC) */
 export const isoDay = (d) => d.toLocaleDateString('sv')
 
@@ -104,7 +103,7 @@ function AddDateForm({ date, people, onSaved, onCancel }) {
         </div>
       </div>
       <small id="day-year-hint" className="hint">
-        Se repetirá cada {date.getDate()} de {MONTHS[date.getMonth()]}{type === 'birthday' ? '; con el año sabremos cuántos cumple' : ''}.
+        Se repetirá cada {formatDayMonth(date)}{type === 'birthday' ? '; con el año sabremos cuántos cumple' : ''}.
       </small>
 
       {current && (

@@ -21,8 +21,10 @@ export default function ResetPassword() {
     if (password !== confirm) return setError('Las contraseñas no coinciden.')
     setBusy(true); setError('')
     try {
-      await resetPassword(token, password)
-      navigate('/', { replace: true })
+      const step = await resetPassword(token, password)
+      // Con la verificación en dos pasos, el enlace del correo no basta: falta el código de la app
+      if (step?.challenge) navigate('/login', { replace: true, state: { challenge: step.challenge, reset: true } })
+      else navigate('/', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {

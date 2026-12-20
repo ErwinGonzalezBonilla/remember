@@ -1,23 +1,45 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import Session
 
 from .database import get_db
-from .models import Idea, Memory, MemoryTag, Person, User
+from .models import Idea, Memory, MemoryTag, Person, User, UserSession
 from .security import decode_access_token
+from .sessions import touch
 
 bearer = HTTPBearer(auto_error=False)
 
 
+EXPIRED = "Tu sesión ha caducado. Vuelve a iniciar sesión."
+
+
 def get_current_user(
+    request: Request,
     creds: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> User:
-    user_id = decode_access_token(creds.credentials) if creds else None
-    user = db.get(User, user_id) if user_id else None
-    if not user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Tu sesión ha caducado. Vuelve a iniciar sesión.")
+    """El usuario del token, si su sesión sigue activa. Una sola consulta (usuario + sesión), como antes.
+    Deja en request.state.session_id la sesión de esta petición ("Este dispositivo")."""
+    claims = decode_access_token(creds.credentials) if creds else None
+    if not claims:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, EXPIRED)
+    user_id, session_id = claims
+    if session_id is None:
+        # Token anterior a las sesiones: vale hasta que se cierren las demás sesiones o cambie la contraseña
+        user = db.get(User, user_id)
+        if not user or user.sessions_since is not None:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, EXPIRED)
+    else:
+        row = db.execute(
+            select(User, UserSession.last_used_at).join(UserSession, UserSession.user_id == User.id)
+            .where(User.id == user_id, UserSession.id == session_id, UserSession.revoked_at.is_(None))
+        ).first()
+        if not row:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, EXPIRED)
+        user, last_used = row
+        touch(db, session_id, last_used)
+    request.state.session_id = session_id
     return user
 
 

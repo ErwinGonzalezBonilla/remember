@@ -98,7 +98,14 @@ async def save_media(file: UploadFile, kind: str, folder: str) -> str:
         raise HTTPException(422, "El archivo está vacío.")
 
     name = secrets.token_hex(12) + EXT.get(ct, "")
-    return await store_bytes(data, ct, kind, f"{folder}/{name}")
+    key = await store_bytes(data, ct, kind, f"{folder}/{name}")
+    user_id = folder.split("/")[0].removeprefix("u")
+    if user_id.isdigit():
+        from starlette.concurrency import run_in_threadpool
+
+        from .usage import record
+        await run_in_threadpool(record, key, int(user_id), len(data))
+    return key
 
 
 def _check(kind: str, size: int, content_type: str):
@@ -139,6 +146,12 @@ async def poster_from(poster_key: str | None, user_id: int) -> str | None:
         return None
 
 
+def _record(key: str, user_id: int, size: int):
+    """Apunta el tamaño del archivo para el espacio usado (Ajustes → Plan y almacenamiento)."""
+    from .usage import record
+    record(key, user_id, size)
+
+
 def resolve_media_key(key: str, user_id: int, kind: str) -> str:
     """Comprueba un archivo ya subido (media_key) y devuelve lo que se guarda en la base de datos.
     Solo se aceptan archivos del propio usuario, que existan y con tamaño y tipo válidos."""
@@ -154,6 +167,7 @@ def resolve_media_key(key: str, user_id: int, kind: str) -> str:
         if not info:
             raise HTTPException(422, "No encontramos el archivo subido. Vuelve a intentarlo.")
         _check(kind, *info)
+        _record(key, user_id, info[0])
         return key
 
     if key.startswith("/uploads/"):
@@ -163,7 +177,9 @@ def resolve_media_key(key: str, user_id: int, kind: str) -> str:
         if root not in f.parents or not f.is_file():
             raise HTTPException(422, "No encontramos el archivo subido. Vuelve a intentarlo.")
         types = {ct for ct, ext in EXT.items() if ext == f.suffix.lower()}
-        _check(kind, f.stat().st_size, next(iter(types & ALLOWED[kind]), next(iter(types), "")))
+        size = f.stat().st_size
+        _check(kind, size, next(iter(types & ALLOWED[kind]), next(iter(types), "")))
+        _record(key, user_id, size)
         return key
 
     u = urlparse(key)
@@ -174,7 +190,9 @@ def resolve_media_key(key: str, user_id: int, kind: str) -> str:
         r = httpx.head(key, timeout=10)
         if r.status_code != 200:
             raise HTTPException(422, "No encontramos el archivo subido. Vuelve a intentarlo.")
-        _check(kind, int(r.headers.get("content-length", 0)), r.headers.get("content-type", "").split(";")[0].strip())
+        size = int(r.headers.get("content-length", 0))
+        _check(kind, size, r.headers.get("content-type", "").split(";")[0].strip())
+        _record(key, user_id, size)
         return key
 
     if u.scheme == "https" and u.hostname == "res.cloudinary.com" and f"/rehomi/u{user_id}/" in u.path:

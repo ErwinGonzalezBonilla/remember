@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { AppShell, Avatar, EmptyState, ErrorBox, PageHead, Spinner, TopBar, formatDate, nextOccurrence } from '../components/ui'
+import { formatDayMonth } from '../dates'
 import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks'
 import { EventIcon, TYPE_ORDER, buildDated, buildYearly, inYear, title } from './calendarEvents'
@@ -233,7 +234,7 @@ export default function CalendarPage({ person = null }) {
               const isSel = selected && sameDay(date, selected)
               const cls = `cal-day ${kind ? `has-${kind}` : ''} ${types.length ? 'with-dots' : ''} ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}`
               // Todos los días se pueden tocar: abren su panel (también los que no tienen nada)
-              const name = `${d} de ${MONTHS[m].toLowerCase()}`
+              const name = formatDayMonth(new Date(y, m, d))
               return (
                 <button key={dayKey(date)} type="button" className={cls} onClick={() => pick(date)} aria-pressed={!!isSel}
                   aria-haspopup="dialog" aria-current={isToday ? 'date' : undefined}
