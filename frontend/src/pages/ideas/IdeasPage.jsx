@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { AppShell, Avatar, EmptyState, ErrorBox, Spinner, TopBar } from '../../components/ui'
+import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks'
 import { Notebook } from '../../components/Illustrations'
 import { useChestPerson } from '../chest/ChestPages'
@@ -31,6 +32,7 @@ function IdeaOfTheDay({ onAnswer }) {
 
 /** Mis ideas: la pregunta del día, el buscador, los filtros de persona y de categoría y la lista. */
 export default function IdeasPage() {
+  const { user } = useAuth()
   const { data: people } = useApi('/api/people')
   const [person, setPerson] = useState(null)
   const [category, setCategory] = useState('')
@@ -66,7 +68,8 @@ export default function IdeasPage() {
 
       <p className="idea-intro">Pensamientos, experiencias y enseñanzas que quieres conservar.</p>
 
-      <IdeaOfTheDay onAnswer={openIdea} />
+      {/* Ajustes → Preferencias → Preguntas diarias (se guarda en el servidor) */}
+      {user.daily_questions !== false && <IdeaOfTheDay onAnswer={openIdea} />}
 
       <div className="idea-saved-head">
         <h2 id="mis-ideas">Mis ideas guardadas</h2>

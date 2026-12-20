@@ -2063,7 +2063,8 @@ def test_registro_menor_de_edad_rechazado_en_el_servidor():
     assert client.post("/api/me/onboarding", headers=h).json()["onboarding_done"] is True
     assert client.get("/api/me", headers=h).json()["onboarding_done"] is True
     assert client.get("/api/auth/config").json() == {
-        "min_account_age": settings.min_account_age, "minor_access_age": settings.minor_access_age}
+        "min_account_age": settings.min_account_age, "minor_access_age": settings.minor_access_age,
+        "free_storage_gb": settings.free_storage_gb, "support_email": settings.support_email}
 
 
 def test_los_usuarios_existentes_no_ven_el_onboarding():

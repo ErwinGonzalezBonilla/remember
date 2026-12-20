@@ -28,6 +28,11 @@ import PersonProfile from './pages/people/PersonProfile'
 import Onboarding from './pages/onboarding/Onboarding'
 import InvitePage from './pages/onboarding/InvitePage'
 import LegalPage from './pages/legal/LegalPage'
+import PersonalData from './pages/settings/PersonalData'
+import PlanStorage from './pages/settings/PlanStorage'
+import Premium from './pages/settings/Premium'
+import Permissions from './pages/settings/Permissions'
+import HelpCenter from './pages/settings/HelpCenter'
 
 // El mapa (Leaflet), el chat y las canciones se descargan solo al abrirlos
 const MapPage = lazy(() => import('./pages/chest/MapPage'))
@@ -39,6 +44,7 @@ const IdeasPage = lazy(() => import('./pages/ideas/IdeasPage'))
 const ChestIdeas = lazy(() => import('./pages/ideas/IdeasPage').then((m) => ({ default: m.ChestIdeas })))
 const IdeaDetail = lazy(() => import('./pages/ideas/IdeaDetail'))
 const ConnectPage = lazy(() => import('./pages/connect/ConnectPage'))   // lleva el lector y el generador de QR
+const AccountSecurity = lazy(() => import('./pages/settings/AccountSecurity'))   // lleva el generador de QR (dos pasos)
 const lazyPage = (el) => <Suspense fallback={<AppShell><Spinner /></AppShell>}>{el}</Suspense>
 
 function Private({ children, onboarding = false }) {
@@ -82,6 +88,12 @@ export default function App() {
       <Route path="/" element={<Private><Home /></Private>} />
       <Route path="/calendario" element={<Private><CalendarPage /></Private>} />
       <Route path="/ajustes" element={<Private><Settings /></Private>} />
+      <Route path="/ajustes/datos" element={<Private><PersonalData /></Private>} />
+      <Route path="/ajustes/seguridad" element={<Private>{lazyPage(<AccountSecurity />)}</Private>} />
+      <Route path="/ajustes/plan" element={<Private><PlanStorage /></Private>} />
+      <Route path="/ajustes/premium" element={<Private><Premium /></Private>} />
+      <Route path="/ajustes/permisos" element={<Private><Permissions /></Private>} />
+      <Route path="/ajustes/ayuda" element={<Private><HelpCenter /></Private>} />
       <Route path="/perfil" element={<Private><Profile /></Private>} />
       <Route path="/avisos" element={<Private><Notifications /></Private>} />
       <Route path="/bienvenida" element={<Private onboarding><Onboarding /></Private>} />

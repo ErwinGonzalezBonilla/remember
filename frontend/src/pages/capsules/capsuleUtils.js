@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
-
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre',
-  'octubre', 'noviembre', 'diciembre']
+import { formatDateTime, formatLongDate } from '../../dates'
 
 export const KIND_NAMES = { photo: ['foto', 'fotos'], video: ['video', 'videos'], audio: ['audio', 'audios'] }
 
@@ -12,16 +10,12 @@ export function countsText(counts = {}) {
 
 /** "14 de febrero de 2027 a las 09:00" en la hora de quien lo mira. */
 export function openDateText(iso) {
-  const d = new Date(iso)
-  const hh = String(d.getHours()).padStart(2, '0')
-  const mm = String(d.getMinutes()).padStart(2, '0')
-  return `${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()} a las ${hh}:${mm}`
+  return formatDateTime(new Date(iso))
 }
 
 /** "17 de noviembre de 2027 a las 9:00": la fecha escrita como en una frase. */
 export function openPhrase(date) {
-  const mm = String(date.getMinutes()).padStart(2, '0')
-  return `${date.getDate()} de ${MONTHS[date.getMonth()]} de ${date.getFullYear()} a las ${date.getHours()}:${mm}`
+  return formatDateTime(date, { padHour: false })
 }
 
 /**
@@ -35,8 +29,7 @@ export function isReady(c, now = Date.now()) {
 
 /** "17 de noviembre de 2026" */
 export function dayText(iso) {
-  const d = new Date(iso)
-  return `${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()}`
+  return formatLongDate(new Date(iso))
 }
 
 export function remaining(iso, now = Date.now()) {

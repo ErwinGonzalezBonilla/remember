@@ -2,12 +2,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import BottomSheet from '../../components/BottomSheet'
 import Icon from '../../components/Icon'
-import { ErrorBox, Spinner, parseDay } from '../../components/ui'
-
-/** "nov 2043" */
-function monthYear(iso) {
-  return parseDay(iso).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }).replace('.', '')
-}
+import { ErrorBox, Spinner } from '../../components/ui'
+import { formatMonthYear as monthYear } from '../../dates'
 
 /** Candado con un corazón (bloque del cofre de un menor). Decorativo. */
 function LockHeart() {

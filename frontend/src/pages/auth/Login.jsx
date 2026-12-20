@@ -1,10 +1,66 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox, Field, PasswordInput } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import AuthLayout from './AuthLayout'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Segundo paso del login (verificación en dos pasos): el código de la app o un código de recuperación. */
+function TwoFactorStep({ challenge, reset, onBack, onDone }) {
+  const { loginTwoFactor } = useAuth()
+  const [code, setCode] = useState('')
+  const [recovery, setRecovery] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const input = useRef(null)
+  useEffect(() => { input.current?.focus() }, [recovery])
+
+  async function submit(e) {
+    e.preventDefault()
+    const clean = recovery ? code.trim() : code.replace(/\D/g, '')
+    if (!recovery && clean.length !== 6) return setError('Escribe los 6 números de tu app de autenticación.')
+    if (recovery && clean.replace(/[^a-z0-9]/gi, '').length !== 8) return setError('Escribe uno de tus códigos de recuperación (como K7QM-3XPA).')
+    setBusy(true); setError('')
+    try {
+      await loginTwoFactor(challenge, clean)
+      onDone()
+    } catch (err) {
+      setError(err.message)
+      if (err.status === 401) onBack()   // el desafío caducó: vuelve a la contraseña
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AuthLayout
+      title="Verificación en dos pasos"
+      subtitle={recovery ? 'Escribe uno de tus códigos de recuperación. Cada código sirve una sola vez.'
+        : 'Abre tu app de autenticación (Google Authenticator, Authy…) y escribe el código de Rehomi.'}
+      footer={<button type="button" className="btn-text" onClick={onBack}>Volver a iniciar sesión</button>}
+    >
+      <form onSubmit={submit} noValidate className="stack">
+        {reset && <div className="alert alert-ok">Contraseña cambiada. Para entrar, falta el código.</div>}
+        <ErrorBox error={error} />
+        <Field label={recovery ? 'Código de recuperación' : 'Código de 6 números'} htmlFor="otp">
+          {recovery ? (
+            <input id="otp" ref={input} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
+              autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="K7QM-3XPA" maxLength={12} />
+          ) : (
+            <input id="otp" ref={input} className="otp-input" value={code} inputMode="numeric" pattern="[0-9]*"
+              autoComplete="one-time-code" maxLength={6} placeholder="000000"
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+          )}
+        </Field>
+        <button className="btn btn-primary" disabled={busy}>{busy ? 'Comprobando…' : 'Entrar'}</button>
+        <button type="button" className="btn-text" onClick={() => { setRecovery(!recovery); setCode(''); setError('') }}>
+          {recovery ? 'Usar el código de la app' : '¿No tienes el móvil? Usa un código de recuperación'}
+        </button>
+      </form>
+    </AuthLayout>
+  )
+}
 
 export default function Login() {
   const { login } = useAuth()
@@ -14,19 +70,27 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Viene del enlace de "Olvidé mi contraseña" con la verificación en dos pasos activa
+  const [challenge, setChallenge] = useState(location.state?.challenge || null)
+  const goIn = () => navigate(location.state?.from || '/', { replace: true })
 
   async function submit(e) {
     e.preventDefault()
     if (!EMAIL_RE.test(email)) return setError('Ingresa un correo electrónico válido.')
     setBusy(true); setError('')
     try {
-      await login(email, password)
-      navigate(location.state?.from || '/', { replace: true })
+      const step = await login(email, password)
+      if (step?.challenge) { setChallenge(step.challenge); setPassword('') } else goIn()
     } catch (err) {
       setError(err.message)
     } finally {
       setBusy(false)
     }
+  }
+
+  if (challenge) {
+    return <TwoFactorStep challenge={challenge} reset={Boolean(location.state?.reset)} onDone={goIn}
+      onBack={() => { setChallenge(null); navigate(location.pathname, { replace: true, state: { from: location.state?.from } }) }} />
   }
 
   return (

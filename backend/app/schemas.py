@@ -67,6 +67,17 @@ class LoginIn(BaseModel):
     password: str
 
 
+class TwoFactorLoginIn(BaseModel):
+    """Segundo paso del login: el código de la app de autenticación (6 cifras) o un código de recuperación."""
+    challenge: str
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TwoFactorRequired(BaseModel):
+    two_factor_required: bool = True
+    challenge: str
+
+
 class ForgotIn(BaseModel):
     email: EmailStr
 
@@ -138,11 +149,48 @@ class UserOut(BaseModel):
     partner_person_id: int | None = None
     family: Family | None = None
     onboarding_done: bool = True       # False solo mientras el registro nuevo está a medias
+    last_name: str | None = None
+    daily_questions: bool = True       # "Idea para hoy"
+    date_format: str = "DD/MM/AAAA"
+    two_factor_enabled: bool = False
 
-    @field_validator("onboarding_done", mode="before")
+    @field_validator("onboarding_done", "daily_questions", mode="before")
     @classmethod
-    def _legacy_done(cls, v):
-        return True if v is None else v   # cuentas anteriores al registro nuevo
+    def _default_true(cls, v):
+        return True if v is None else v   # cuentas anteriores (onboarding) o sin preferencia guardada
+
+    @field_validator("date_format", mode="before")
+    @classmethod
+    def _default_format(cls, v):
+        return v or "DD/MM/AAAA"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _two_factor(cls, v):
+        if hasattr(v, "totp_enabled_at"):
+            # Desde el modelo: solo se dice si está activa (el secreto nunca sale del servidor)
+            data = {k: getattr(v, k, None) for k in cls.model_fields if k != "two_factor_enabled"}
+            data["two_factor_enabled"] = getattr(v, "totp_enabled_at", None) is not None
+            return data
+        return v
+
+
+def check_birthday(v: date | None) -> date | None:
+    """Cumpleaños de la cuenta: opcional, pero nunca por debajo de la edad mínima (MIN_ACCOUNT_AGE)."""
+    if v is None:
+        return None
+    from .ages import is_account_age
+    from .config import settings
+    if v > date.today() or v.year < 1900:
+        raise ValueError("Revisa la fecha de cumpleaños.")
+    if not is_account_age(v):
+        raise ValueError(f"Con esa fecha tendrías menos de {settings.min_account_age} años, "
+                         f"la edad mínima para tener una cuenta en Rehomi.")
+    return v
+
+
+Birthday = Annotated[date | None, AfterValidator(check_birthday)]
+DateFormat = Literal["DD/MM/AAAA", "MM/DD/AAAA", "AAAA-MM-DD"]
 
 
 def _check_username(v: str | None) -> str | None:
@@ -158,7 +206,7 @@ class UserUpdate(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     username: Annotated[str | None, AfterValidator(_check_username)] = None
     bio: str | None = Field(default=None, max_length=160)
-    birth_date: date | None = None
+    birth_date: Birthday = None
     relationship_status: RelationshipStatus | None = None
     partner_name: str | None = Field(default=None, max_length=80)
     partner_person_id: int | None = None
@@ -169,6 +217,46 @@ class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+
+
+# ---------- Ajustes: datos personales, preferencias y seguridad ----------
+class PersonalIn(BaseModel):
+    """Ajustes → Datos personales."""
+    full_name: str = Field(min_length=2, max_length=120)
+    last_name: str | None = Field(default=None, max_length=120)
+    username: Annotated[str, AfterValidator(_check_username)]
+    birth_date: Birthday = None
+
+
+class PreferencesIn(BaseModel):
+    daily_questions: bool | None = None
+    date_format: DateFormat | None = None
+
+
+class EmailChangeIn(BaseModel):
+    new_email: EmailStr
+    password: str
+
+
+class EmailConfirmIn(BaseModel):
+    code: str = Field(min_length=6, max_length=6)
+
+
+class PasswordConfirmIn(BaseModel):
+    password: str
+
+
+class TwoFactorCodeIn(BaseModel):
+    code: str = Field(min_length=6, max_length=6)
+
+
+class SessionOut(BaseModel):
+    id: int
+    device: str | None
+    city: str | None
+    created_at: datetime
+    last_used_at: datetime
+    current: bool
 
 
 # ---------- Personas ----------

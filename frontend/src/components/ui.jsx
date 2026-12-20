@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { thumb } from '../api/client'
+import { parseDay } from '../dates'
 import { useApi } from '../hooks'
 import Icon from './Icon'
 
@@ -139,20 +140,8 @@ export function seenAsText(seen) {
   return parts.length ? `${first} ${parts.join(' y ')}` : ''
 }
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
-
-// Las fechas "YYYY-MM-DD" se parsean en local (no en UTC) para que no cambie el día.
-export function parseDay(iso) {
-  if (!iso) return null
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-
-export function formatDate(iso, { year = true } = {}) {
-  const d = iso instanceof Date ? iso : iso?.length > 10 ? new Date(iso) : parseDay(iso)
-  if (!d) return ''
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}${year ? ` ${d.getFullYear()}` : ''}`
-}
+// Las fechas se formatean en un solo sitio (src/dates.js), con el formato elegido en Ajustes.
+export { formatDate, parseDay } from '../dates'
 
 /** Un día como fecha local a medianoche: "2024-05-10" o la fecha y hora de created_at. */
 function localDay(iso) {

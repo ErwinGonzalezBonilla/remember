@@ -2,6 +2,21 @@
 
 ## 20 de diciembre de 2026
 
+### Ajustes y seguridad de la cuenta
+- **Ajustes nuevo**, en secciones como la maqueta: **Mi cuenta** (Datos personales, Seguridad de la cuenta y Mi perfil), **Plan y almacenamiento** (Rehomi Premium, Plan actual «Rehomi Free · Gratis» y la barra de espacio usado), **Preferencias** (Preguntas diarias, Notificaciones, Vibración, Idioma «Español» y Formato de fecha), **Privacidad** (Política de privacidad, Normas de contenido, Permisos y privacidad, Tus personas y Avisos), **Ayuda y soporte**, **Cerrar sesión** y, abajo, **Eliminar cuenta** con su confirmación de siempre. «Exportar mis datos» sigue en Próximamente.
+- **Datos personales**: foto, nombre, **apellido** (nuevo, opcional), @usuario (único; avisa mientras escribes si está libre), correo y fecha de cumpleaños (opcional, nunca por debajo de la edad mínima).
+  - **Cambiar el correo**: con tu contraseña, te enviamos un código de 6 cifras al correo nuevo (caduca en 15 minutos, 5 intentos). El correo solo cambia al confirmar el código, y avisamos al correo anterior.
+- **Seguridad de la cuenta**:
+  - **Cambiar contraseña** (actual, nueva y repetir, con mostrar/ocultar). Al cambiarla se cierra la sesión en los demás dispositivos.
+  - **Verificación en dos pasos** (Google Authenticator, Authy…): QR (o la clave para escribirla) y el primer código; 8 códigos de recuperación de un solo uso que se ven una vez y se pueden descargar o copiar; generar códigos nuevos y desactivarla piden la contraseña. Con ella activa, el login pide el código después de la contraseña (también al entrar con el enlace de «Olvidé mi contraseña»). Tras 5 códigos incorrectos hay que esperar 15 minutos.
+  - **Dispositivos y sesiones**: dispositivo y navegador, ciudad aproximada (solo en Vercel), último uso y «Este dispositivo»; cerrar cada una o todas las demás, con efecto inmediato.
+  - **Recuperar tu cuenta**: cómo funcionan el enlace por correo y los códigos de recuperación.
+- **Plan y almacenamiento**: el espacio que ocupan de verdad tus archivos sobre 5 GB, lo que incluye Rehomi Free (solo lo que la app hace hoy) y **Rehomi Premium · Próximamente**, sin precios ni pagos. Todavía no se bloquea ninguna subida.
+- **Preferencias**: si apagas **Preguntas diarias**, desaparece «Idea para hoy». El **Formato de fecha** (DD/MM/AAAA, MM/DD/AAAA o AAAA-MM-DD) se aplica en toda la app. Las dos cosas se guardan en tu cuenta.
+- **Permisos y privacidad**: Fotos y vídeos, Cámara, Micrófono y Notificaciones con su estado real (Permitido, Pedir, Bloqueado o «Se pedirá al usarlo»), un botón para pedirlo y, si está bloqueado, cómo cambiarlo en iPhone y Android. Debajo, quién puede ver tus recuerdos y cómo se protegen tus datos.
+- **Centro de ayuda** con 11 preguntas frecuentes (en `frontend/src/pages/settings/helpFaq.js`) y **Contactar con Rehomi** (solo si hay `SUPPORT_EMAIL`).
+- Servidor: sesiones en el servidor (cada token lleva su sesión y se comprueba en la misma consulta que ya cargaba el usuario; los tokens anteriores pasan solos a una sesión), tamaño de cada archivo al subirlo (los antiguos se miden una vez en segundo plano), columnas nuevas del usuario (apellido, preferencias, dos pasos) que se añaden solas al arrancar. `FREE_STORAGE_GB` y `SUPPORT_EMAIL` en la configuración; `pyotp` y `cryptography` en requirements.
+
 ### Registro nuevo y cofres de menores
 - **Registro en 7 pasos** (sustituye al registro y a la bienvenida anteriores; el login no cambia):
   1. **Bienvenida**: "Conserva hoy los momentos que mañana tendrán significado.", con **Comenzar mi historia** y **Ya tengo una cuenta**.
