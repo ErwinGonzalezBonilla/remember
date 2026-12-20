@@ -94,6 +94,52 @@ def test_vista_previa_con_oembed_simulado(monkeypatch):
     assert client.post("/api/collection/preview", json={"url": url}).status_code == 401
 
 
+# ---------- Límite de vistas previas ----------
+def test_limite_de_vistas_previas_por_usuario(monkeypatch):
+    from app.routers import collection as col
+    monkeypatch.setattr(col, "PREVIEWS_PER_HOUR", 3)
+    lia = register("Lia Limite", "lia.limite@x.com")
+    teo = register("Teo Limite", "teo.limite@x.com")
+    p = add_person(lia, "Teo", "amistad")
+    pv = lambda h, n: client.post("/api/collection/preview", headers=h, json={"url": f"https://example.org/pagina-{n}"})
+    for n in range(3):
+        assert pv(lia, n).status_code == 200
+    r = pv(lia, 99)
+    assert r.status_code == 429 and r.json()["detail"].startswith("Espera un poco antes de añadir más enlaces")
+    # Guardar un enlace nuevo también descarga su vista previa: cuenta y queda bloqueado igual
+    r = client.post(f"/api/people/{p['id']}/collection", headers=lia, json={"url": "https://example.org/otra", "category": "otros"})
+    assert r.status_code == 429
+    # El límite es por usuario: a otra persona no le afecta
+    assert pv(teo, 1).status_code == 200
+    # Pasada la hora, vuelve a poder (los registros viejos se borran)
+    from app.database import SessionLocal
+    from app.models import LinkPreviewLog
+    lia_id = client.get("/api/me", headers=lia).json()["id"]
+    with SessionLocal() as db:
+        db.query(LinkPreviewLog).filter_by(user_id=lia_id).update(
+            {LinkPreviewLog.created_at: datetime.now(timezone.utc) - timedelta(hours=1, minutes=1)})
+        db.commit()
+    assert pv(lia, 100).status_code == 200
+    with SessionLocal() as db:
+        assert db.query(LinkPreviewLog).filter_by(user_id=lia_id).count() == 1
+
+
+def test_lo_que_esta_en_cache_no_cuenta(monkeypatch):
+    from app.routers import collection as col
+    monkeypatch.setattr(col, "PREVIEWS_PER_HOUR", 1)
+    monkeypatch.setattr(lp, "resolve", fake_dns({"cache.example": [PUBLIC]}))
+    monkeypatch.setattr(lp, "_request", fake_web({("cache.example", "/"): (200, {"Content-Type": "text/html"},
+                                                                         "<title>Una página</title>")}, []))
+    ana = register("Ana Cache", "ana.cache@x.com")
+    p = add_person(ana, "Leo", "amistad")
+    url = "https://cache.example/"
+    assert client.post("/api/collection/preview", headers=ana, json={"url": url}).json()["title"] == "Una página"
+    # Misma URL: ya está en la caché, no descarga ni cuenta (ni al verla otra vez ni al guardarla)
+    assert client.post("/api/collection/preview", headers=ana, json={"url": url}).status_code == 200
+    assert client.post(f"/api/people/{p['id']}/collection", headers=ana, json={"url": url, "category": "otros"}).status_code == 201
+    assert client.post("/api/collection/preview", headers=ana, json={"url": "https://cache.example/otra"}).status_code == 429
+
+
 # ---------- SSRF ----------
 @pytest.mark.parametrize("url", [
     "http://localhost/", "http://127.0.0.1:80/admin", "http://10.0.0.5/", "http://10.255.1.1/x",

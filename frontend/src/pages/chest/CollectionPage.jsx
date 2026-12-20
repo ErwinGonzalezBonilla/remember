@@ -86,13 +86,18 @@ function LinkSheet({ id, name, item, onSaved, onClose }) {
     let alive = true
     const t = setTimeout(async () => {
       setLoadingPreview(true)
+      setError('')
       try {
         const p = await api('/api/collection/preview', { method: 'POST', body: { url: value }, invalidate: false })
         if (!alive) return
         setPreview(p)
         if (!touched.current.title) setTitle(p.found ? p.title : '')
         if (!touched.current.category) setCategory(p.category)
-      } catch { if (alive) setPreview(null) } finally { if (alive) setLoadingPreview(false) }
+      } catch (e) {
+        if (!alive) return
+        setPreview(null)
+        if (e.status === 429) setError(e.message)   // "Espera un poco antes de añadir más enlaces…"
+      } finally { if (alive) setLoadingPreview(false) }
     }, 450)
     return () => { alive = false; clearTimeout(t) }
   }, [url, editing])

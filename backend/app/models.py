@@ -395,6 +395,15 @@ class CollectionItem(Base):
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class LinkPreviewLog(Base):
+    """Cada vista previa que el servidor descargó de verdad (no las de la caché), para el límite por hora."""
+    __tablename__ = "link_preview_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, index=True)
+
+
 class RecommendationDismissal(Base):
     """Una recomendación concreta del cofre que no debe volver a salir ("Descartar" o "Ya lo hice")."""
     __tablename__ = "recommendation_dismissals"

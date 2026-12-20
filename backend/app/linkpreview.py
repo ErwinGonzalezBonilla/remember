@@ -358,6 +358,12 @@ def _fetch(url: str, provider: str) -> dict:
     return parse_open_graph(_decode(body, ctype), final)
 
 
+def cached(url: str) -> bool:
+    """True si la vista previa de esta URL ya está en la caché (no hace falta descargar nada)."""
+    hit = _cache.get(url.strip())
+    return bool(hit and time.monotonic() - hit[0] < CACHE_TTL)
+
+
 def preview(url: str) -> dict:
     """Vista previa de un enlace. Nunca falla: si no se puede leer, el título es la URL."""
     url = url.strip()

@@ -9,7 +9,7 @@ from ..database import get_db
 from ..deps import get_current_user
 from ..models import (ChestInvite, Comment, ConnectionRequest, EmailChange, MediaFile, Memory, Notification, Person,
                       PushSubscription, Reaction, Song, User, UserSession,
-                      CollectionItem, RecommendationDismissal)
+                      CollectionItem, LinkPreviewLog, RecommendationDismissal)
 from ..schemas import ChangePasswordIn, UserOut, UserUpdate
 from ..security import hash_password, verify_password
 from ..sessions import revoke_sessions, start_session
@@ -106,6 +106,7 @@ def delete_account(user: User = Depends(get_current_user), db: Session = Depends
     remove_user_ideas(user, db)
     db.execute(delete(Song).where(Song.author_id == user.id))
     db.execute(delete(RecommendationDismissal).where(RecommendationDismissal.user_id == user.id))
+    db.execute(delete(LinkPreviewLog).where(LinkPreviewLog.user_id == user.id))
     db.execute(delete(PushSubscription).where(PushSubscription.user_id == user.id))
     db.execute(delete(UserSession).where(UserSession.user_id == user.id))
     db.execute(delete(EmailChange).where(EmailChange.user_id == user.id))
