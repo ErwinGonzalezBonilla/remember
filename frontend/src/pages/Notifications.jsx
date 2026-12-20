@@ -20,6 +20,7 @@ export function noticeText(n) {
   const first = n.actor_name.split(' ')[0]
   if (n.kind === 'comment') return <><b>{first}</b> comentó en «{n.memory_title}»</>
   if (n.kind === 'idea_shared') return <><b>{first}</b> compartió una idea contigo</>
+  if (n.kind === 'collection') return <><b>{first}</b> añadió «{n.item_title}» a vuestra colección</>
   if (n.kind === 'reply') return <><b>{first}</b> respondió a tu comentario en «{n.memory_title}»</>
   return <><b>{first}</b> guardó {KIND[n.memory_kind] || 'un recuerdo'} contigo: «{n.memory_title}»</>
 }
@@ -32,8 +33,9 @@ export function markNoticesRead(match) {
   })
 }
 
-/** Adónde lleva cada aviso: al recuerdo o a la idea compartida. */
-export const noticeLink = (n) => (n.idea_id ? `/idea/${n.idea_id}` : `/recuerdo/${n.memory_id}`)
+/** Adónde lleva cada aviso: al recuerdo, a la idea compartida o a la colección del cofre. */
+export const noticeLink = (n) => (n.kind === 'collection' ? `/personas/${n.person_id}/coleccion`
+  : n.idea_id ? `/idea/${n.idea_id}` : `/recuerdo/${n.memory_id}`)
 
 /** Avisos: quién te etiquetó en un recuerdo o comentó. Al abrir la pantalla quedan como leídos. */
 export default function Notifications() {
@@ -57,7 +59,7 @@ export default function Notifications() {
       {loading && !data && <Spinner />}
       {data && !data.items.length && (
         <EmptyState icon="bell" title="Todavía no tienes avisos"
-          text="Cuando alguien guarde un recuerdo contigo, comente en uno vuestro o comparta una idea contigo, te avisaremos aquí." />
+          text="Cuando alguien guarde un recuerdo contigo, comente en uno vuestro, comparta una idea o añada algo a vuestra colección, te avisaremos aquí." />
       )}
       {data?.items.length > 0 && (
         <div className="card list">

@@ -72,6 +72,7 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 | Sistema visual | ✅ Paleta del informe, logo, Nunito/Caveat, modo oscuro, mobile-first |
 | Cuenta | ✅ Registro en 7 pasos (edad mínima comprobada en el servidor, primer cofre y primera memoria; retoma donde se quedó), login, recuperar contraseña (enlace de 1 h y un solo uso), cambio de contraseña, eliminar cuenta |
 | Perfil | ✅ Foto, frase, cumpleaños y familia; el @usuario nace del correo y se cambia aquí |
+| Colección y Recomendaciones | ✅ Colección del cofre (Música y dedicatorias, Videos, Aprendizaje, Otros) con vista previa de enlaces en el servidor y reproductor oficial dentro de la app; las canciones de antes se migran solas. Recomendaciones del cofre a partir de reglas (`backend/app/recommendations.py`: añadir o quitar una regla es tocar la lista `RULES`), con Descartar / Ya lo hice |
 | Ajustes y seguridad | ✅ Datos personales (apellido, @usuario, cambio de correo con código), cambio de contraseña que cierra las demás sesiones, verificación en dos pasos (TOTP + 8 códigos de recuperación), dispositivos y sesiones, espacio usado (`FREE_STORAGE_GB`, sin bloquear subidas), preguntas diarias, formato de fecha (en `frontend/src/dates.js`), permisos del navegador y centro de ayuda (`frontend/src/pages/settings/helpFaq.js`) |
 | Cofres de menores | ✅ Marca de menor en hijo/a, apertura estimada, invitación de un solo uso (enlace y código) que se puede anular; no se conectan por la vía normal |
 | Textos legales | ⚠️ /terminos, /privacidad y /normas con texto provisional ("pendiente de revisión legal") en `frontend/src/pages/legal/legalTexts.js` |
@@ -91,6 +92,7 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 - **Solo puedes etiquetar a personas de tu propia lista.** Borrar a una persona no borra tus recuerdos: solo quita la etiqueta.
 - **Login con mensaje genérico** ("Correo o contraseña incorrectos"), así nadie averigua qué correos tienen cuenta.
 - Contraseñas con **bcrypt**; tokens de recuperación guardados como hash SHA-256.
+- **Vista previa de enlaces sin SSRF** (`backend/app/linkpreview.py`): solo http/https y puertos 80/443; se rechaza cualquier IP que no sea pública (privadas, locales, 169.254.169.254…), también tras cada redirección (máximo 3); la conexión va a la IP ya comprobada (un DNS que cambie no sirve); 3 s en total, como mucho 1 MB y sin cookies. Las miniaturas se guardan como enlace https y se cargan sin referer.
 - **Sesiones en el servidor:** cada token lleva su sesión (`user_sessions`) y `get_current_user` comprueba que siga activa en la misma consulta que carga al usuario. Cambiar la contraseña, restablecerla o «Cerrar todas las demás» las invalida al momento.
 - **Verificación en dos pasos (TOTP):** el secreto se guarda cifrado con una clave derivada de `SECRET_KEY` (si cambias `SECRET_KEY`, hay que volver a activarla) y no sale del servidor una vez activada; un código no se puede reutilizar; los códigos de recuperación se guardan como hash.
 - Multimedia: lista blanca de formatos, límite de tamaño (`MAX_UPLOAD_MB`) y nombres aleatorios.

@@ -12,7 +12,8 @@ from ..ages import minor_by_birth, minor_opens_at
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
-from ..models import ChestInvite, ConnectionRequest, Memory, MemoryTag, Person, Song, User
+from ..models import (ChestInvite, CollectionItem, ConnectionRequest, Memory, MemoryTag, Notification, Person,
+                      RecommendationDismissal, Song, User)
 from ..schemas import AboutFamily, AboutMember, AboutOut, Family, PersonIn, PersonOut, SeenAs
 from ..storage import media_from
 
@@ -192,6 +193,10 @@ def delete_person(person_id: int, user: User = Depends(get_current_user), db: Se
     person = get_own_person(person_id, user, db)
     detach_person(person, db)
     db.execute(sa_delete(Song).where(Song.person_id == person.id))   # sus canciones (SQLite no aplica la FK)
+    items = select(CollectionItem.id).where(CollectionItem.person_id == person.id)
+    db.execute(sa_delete(Notification).where(Notification.collection_item_id.in_(items)))
+    db.execute(sa_delete(CollectionItem).where(CollectionItem.person_id == person.id))
+    db.execute(sa_delete(RecommendationDismissal).where(RecommendationDismissal.person_id == person.id))
     db.execute(sa_delete(ChestInvite).where(ChestInvite.person_id == person.id))
     remove_person_ideas(person, db)
     db.delete(person)

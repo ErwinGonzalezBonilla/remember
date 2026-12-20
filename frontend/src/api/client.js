@@ -102,11 +102,12 @@ export function affectedBy(path) {
   const p = path.split('?')[0]
   const starts = (...prefixes) => (k) => prefixes.some((x) => k.startsWith(x))
   if (/^\/api\/(uploads|push)/.test(p)) return () => false
-  const m = p.match(/^\/api\/people\/(\d+)\/(chat|songs)$/)
+  const m = p.match(/^\/api\/people\/(\d+)\/(chat|collection)$/)
   if (m) return starts(`/api/people/${m[1]}/${m[2]}`, '/api/chat')
+  if (p.startsWith('/api/collection')) return (k) => /^\/api\/people\/\d+\/collection$/.test(k)   // editar o borrar un enlace
   if (p.startsWith('/api/chat')) return starts('/api/people/', '/api/chat')   // borrar un mensaje
-  // El cofre (contadores, recuerdos de la persona), pero no su chat, canciones ni ideas
-  const notChat = (k) => !/^\/api\/people\/\d+\/(chat|songs|ideas)/.test(k)
+  // El cofre (contadores, recuerdos de la persona, recomendaciones), pero no su chat, colección ni ideas
+  const notChat = (k) => !/^\/api\/people\/\d+\/(chat|collection|ideas)/.test(k)
   if (/^\/api\/(memories|comments)/.test(p)) return (k) => starts('/api/memories', '/api/notifications')(k) || (k.startsWith('/api/people') && notChat(k))
   if (p.startsWith('/api/capsules')) return (k) => k.startsWith('/api/capsules') || (k.startsWith('/api/people') && notChat(k))
   if (p.startsWith('/api/ideas')) return (k) => k.startsWith('/api/ideas') || /^\/api\/people\/\d+\/ideas/.test(k)

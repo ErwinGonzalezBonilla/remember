@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import BottomSheet from '../../components/BottomSheet'
 import Icon from '../../components/Icon'
 import { AppShell, Avatar, ErrorBox, Spinner, TopBar, formatDate, relationText } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks'
-import { firstName, highlights, recommendations } from '../chest/chestUtils'
+import { firstName, highlights, recommendationsUrl } from '../chest/chestUtils'
 import { MemoryThumb } from '../memories/MemoryCard'
 import { MilestoneBadge } from '../memories/Milestone'
 import MinorChest from './MinorChest'
@@ -27,7 +26,7 @@ function actions(id) {
     { to: `/personas/${id}/notas`, icon: 'note', label: 'Notas' },
     { to: `/personas/${id}/capsulas`, icon: 'hourglass', label: 'Cápsulas' },
     { to: `/personas/${id}/ideas`, icon: 'bulb', label: 'Ideas' },
-    { to: `/personas/${id}/canciones`, icon: 'music', label: 'Canciones' },
+    { to: `/personas/${id}/coleccion`, icon: 'bookmark', label: 'Colección' },
     { to: `/personas/${id}/chat`, icon: 'chat', label: 'Chat', key: 'chat' },
     { to: `/personas/${id}/calendario`, icon: 'calendar', label: 'Calendario' },
     { to: `/personas/${id}/mapa`, icon: 'map', label: 'Mapa' },
@@ -160,18 +159,17 @@ export default function PersonChest() {
   const { user } = useAuth()
   const location = useLocation()
   const [copied, setCopied] = useState(false)
-  const [tips, setTips] = useState(false)
   const { data: person, loading, error } = useApi(`/api/people/${id}`)
   const { data: memories, error: memError } = useApi(`/api/memories?person_id=${id}`)
   const { data: unread } = useApi(`/api/chat/unread?person_id=${id}`)
   const unreadChat = unread?.[id] || 0
+  const { data: recs } = useApi(recommendationsUrl(id))
 
   if (loading) return <AppShell><Spinner /></AppShell>
   if (error) return <AppShell><TopBar title="Persona" /><ErrorBox error={error} /></AppShell>
 
   const name = firstName(person.name)
   const seenLine = person.is_linked ? seenAsLine(person.seen_as) : ''
-  const recs = memories ? recommendations(person, memories) : []
 
   return (
     <AppShell>
@@ -209,15 +207,16 @@ export default function PersonChest() {
           <>
             <Story person={person} memories={memories} id={id} name={name} />
             <section className="chest-section" aria-label="Recomendaciones">
-              <button type="button" className="chest-recs" onClick={() => setTips(true)} aria-haspopup="dialog">
-                <span className="chest-recs-icon"><Icon name="sparkle" size={22} /></span>
+              <Link to={`/personas/${id}/recomendaciones`} className="chest-recs"
+                aria-label={`Recomendaciones: ${recs?.length ? `${recs.length} ${recs.length === 1 ? 'idea' : 'ideas'}` : 'ideas'} para la historia de ${name}`}>
+                <span className="chest-recs-icon"><Icon name="bulb" size={24} /></span>
                 <span className="chest-recs-text">
                   <strong>Recomendaciones</strong>
-                  <small>{recs.length ? `${recs.length} ${recs.length === 1 ? 'idea' : 'ideas'} para ${name}` : `Ideas para ${name}`}</small>
+                  <small>Ideas para la historia de {name}</small>
                 </span>
-                {recs.length > 0 && <span className="chest-recs-count" aria-hidden="true">{recs.length}</span>}
-                <Icon name="chevron" size={18} />
-              </button>
+                {recs?.length > 0 && <span className="chest-recs-count" aria-hidden="true">{recs.length}</span>}
+                <Icon name="chevron" size={20} />
+              </Link>
             </section>
           </>
         )}
@@ -241,26 +240,6 @@ export default function PersonChest() {
           </section>
         )}
       </div>
-
-      {tips && (
-        <BottomSheet title={`Ideas para ${name}`} onClose={() => setTips(false)}>
-          {recs.length ? (
-            <ul className="recs-list">
-              {recs.map((r) => (
-                <li key={r.key}>
-                  <Link to={r.to} className="rec">
-                    <span className={`rec-icon is-${r.tone}`}><Icon name={r.icon} size={20} /></span>
-                    <span className="rec-text"><strong>{r.title}</strong><small>{r.text}</small></span>
-                    <span className="rec-cta">{r.cta}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted day-none">Ahora mismo no hay nada pendiente. ¡Vais al día!</p>
-          )}
-        </BottomSheet>
-      )}
     </AppShell>
   )
 }
