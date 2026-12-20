@@ -5,22 +5,25 @@ Privacidad (la misma que tenían las canciones): en el cofre de una persona ves 
 si estáis conectados, lo que ella añadió para ti. Nadie más. Solo quien lo añadió lo edita o lo borra.
 La vista previa (título, miniatura, fuente) se lee en el servidor con protección SSRF (app/linkpreview.py).
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from .. import linkpreview
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
 from ..later import Later, get_later
-from ..models import CollectionItem, Notification, Person, Song, User
+from ..models import CollectionItem, LinkPreviewLog, Notification, Person, Song, User
 from ..push import send_push
 from ..schemas import CollectionIn, CollectionOut, CollectionUpdate, LinkPreviewIn, LinkPreviewOut
 
 router = APIRouter(prefix="/api", tags=["colección"])
+
+PREVIEWS_PER_HOUR = 30   # vistas previas descargadas por usuario y hora (las de la caché no cuentan)
+TOO_MANY = "Espera un poco antes de añadir más enlaces: has añadido muchos en poco rato."
 
 CATEGORY_LABEL = {"musica": "Música y dedicatorias", "videos": "Videos", "aprendizaje": "Aprendizaje", "otros": "Otros"}
 
@@ -52,9 +55,25 @@ def _own_item(item_id: int, user: User, db: Session) -> CollectionItem:
     return item
 
 
+def check_preview_limit(url: str, user: User, db: Session):
+    """Como mucho PREVIEWS_PER_HOUR descargas por usuario y hora (en la base de datos, para que valga aunque haya
+    varias instancias). Lo que ya está en la caché no descarga nada y no cuenta. 429 con un mensaje amable si se pasa."""
+    if linkpreview.cached(url):
+        return
+    hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
+    db.execute(delete(LinkPreviewLog).where(LinkPreviewLog.user_id == user.id, LinkPreviewLog.created_at < hour_ago))
+    recent = db.scalar(select(func.count(LinkPreviewLog.id)).where(LinkPreviewLog.user_id == user.id)) or 0
+    if recent >= PREVIEWS_PER_HOUR:
+        db.commit()
+        raise HTTPException(429, TOO_MANY)
+    db.add(LinkPreviewLog(user_id=user.id))
+    db.commit()
+
+
 @router.post("/collection/preview", response_model=LinkPreviewOut)
-async def link_preview(data: LinkPreviewIn, user: User = Depends(get_current_user)):
+async def link_preview(data: LinkPreviewIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Título, miniatura y fuente de un enlace, para rellenar "Agregar un enlace". Si no se puede leer, found=False."""
+    await run_in_threadpool(check_preview_limit, data.url, user, db)
     return await run_in_threadpool(linkpreview.preview, data.url)
 
 
@@ -72,6 +91,7 @@ def list_collection(person_id: int, user: User = Depends(get_current_user), db: 
 def add_item(person_id: int, data: CollectionIn, later: Later = Depends(get_later),
              user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     person = get_own_person(person_id, user, db)
+    check_preview_limit(data.url, user, db)
     # La vista previa se lee aquí (o sale de la caché de "Agregar un enlace"): la miniatura nunca la pone el navegador
     info = linkpreview.preview(data.url)
     item = CollectionItem(
