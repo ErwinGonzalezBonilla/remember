@@ -28,7 +28,7 @@ export default function ConnectPage() {
   const [busy, setBusy] = useState(false)
   const [shared, setShared] = useState('')
 
-  const unlinked = (people || []).filter((p) => !p.is_linked)
+  const unlinked = (people || []).filter((p) => !p.is_linked && !p.is_minor)   // un cofre de menor solo se abre con su invitación
   const myLink = user.username ? `${window.location.origin}/c/${user.username}` : ''
 
   /** Busca a alguien (por @usuario o correo) y abre su perfil para enviarle la solicitud. */

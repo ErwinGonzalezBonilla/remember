@@ -13,31 +13,32 @@ from app.main import app  # noqa: E402
 
 client = TestClient(app)
 PW = "Secreta123"
+ADULT = "1990-05-17"
 
 
 def register(name, email):
     r = client.post("/api/auth/register", json={
-        "full_name": name, "email": email, "password": PW, "accept_terms": True})
+        "full_name": name, "email": email, "password": PW, "birth_date": ADULT, "accept_terms": True})
     assert r.status_code == 201, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
 def test_validaciones_de_registro_y_login():
     r = client.post("/api/auth/register", json={
-        "full_name": "Ana", "email": "no-es-correo", "password": PW, "accept_terms": True})
+        "full_name": "Ana", "email": "no-es-correo", "password": PW, "birth_date": ADULT, "accept_terms": True})
     assert r.status_code == 422 and r.json()["detail"] == "Ingresa un correo electrónico válido."
 
     r = client.post("/api/auth/register", json={
-        "full_name": "Ana", "email": "ana@x.com", "password": "corta", "accept_terms": True})
+        "full_name": "Ana", "email": "ana@x.com", "password": "corta", "birth_date": ADULT, "accept_terms": True})
     assert r.status_code == 422 and "mayúscula" in r.json()["detail"]
 
     r = client.post("/api/auth/register", json={
-        "full_name": "Ana", "email": "ana@x.com", "password": PW, "accept_terms": False})
+        "full_name": "Ana", "email": "ana@x.com", "password": PW, "birth_date": ADULT, "accept_terms": False})
     assert r.json()["detail"] == "Debes aceptar los términos y condiciones."
 
     register("Ana", "ana@x.com")
     assert client.post("/api/auth/register", json={
-        "full_name": "Ana", "email": "ANA@x.com", "password": PW, "accept_terms": True}).status_code == 409
+        "full_name": "Ana", "email": "ANA@x.com", "password": PW, "birth_date": ADULT, "accept_terms": True}).status_code == 409
     assert client.post("/api/auth/login", json={"email": "ana@x.com", "password": "Mala1234"}).status_code == 401
     assert client.post("/api/auth/login", json={"email": "Ana@X.com", "password": PW}).status_code == 200
 
@@ -172,7 +173,7 @@ def test_conectar_y_abrir_cofre():
     r = client.patch("/api/me", headers=felix, json={"full_name": "Félix Flores", "username": "@FelixFlores"})
     assert r.status_code == 200 and r.json()["username"] == "felixflores"
 
-    allison_p = add_person(felix, "Allison", "hijo/a")
+    allison_p = add_person(felix, "Allison", "hijo/a", birth_date=ADULT)
     sofia_p = add_person(felix, "Sofía", "pareja")
     pasos = save(felix, "Sus primeros pasos", [allison_p])
     save(felix, "Cena con Sofía", [sofia_p])
@@ -189,7 +190,7 @@ def test_conectar_y_abrir_cofre():
     found = client.get("/api/connect/lookup?q=@felixflores", headers=allison).json()
     assert found["full_name"] == "Félix Flores"
     assert client.get("/api/connect/lookup?q=felix.flores@x.com", headers=allison).json()["id"] == found["id"]
-    assert client.get("/api/connect/lookup?q=felix", headers=allison).status_code == 404
+    assert client.get("/api/connect/lookup?q=flores", headers=allison).status_code == 404   # sin búsquedas parciales
 
     # Antes de conectar, Allison no ve nada
     assert client.get("/api/memories", headers=allison).json() == []
@@ -511,7 +512,7 @@ def test_capsula_del_tiempo(monkeypatch):
     monkeypatch.setattr(cap_router, "send_email", lambda to, subject, *a, **k: mails.append((to, subject)) or True)
 
     mama = register("Marta Ruiz", "marta@x.com")
-    hijo_p = add_person(mama, "Leo", "hijo/a")
+    hijo_p = add_person(mama, "Leo", "hijo/a", birth_date=ADULT)
     otra_p = add_person(mama, "Vecina", "amistad")
     leo = register("Leo Ruiz", "leo@x.com")
     extra = register("Extraño", "extrano@x.com")
@@ -614,7 +615,7 @@ def test_reacciones_nuevas_en_capsulas(monkeypatch):
     from app.routers import capsules as cap_router
     monkeypatch.setattr(cap_router, "send_email", lambda *a, **k: True)
     ana = register("Ana Gil", "ana.reacciones@x.com")
-    hija_p = add_person(ana, "Sol", "hijo/a")
+    hija_p = add_person(ana, "Sol", "hijo/a", birth_date=ADULT)
     sol = register("Sol Gil", "sol.reacciones@x.com")
     connect_users(sol, ana, hija_p)
     cap = client.post("/api/capsules", headers=ana, json={
@@ -1633,7 +1634,7 @@ def test_capsula_vista_por_la_destinataria(monkeypatch):
     ines = register("Ines Vista", "ines.vista@x.com")
     hugo = register("Hugo Vista", "hugo.vista@x.com")
     otra = register("Otra Vista", "otra.vista@x.com")
-    hugo_p = add_person(ines, "Hugo", "hijo/a")
+    hugo_p = add_person(ines, "Hugo", "hijo/a", birth_date=ADULT)
     connect_users(hugo, ines, hugo_p)
     cap = client.post("/api/capsules", headers=ines, json={"title": "Para Hugo", "message": "Hola", "person_id": hugo_p["id"],
                                                            "open_at": future(), "timezone": "Europe/Madrid"}).json()
@@ -1729,7 +1730,7 @@ def test_ideas_privacidad_y_compartir(monkeypatch):
     assert client.post("/api/push/subscribe", headers=hija,
                        json={"endpoint": "https://push.example/lucia", "keys": {"p256dh": "B", "auth": "x"}}).status_code == 204
 
-    lucia_para_papa = add_person(papa, "Lucía", "hijo/a")
+    lucia_para_papa = add_person(papa, "Lucía", "hijo/a", birth_date=ADULT)
     connect_users(hija, papa, lucia_para_papa)   # Pablo acepta: cada uno queda vinculado en la lista del otro
     papa_para_lucia = client.get("/api/people", headers=hija).json()[0]
 
@@ -2031,3 +2032,138 @@ def test_galeria_del_cofre_marca_los_destacados():
     client.put(f"/api/memories/{estrella['id']}/star", headers=mia, json={"starred": False})
     items = {i["memory_id"]: i for i in client.get(f"/api/memories/media?person_id={nico['id']}", headers=mia).json()}
     assert items[estrella["id"]]["starred"] is False
+
+
+# ---------- Fase 2: registro nuevo y cofres de menores ----------
+def _years_ago(years, days=0):
+    from datetime import date, timedelta
+    today = date.today()
+    try:
+        d = today.replace(year=today.year - years)
+    except ValueError:
+        d = today.replace(year=today.year - years, day=28)
+    return (d + timedelta(days=days)).isoformat()
+
+
+def test_registro_menor_de_edad_rechazado_en_el_servidor():
+    from app.config import settings
+    body = {"full_name": "Nico", "email": "nico.fase2@x.com", "password": PW, "accept_terms": True}
+    # un día antes de cumplir la edad mínima
+    r = client.post("/api/auth/register", json={**body, "birth_date": _years_ago(settings.min_account_age, days=1)})
+    assert r.status_code == 422 and f"{settings.min_account_age} años" in r.json()["detail"]
+    assert client.post("/api/auth/register", json={**body, "birth_date": "2999-01-01"}).status_code == 422
+    assert client.post("/api/auth/register", json=body).status_code == 422          # sin fecha
+    # el día que la cumple, sí; la fecha queda guardada y el @usuario sale del correo
+    r = client.post("/api/auth/register", json={**body, "birth_date": _years_ago(settings.min_account_age)})
+    assert r.status_code == 201, r.text
+    u = r.json()["user"]
+    assert u["birth_date"] == _years_ago(settings.min_account_age)
+    assert u["username"] == "nico.fase2" and u["onboarding_done"] is False
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    assert client.post("/api/me/onboarding", headers=h).json()["onboarding_done"] is True
+    assert client.get("/api/me", headers=h).json()["onboarding_done"] is True
+    assert client.get("/api/auth/config").json() == {
+        "min_account_age": settings.min_account_age, "minor_access_age": settings.minor_access_age}
+
+
+def test_los_usuarios_existentes_no_ven_el_onboarding():
+    """La migración automática marca como terminadas las cuentas que ya existían."""
+    from sqlalchemy import text
+    from app.database import add_missing_columns, engine
+    h = register("Antigua", "antigua@x.com")
+    assert client.get("/api/me", headers=h).json()["onboarding_done"] is False
+    # Simula una base de datos anterior al registro nuevo: sin la columna
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE users DROP COLUMN onboarding_done"))
+    add_missing_columns()
+    assert client.get("/api/me", headers=h).json()["onboarding_done"] is True
+    with engine.begin() as conn:
+        assert conn.execute(text("SELECT COUNT(*) FROM users WHERE onboarding_done IS NOT TRUE")).scalar() == 0
+    # y una cuenta nueva sigue empezando con el registro a medias
+    h2 = register("Nueva", "nueva.cuenta@x.com")
+    assert client.get("/api/me", headers=h2).json()["onboarding_done"] is False
+
+
+def test_cofre_de_hijo_con_marca_de_menor_y_apertura_estimada():
+    from app.ages import add_years
+    from app.config import settings
+    from datetime import date
+    h = register("Madre", "madre.menor@x.com")
+    birth = _years_ago(3)
+    kid = add_person(h, "Lía", "hijo/a", birth_date=birth)
+    assert kid["is_minor"] is True and kid["minor_access_age"] == settings.minor_access_age
+    assert kid["minor_opens_at"] == add_years(date.fromisoformat(birth), settings.minor_access_age).isoformat()
+    sin_fecha = add_person(h, "Bebé", "hijo/a")
+    assert sin_fecha["is_minor"] is True and sin_fecha["minor_opens_at"] is None
+    mayor = add_person(h, "Hugo", "hijo/a", birth_date=_years_ago(settings.minor_access_age + 2))
+    assert mayor["is_minor"] is False and mayor["minor_access_age"] is None
+    pareja = add_person(h, "Leo", "pareja")
+    assert pareja["is_minor"] is False
+    # al editar: se puede desactivar o activar en hijo/a, nunca en otra relación
+    body = {"name": "Hugo", "relation": "hijo/a", "birth_date": _years_ago(settings.minor_access_age + 2)}
+    assert client.put(f"/api/people/{mayor['id']}", headers=h, json={**body, "is_minor": True}).json()["is_minor"] is True
+    assert client.put(f"/api/people/{mayor['id']}", headers=h, json={**body, "is_minor": False}).json()["is_minor"] is False
+    r = client.put(f"/api/people/{pareja['id']}", headers=h, json={"name": "Leo", "relation": "pareja", "is_minor": True})
+    assert r.json()["is_minor"] is False
+    # editar sin enviar la marca no la cambia
+    r = client.put(f"/api/people/{kid['id']}", headers=h, json={"name": "Lía G.", "relation": "hijo/a", "birth_date": birth})
+    assert r.json()["is_minor"] is True
+
+
+def test_cofre_de_menor_no_se_conecta_por_usuario_ni_por_solicitud():
+    padre = register("Padre", "padre.menor@x.com")
+    otro = register("Otra", "otra.menor@x.com")
+    kid = add_person(padre, "Teo", "hijo/a")
+    me_otro = client.get("/api/me", headers=otro).json()
+    me_padre = client.get("/api/me", headers=padre).json()
+    # @usuario: el padre busca a alguien y quiere enlazarlo con el cofre del menor
+    found = client.get("/api/connect/lookup", params={"q": "@" + me_otro["username"]}, headers=padre).json()
+    r = client.post("/api/connect/requests", headers=padre,
+                    json={"to_user_id": found["id"], "relation": "hijo/a", "person_id": kid["id"]})
+    assert r.status_code == 403 and "invitación" in r.json()["detail"]
+    # solicitud recibida: al aceptarla no puede vincularse con el cofre del menor
+    req = client.post("/api/connect/requests", headers=otro,
+                      json={"to_user_id": me_padre["id"], "relation": "padre/madre"}).json()
+    r = client.post(f"/api/connect/requests/{req['id']}/accept", headers=padre,
+                    json={"relation": "hijo/a", "person_id": kid["id"]})
+    assert r.status_code == 403
+    assert client.get(f"/api/people/{kid['id']}", headers=padre).json()["is_linked"] is False
+
+
+def test_invitacion_de_un_solo_uso_anulable_y_que_conecta():
+    padre = register("Papá Inv", "papa.inv@x.com")
+    kid = add_person(padre, "Noa", "hijo/a", birth_date=_years_ago(5))
+    pareja = add_person(padre, "Sara", "pareja")
+    assert client.get(f"/api/people/{kid['id']}/invite", headers=padre).json() is None
+    # solo para cofres de menor
+    assert client.post(f"/api/people/{pareja['id']}/invite", headers=padre).status_code == 400
+    inv = client.post(f"/api/people/{kid['id']}/invite", headers=padre).json()
+    assert len(inv["code"]) == 9 and inv["url"].endswith("/invitacion/" + inv["code"].replace("-", ""))
+    assert client.get(f"/api/people/{kid['id']}/invite", headers=padre).json()["code"] == inv["code"]
+    # nadie más puede verla ni gestionarla
+    extra = register("Ajena", "ajena.inv@x.com")
+    assert client.get(f"/api/people/{kid['id']}/invite", headers=extra).status_code == 404
+    # anular: el código deja de valer
+    assert client.delete(f"/api/people/{kid['id']}/invite", headers=padre).status_code == 204
+    assert client.get(f"/api/invites/{inv['code']}").status_code == 404
+    hija = register("Noa Grande", "noa.inv@x.com")
+    assert client.post(f"/api/invites/{inv['code']}/accept", headers=hija).status_code == 404
+    # volver a generar: código nuevo; vista previa sin sesión (con o sin guion, en minúsculas)
+    inv2 = client.post(f"/api/people/{kid['id']}/invite", headers=padre).json()
+    assert inv2["code"] != inv["code"]
+    p = client.get(f"/api/invites/{inv2['code'].lower()}").json()
+    assert p["person_name"] == "Noa" and p["from_name"] == "Papá"
+    # el propio padre no puede usarla
+    assert client.post(f"/api/invites/{inv2['code']}/accept", headers=padre).status_code == 400
+    # aceptar: conecta y quita la marca de menor
+    r = client.post(f"/api/invites/{inv2['code'].replace('-', '')}/accept", headers=hija)
+    assert r.status_code == 200, r.text
+    mine = client.get(f"/api/people/{r.json()['person_id']}", headers=hija).json()
+    assert mine["is_linked"] is True and mine["relation"] == "padre/madre"
+    chest = client.get(f"/api/people/{kid['id']}", headers=padre).json()
+    assert chest["is_linked"] is True and chest["is_minor"] is False
+    # el padre ve "¡Tu cofre se ha abierto!" como en una conexión normal
+    assert len(client.get("/api/connect/requests", headers=padre).json()["opened"]) == 1
+    # un solo uso
+    assert client.post(f"/api/invites/{inv2['code']}/accept", headers=extra).status_code == 404
+    assert client.get(f"/api/invites/{inv2['code']}").status_code == 404

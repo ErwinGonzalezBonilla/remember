@@ -7,14 +7,11 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(Boolean(tokenStore.get()))
-  // true justo después de registrarse: la app lleva primero a crear el perfil
-  const [isNew, setIsNew] = useState(false)
 
   const logout = useCallback(() => {
     forgetDevice()            // lee el token antes de borrarlo
     tokenStore.clear()
     setUser(null)
-    setIsNew(false)
   }, [])
 
   // Si este móvil ya tenía permiso para avisos, lo enlaza con la cuenta que ha entrado
@@ -35,17 +32,15 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(() => ({
-    user, loading, setUser, logout, isNew,
+    user, loading, setUser, logout,
     login: async (email, password) =>
       startSession(await api('/api/auth/login', { method: 'POST', body: { email, password } })),
-    register: async (data) => {
-      const session = await api('/api/auth/register', { method: 'POST', body: data })
-      setIsNew(true)
-      startSession(session)
-    },
+    // Paso 3 del registro: la cuenta nace con onboarding_done = false y la app sigue en /bienvenida
+    register: async (data) => startSession(await api('/api/auth/register', { method: 'POST', body: data })),
+    finishOnboarding: async () => setUser(await api('/api/me/onboarding', { method: 'POST' })),
     resetPassword: async (token, password) =>
       startSession(await api('/api/auth/reset-password', { method: 'POST', body: { token, password } })),
-  }), [user, loading, isNew, logout, startSession])
+  }), [user, loading, logout, startSession])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

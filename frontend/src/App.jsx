@@ -10,7 +10,6 @@ import Settings from './pages/Settings'
 import Notifications from './pages/Notifications'
 import ForgotPassword from './pages/auth/ForgotPassword'
 import Login from './pages/auth/Login'
-import Register from './pages/auth/Register'
 import ResetPassword from './pages/auth/ResetPassword'
 import MemoriesGallery from './pages/memories/MemoriesGallery'
 import MemoryDetail from './pages/memories/MemoryDetail'
@@ -26,6 +25,9 @@ import PeopleList from './pages/people/PeopleList'
 import PersonChest from './pages/people/PersonChest'
 import PersonForm from './pages/people/PersonForm'
 import PersonProfile from './pages/people/PersonProfile'
+import Onboarding from './pages/onboarding/Onboarding'
+import InvitePage from './pages/onboarding/InvitePage'
+import LegalPage from './pages/legal/LegalPage'
 
 // El mapa (Leaflet), el chat y las canciones se descargan solo al abrirlos
 const MapPage = lazy(() => import('./pages/chest/MapPage'))
@@ -39,25 +41,24 @@ const IdeaDetail = lazy(() => import('./pages/ideas/IdeaDetail'))
 const ConnectPage = lazy(() => import('./pages/connect/ConnectPage'))   // lleva el lector y el generador de QR
 const lazyPage = (el) => <Suspense fallback={<AppShell><Spinner /></AppShell>}>{el}</Suspense>
 
-function Private({ children }) {
+function Private({ children, onboarding = false }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return <Splash />
   // Si llega desde un enlace de invitación sin sesión, vuelve ahí tras entrar.
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // Registro a medias (pasos 4 a 7): primero la bienvenida. Las cuentas anteriores nunca pasan por aquí.
+  if (!onboarding && user.onboarding_done === false) return <Navigate to="/bienvenida" replace />
   return children
 }
 
 function PublicOnly({ children }) {
-  const { user, loading, isNew } = useAuth()
+  const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return <Splash />
   if (!user) return children
-  const from = location.state?.from || '/'
-  // Recién registrado → primero su perfil; después sigue a donde iba (p. ej. un enlace de invitación).
-  return isNew
-    ? <Navigate to="/bienvenida" replace state={{ next: from }} />
-    : <Navigate to={from} replace />
+  if (user.onboarding_done === false) return <Navigate to="/bienvenida" replace />
+  return <Navigate to={location.state?.from || '/'} replace />
 }
 
 /** Enlace del código QR: /c/<usuario> abre en Conectar la hoja para enviarle la solicitud. */
@@ -70,7 +71,11 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
-      <Route path="/registro" element={<PublicOnly><Register /></PublicOnly>} />
+      <Route path="/registro" element={<PublicOnly><Onboarding /></PublicOnly>} />
+      <Route path="/invitacion/:code" element={<InvitePage />} />
+      <Route path="/terminos" element={<LegalPage doc="terminos" />} />
+      <Route path="/privacidad" element={<LegalPage doc="privacidad" />} />
+      <Route path="/normas" element={<LegalPage doc="normas" />} />
       <Route path="/recuperar" element={<PublicOnly><ForgotPassword /></PublicOnly>} />
       <Route path="/restablecer/:token" element={<ResetPassword />} />
 
@@ -79,7 +84,7 @@ export default function App() {
       <Route path="/ajustes" element={<Private><Settings /></Private>} />
       <Route path="/perfil" element={<Private><Profile /></Private>} />
       <Route path="/avisos" element={<Private><Notifications /></Private>} />
-      <Route path="/bienvenida" element={<Private><Profile onboarding /></Private>} />
+      <Route path="/bienvenida" element={<Private onboarding><Onboarding /></Private>} />
 
       <Route path="/personas" element={<Private><PeopleList /></Private>} />
       <Route path="/personas/nueva" element={<Private><PersonForm /></Private>} />

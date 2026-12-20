@@ -96,6 +96,8 @@ def send_request(data: RequestIn, later: Later = Depends(get_later), user: User 
         person = get_own_person(data.person_id, user, db)
         if person.linked_user_id:
             raise HTTPException(409, "Esa persona de tu lista ya está conectada con otra cuenta.")
+        if person.is_minor:
+            raise HTTPException(403, "Es el cofre de un menor: solo se puede conectar con la invitación que preparas desde su cofre.")
     req = ConnectionRequest(from_user_id=user.id, to_user_id=other.id, relation=data.relation,
                             from_person_id=data.person_id, message=data.message)
     db.add(req)
@@ -143,6 +145,8 @@ def accept(request_id: int, data: AcceptIn, later: Later = Depends(get_later), u
         mine = get_own_person(data.person_id, user, db)
         if mine.linked_user_id:
             raise HTTPException(409, "Esa persona ya está conectada con otra cuenta.")
+        if mine.is_minor:
+            raise HTTPException(403, "Es el cofre de un menor: solo se puede conectar con la invitación que preparas desde su cofre.")
         mine.relation = data.relation
     else:
         mine = Person(owner_id=user.id, name=sender.full_name, relation=data.relation, photo_url=sender.avatar_url)

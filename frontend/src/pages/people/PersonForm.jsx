@@ -32,6 +32,7 @@ export default function PersonForm() {
           name: p.name, relation: p.relation, relation_label: p.relation_label || '',
           nickname: p.nickname || '', nickname_emoji: p.nickname_emoji || '', birth_date: p.birth_date || '', special_date: p.special_date || '',
           special_label: p.special_label || '', note: p.note || '', known_since: p.known_since ? String(p.known_since) : '',
+          is_minor: Boolean(p.is_minor),
         })
         if (p.nickname_emoji) setEmojiTouched(true)
         setPhotoUrl(p.photo_url)
@@ -60,6 +61,8 @@ export default function PersonForm() {
       relation_label: form.relation === 'otro' ? form.relation_label.trim() || null : null,
       nickname: form.nickname.trim() || null, nickname_emoji: form.nickname.trim() ? form.nickname_emoji || null : null,
     }
+    // La marca de menor solo se cambia al editar un hijo/a (al crear la calcula el servidor con la fecha)
+    if (!editing || form.relation !== 'hijo/a' || linked) delete body.is_minor
     try {
       const person = await api(editing ? `/api/people/${id}` : '/api/people', { method: editing ? 'PUT' : 'POST', body })
       if (file) {
@@ -160,6 +163,23 @@ export default function PersonForm() {
           <Field label="Cumpleaños (opcional)" htmlFor="b">
             <input id="b" type="date" value={form.birth_date} onChange={set('birth_date')} />
           </Field>
+          {editing && form.relation === 'hijo/a' && !linked && (
+            <div className="vibrate-card minor-toggle">
+              <span className="hl-icon"><Icon name="lock" size={20} /></span>
+              <span className="push-text">
+                <strong id="minor-label">Cofre de un menor</strong>
+                <small id="minor-help">
+                  Solo se puede conectar con la invitación que preparas desde su cofre. Desactívalo si ya es mayor de edad
+                  y quieres conectaros como siempre.
+                </small>
+              </span>
+              <button type="button" role="switch" aria-checked={Boolean(form.is_minor)} aria-labelledby="minor-label"
+                aria-describedby="minor-help" className={`switch ${form.is_minor ? 'on' : ''}`}
+                onClick={() => setForm((f) => ({ ...f, is_minor: !f.is_minor }))}>
+                <span className="switch-knob" aria-hidden="true" />
+              </button>
+            </div>
+          )}
           <div className="grid-2">
             <Field label="Otra fecha especial" htmlFor="s">
               <input id="s" type="date" value={form.special_date} onChange={set('special_date')} />
