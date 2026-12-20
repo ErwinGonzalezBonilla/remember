@@ -2494,3 +2494,147 @@ article.idea-detail { display: flex; flex-direction: column; gap: 14px; }
 /* Que el ajuste del desplazamiento respete el margen de 16 px de las tiras */
 .story-strip, .chest-highlights, .media-strip { scroll-padding-inline: 16px; }
 .media-strip { scroll-padding-inline: 10px; }
+
+/* ======================================================================
+   Fase 2 · Registro nuevo (7 pasos), invitación y cofre de un menor
+   ====================================================================== */
+:root { --minor-ink: var(--petrol); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --minor-ink: var(--sky); } }
+
+.ob { min-height: 100dvh; background: var(--bg); display: flex; flex-direction: column; align-items: center;
+  padding: max(12px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
+.ob-top { width: 100%; max-width: 460px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; min-height: 48px; }
+.ob-back { width: 44px; height: 44px; }
+.ob-top .icon-btn { color: var(--text); background: var(--surface); border: 1px solid var(--border); }
+.ob-progress { height: 6px; border-radius: 99px; background: var(--sand-50); overflow: hidden; }
+.ob-progress span { display: block; height: 100%; border-radius: inherit; background: var(--teal); transition: width .35s ease; }
+.ob-count { font-size: .8rem; font-weight: 700; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
+.ob-body { width: 100%; max-width: 460px; flex: 1; display: flex; flex-direction: column; }
+@media (prefers-reduced-motion: no-preference) {
+  .ob-body { animation: ob-in .32s ease both; }
+  @keyframes ob-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) { .ob-progress span { transition: none; } }
+
+.ob-form { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
+.ob-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 8px 0 4px; }
+.ob-head h1 { margin: 0; font-size: clamp(1.5rem, 6vw, 1.85rem); line-height: 1.2; color: var(--petrol); letter-spacing: -.01em; }
+.ob-head h1:focus { outline: none; }
+.ob-head h1:focus-visible { outline: 3px solid var(--sky); outline-offset: 4px; border-radius: 6px; }
+.ob-head p { margin: 0; max-width: 34ch; }
+.ob-icon { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; color: var(--teal); background: var(--petrol-50); }
+.ob-cta { width: 100%; min-height: 52px; justify-content: center; gap: 8px; font-size: 1.02rem; }
+.ob-link { align-self: center; padding: 10px; font-weight: 700; color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+.ob-legal { margin: 0; font-size: .82rem; line-height: 1.5; color: var(--text-2); text-align: center; }
+.ob-legal a, .ob-links a { color: var(--teal); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.ob-info { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--radius-sm);
+  background: var(--petrol-50); color: var(--text); font-size: .9rem; line-height: 1.45; }
+.ob-info svg { flex: none; margin-top: 1px; color: var(--teal); }
+.ob-young { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--coral-50); color: var(--text); }
+.ob-young svg { flex: none; color: #B84A3B; margin-top: 2px; }
+.ob-young strong { display: block; margin-bottom: 4px; }
+.ob-young p { margin: 0; font-size: .92rem; line-height: 1.5; }
+.ob-req { color: #B84A3B; }
+.ob-opt { margin-left: 6px; font-size: .78rem; font-weight: 700; color: #B84A3B; }
+
+/* 1 · Bienvenida */
+.ob-welcome { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; padding-top: 6vh; }
+.ob-claim { margin: 0; font-size: clamp(1.6rem, 7vw, 2rem); line-height: 1.2; color: var(--petrol); max-width: 15ch; }
+.ob-claim:focus { outline: none; }
+.ob-illus { width: min(260px, 70vw); height: auto; }
+.ob-actions { width: 100%; margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+
+/* 4 · ¿Con quién? */
+.ob-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ob-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 116px; padding: 16px 10px;
+  border-radius: var(--radius); border: 1.5px solid transparent; background: var(--petrol-50); color: var(--petrol);
+  font: inherit; font-weight: 700; font-size: .95rem; line-height: 1.25; cursor: pointer; text-align: center;
+  transition: transform .15s ease, border-color .15s ease; }
+.ob-choice.is-warm { background: var(--coral-50); }
+.ob-choice svg { color: var(--teal); }
+.ob-choice.is-warm svg { color: #B84A3B; }
+.ob-choice:hover { border-color: var(--sand); }
+.ob-choice.is-on { border-color: var(--teal); }
+.ob-choice:focus-visible, .ob-kind:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .ob-choice:active, .ob-kind:active { transform: scale(.97); } }
+
+/* 5 · Privacidad del hijo/a */
+.ob-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ob-points li { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); }
+.ob-points strong { display: block; color: var(--petrol); }
+.ob-points small { display: block; color: var(--text-2); font-size: .9rem; line-height: 1.45; margin-top: 2px; }
+.ob-point-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--coral-50); color: #B84A3B; }
+.ob-links { display: flex; justify-content: center; gap: 10px; margin: 0; font-size: .9rem; color: var(--text-2); }
+
+/* 7 · Primera memoria */
+.ob-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ob-kind { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px; border-radius: var(--radius);
+  border: 1.5px solid transparent; background: var(--sand-50); color: var(--petrol); font: inherit; font-weight: 700; cursor: pointer; }
+.ob-kind:nth-child(2), .ob-kind:nth-child(3) { background: var(--petrol-50); }
+.ob-kind svg { color: var(--teal); }
+.ob-kind.is-on { border-color: var(--teal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 18%, transparent); }
+
+/* Invitación (quien la recibe) */
+.invite-page { align-items: center; gap: 16px; padding-top: 4vh; }
+.invite-page .ob-form { width: 100%; }
+.invite-faces { position: relative; display: inline-block; margin-bottom: 6px; }
+.invite-faces .avatar { border-radius: 50%; box-shadow: 0 0 0 4px var(--surface), var(--shadow); }
+.invite-heart { position: absolute; right: -4px; bottom: -2px; width: 32px; height: 32px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--coral); color: #fff; box-shadow: 0 0 0 3px var(--surface); }
+
+/* Cofre de un menor */
+.minor-block { margin-top: 8px; padding: 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border);
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; }
+.minor-top { display: flex; gap: 14px; align-items: flex-start; }
+.minor-lock { flex: none; width: 84px; height: 84px; }
+.minor-text { border-left: 1.5px solid var(--border); padding-left: 14px; }
+.minor-text h2 { margin: 0 0 4px; font-size: 1.25rem; color: var(--petrol); }
+.minor-text p { margin: 0 0 6px; color: var(--text); line-height: 1.45; font-size: .95rem; }
+.minor-text p:last-child { margin: 0; }
+.minor-open { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; padding: 12px 14px;
+  border-radius: var(--radius-sm); background: var(--petrol-50); color: var(--text); }
+.minor-open svg { flex: none; color: var(--teal); }
+.minor-open > span { display: flex; flex-direction: column; line-height: 1.3; }
+.minor-when { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.minor-open strong { font-size: 1.2rem; color: var(--petrol); }
+.minor-ask { margin: 0; text-align: center; font-weight: 700; color: var(--petrol); line-height: 1.4; }
+.btn-outline { background: transparent; color: var(--petrol); border: 1.5px solid var(--teal); }
+.btn-outline:hover:not(:disabled) { background: var(--petrol-50); }
+.minor-invite { width: 100%; min-height: 50px; justify-content: center; gap: 10px; }
+.minor-toggle { margin: 4px 0; }
+
+.invite-code { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px; border-radius: var(--radius-sm);
+  background: var(--sand-50); }
+.invite-code small { color: var(--text-2); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; }
+.invite-code strong { font-size: 1.9rem; letter-spacing: .14em; color: var(--petrol); font-variant-numeric: tabular-nums; }
+.invite-url { width: 100%; font-size: .85rem; color: var(--text-2); }
+.invite-actions, .invite-manage { display: flex; flex-wrap: wrap; gap: 8px; }
+.invite-actions .btn, .invite-manage .btn { flex: 1 1 140px; justify-content: center; gap: 8px; }
+.invite-manage p { flex-basis: 100%; margin: 0; color: var(--text-2); }
+
+/* Textos legales */
+.legal-pending { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; padding: 14px 16px; border-radius: var(--radius-sm);
+  background: var(--coral-50); border: 1.5px dashed #B84A3B; color: var(--text); line-height: 1.45; }
+.legal-pending svg { flex: none; color: #B84A3B; margin-top: 2px; }
+.legal-section h2 { font-size: 1.1rem; color: var(--petrol); margin: 18px 0 6px; }
+.legal-section p { margin: 0 0 8px; line-height: 1.6; }
+.legal-date { margin-top: 24px; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ob-head h1, :root:not([data-theme="light"]) .ob-claim,
+  :root:not([data-theme="light"]) .ob-choice, :root:not([data-theme="light"]) .ob-kind,
+  :root:not([data-theme="light"]) .ob-points strong, :root:not([data-theme="light"]) .minor-text h2,
+  :root:not([data-theme="light"]) .minor-open strong, :root:not([data-theme="light"]) .minor-ask,
+  :root:not([data-theme="light"]) .btn-outline, :root:not([data-theme="light"]) .invite-code strong,
+  :root:not([data-theme="light"]) .legal-section h2 { color: var(--text); }
+  :root:not([data-theme="light"]) .ob-icon, :root:not([data-theme="light"]) .ob-choice svg,
+  :root:not([data-theme="light"]) .ob-kind svg, :root:not([data-theme="light"]) .minor-open svg,
+  :root:not([data-theme="light"]) .ob-info svg, :root:not([data-theme="light"]) .ob-link,
+  :root:not([data-theme="light"]) .ob-legal a, :root:not([data-theme="light"]) .ob-links a { color: var(--sky); }
+  :root:not([data-theme="light"]) .ob-choice.is-warm svg, :root:not([data-theme="light"]) .ob-point-icon,
+  :root:not([data-theme="light"]) .ob-young svg, :root:not([data-theme="light"]) .ob-req,
+  :root:not([data-theme="light"]) .ob-opt, :root:not([data-theme="light"]) .legal-pending svg { color: var(--coral); }
+  :root:not([data-theme="light"]) .btn-outline { border-color: var(--sky); }
+  :root:not([data-theme="light"]) .ob-progress span { background: var(--sky); }
+}
+.invite-actions .btn-primary { flex-basis: 100%; }

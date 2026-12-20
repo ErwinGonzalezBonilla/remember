@@ -7,7 +7,7 @@ from .chat import remove_user_chat
 from .ideas import remove_user_ideas
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import Comment, ConnectionRequest, Memory, Notification, Person, PushSubscription, Reaction, Song, User
+from ..models import ChestInvite, Comment, ConnectionRequest, Memory, Notification, Person, PushSubscription, Reaction, Song, User
 from ..schemas import ChangePasswordIn, UserOut, UserUpdate
 from ..security import hash_password, verify_password
 from ..storage import media_from
@@ -52,6 +52,15 @@ def update_me(data: UserUpdate, user: User = Depends(get_current_user), db: Sess
     return user
 
 
+@router.post("/onboarding", response_model=UserOut)
+def finish_onboarding(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Último paso del registro (o "Omitir"): desde aquí la app ya no vuelve a la bienvenida."""
+    if not user.onboarding_done:
+        user.onboarding_done = True
+        db.commit()
+    return user
+
+
 @router.post("/avatar", response_model=UserOut)
 async def upload_avatar(file: UploadFile | None = File(None), media_key: str | None = Form(None),
                         user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -93,6 +102,8 @@ def delete_account(user: User = Depends(get_current_user), db: Session = Depends
     for memory in db.scalars(select(Memory).where(Memory.author_id == user.id)):
         db.delete(memory)
     db.execute(update(Person).where(Person.linked_user_id == user.id).values(linked_user_id=None))
+    db.execute(delete(ChestInvite).where(ChestInvite.owner_id == user.id))
+    db.execute(update(ChestInvite).where(ChestInvite.used_by == user.id).values(used_by=None))
     db.execute(delete(ConnectionRequest).where(
         (ConnectionRequest.from_user_id == user.id) | (ConnectionRequest.to_user_id == user.id)))
     db.flush()

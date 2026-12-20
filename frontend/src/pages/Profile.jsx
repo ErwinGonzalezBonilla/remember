@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 import { api, mediaUrl } from '../api/client'
 import Icon from '../components/Icon'
 import { AppShell, ErrorBox, FAMILY_GROUPS, FAMILY_RELATION, Field, NameList, PeopleSuggest, RELATIONSHIP, TopBar, matchPerson } from '../components/ui'
@@ -13,15 +12,9 @@ export function suggestUsername(name) {
 }
 
 
-/**
- * Perfil del usuario. Con `onboarding` es la bienvenida tras crear la cuenta:
- * el primer paso es presentarte (foto, nombre, algo sobre ti) antes de guardar recuerdos.
- */
-export default function Profile({ onboarding = false }) {
+/** Perfil del usuario: foto, nombre, @usuario, algo sobre ti y tu familia. (La bienvenida está en pages/onboarding.) */
+export default function Profile() {
   const { user, setUser } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const next = location.state?.next || '/'
 
   const [form, setForm] = useState({
     full_name: user.full_name, bio: user.bio || '', birth_date: user.birth_date || '',
@@ -30,7 +23,7 @@ export default function Profile({ onboarding = false }) {
     partner_person_id: user.partner_person_id || null,
     family: { parents: [], siblings: [], children: [], ...(user.family || {}) },
   })
-  const { data: people } = useApi(onboarding ? null : '/api/people')
+  const { data: people } = useApi('/api/people')
   const setFamily = (k) => (list) => { setForm((f) => ({ ...f, family: { ...f.family, [k]: list } })); setSaved(false) }
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
@@ -69,13 +62,10 @@ export default function Profile({ onboarding = false }) {
         method: 'PATCH',
         body: {
           full_name: form.full_name, username: username || null, bio: form.bio || null, birth_date: form.birth_date || null,
-          // En la bienvenida no se envía la familia: se rellena después desde "Mi perfil"
-          ...(onboarding ? {} : {
-            relationship_status: form.relationship_status || null,
-            partner_name: form.relationship_status && form.relationship_status !== 'soltero' ? form.partner_name.trim() || null : null,
-            partner_person_id: form.partner_name.trim() ? form.partner_person_id : null,
-            family: form.family,
-          }),
+          relationship_status: form.relationship_status || null,
+          partner_name: form.relationship_status && form.relationship_status !== 'soltero' ? form.partner_name.trim() || null : null,
+          partner_person_id: form.partner_name.trim() ? form.partner_person_id : null,
+          family: form.family,
         },
       })
       if (file) {
@@ -88,8 +78,7 @@ export default function Profile({ onboarding = false }) {
         setRemovePhoto(false)
       }
       setUser(updated)
-      if (onboarding) navigate(next, { replace: true })
-      else setSaved(true)
+      setSaved(true)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -101,17 +90,8 @@ export default function Profile({ onboarding = false }) {
   const initial = form.full_name.trim().charAt(0).toUpperCase() || '?'
 
   return (
-    <AppShell nav={!onboarding}>
-      {onboarding ? (
-        <header className="onboarding-head">
-          <img src="/brand/welcome.png" alt="Rehomi" className="brand-badge" width="88" height="88" />
-          <span className="step-pill">Paso 1 de 2 · Tu perfil</span>
-          <h1 className="display">¡Bienvenido a Rehomi, {user.full_name.split(' ')[0]}!</h1>
-          <p className="muted">Preséntate en un momento. Después podrás guardar tu primer recuerdo.</p>
-        </header>
-      ) : (
-        <TopBar title="Mi perfil" />
-      )}
+    <AppShell>
+      <TopBar title="Mi perfil" />
 
       <form onSubmit={submit} className="stack">
         <div className="profile-photo">
@@ -155,15 +135,12 @@ export default function Profile({ onboarding = false }) {
           <Field label="Cumpleaños (opcional)" htmlFor="pd" hint="Para recordárselo a tus personas en el calendario.">
             <input id="pd" type="date" value={form.birth_date} onChange={set('birth_date')} />
           </Field>
-          {!onboarding && (
-            <Field label="Correo electrónico" htmlFor="pe">
-              <input id="pe" value={user.email} disabled />
-            </Field>
-          )}
+          <Field label="Correo electrónico" htmlFor="pe">
+            <input id="pe" value={user.email} disabled />
+          </Field>
         </div>
 
-        {!onboarding && (
-          <div className="card stack">
+        <div className="card stack">
             <div>
               <h2 className="card-title">Tu familia <small className="muted">(todo opcional)</small></h2>
               <p className="muted small">Rellena solo lo que quieras contar. Lo verán las personas con las que te conectes.</p>
@@ -198,7 +175,6 @@ export default function Profile({ onboarding = false }) {
               </Field>
             ))}
           </div>
-        )}
 
         <div className="private-note">
           <Icon name="shield" size={20} />
@@ -206,13 +182,8 @@ export default function Profile({ onboarding = false }) {
         </div>
 
         <button className="btn btn-primary" disabled={busy}>
-          {busy ? 'Guardando…' : onboarding ? 'Continuar' : 'Guardar cambios'}
+          {busy ? 'Guardando…' : 'Guardar cambios'}
         </button>
-        {onboarding && (
-          <button type="button" className="btn btn-ghost" onClick={() => navigate(next, { replace: true })}>
-            Omitir por ahora
-          </button>
-        )}
       </form>
     </AppShell>
   )

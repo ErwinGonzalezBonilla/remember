@@ -41,6 +41,18 @@ class RegisterIn(BaseModel):
     email: EmailStr
     password: Password
     accept_terms: bool
+    birth_date: date                   # se comprueba la edad mínima (MIN_ACCOUNT_AGE) y se guarda
+
+    @field_validator("birth_date")
+    @classmethod
+    def _old_enough(cls, v: date) -> date:
+        from .ages import is_account_age
+        from .config import settings
+        if v > date.today() or v.year < 1900:
+            raise ValueError("Revisa tu fecha de nacimiento.")
+        if not is_account_age(v):
+            raise ValueError(f"Para crear una cuenta en Rehomi necesitas tener {settings.min_account_age} años o más.")
+        return v
 
     @field_validator("accept_terms")
     @classmethod
@@ -125,6 +137,12 @@ class UserOut(BaseModel):
     partner_name: str | None = None
     partner_person_id: int | None = None
     family: Family | None = None
+    onboarding_done: bool = True       # False solo mientras el registro nuevo está a medias
+
+    @field_validator("onboarding_done", mode="before")
+    @classmethod
+    def _legacy_done(cls, v):
+        return True if v is None else v   # cuentas anteriores al registro nuevo
 
 
 def _check_username(v: str | None) -> str | None:
@@ -165,6 +183,7 @@ class PersonIn(BaseModel):
     special_label: str | None = Field(default=None, max_length=60)
     note: str | None = Field(default=None, max_length=300)
     known_since: int | None = Field(default=None, ge=1900, le=2100)   # año en que os conocisteis (opcional)
+    is_minor: bool | None = None      # cofre de un menor (solo hijo/a). Al crear se calcula solo; al editar se puede cambiar
 
 
 class SeenAs(BaseModel):
@@ -196,6 +215,28 @@ class PersonOut(BaseModel):
     memory_count: int
     last_memory_at: datetime | None
     created_at: datetime
+    is_minor: bool = False             # cofre de un menor: solo se conecta con su invitación
+    minor_access_age: int | None = None   # edad a la que podrá abrirlo (solo si is_minor)
+    minor_opens_at: date | None = None    # día en que la cumple (si sabemos su fecha de nacimiento)
+
+
+class InviteOut(BaseModel):
+    code: str
+    url: str
+    created_at: datetime
+
+
+class InvitePreview(BaseModel):
+    """Lo que ve quien abre el enlace: quién le invita y a qué cofre."""
+    from_name: str
+    from_avatar: MediaURL = None
+    person_name: str
+    photo_url: MediaURL = None
+    valid: bool = True
+
+
+class InviteAcceptedOut(BaseModel):
+    person_id: int                     # el cofre de quien le invitó, en la lista de quien acepta
 
 
 class PersonTag(BaseModel):

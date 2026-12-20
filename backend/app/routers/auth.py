@@ -1,3 +1,5 @@
+import re
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -19,12 +21,32 @@ def _token_response(user: User) -> TokenOut:
     return TokenOut(access_token=create_access_token(user.id), user=UserOut.model_validate(user))
 
 
+def username_from_email(email: str, db: Session) -> str:
+    """@usuario a partir del correo (ana.garcia@… → ana.garcia), libre y editable luego en el perfil."""
+    base = re.sub(r"[^a-z0-9_.]", "", email.split("@")[0].lower()).strip(".")[:24]
+    if len(base) < 3:
+        base = (base + "rehomi")[:24]
+    name = base
+    while db.scalar(select(User.id).where(User.username == name)):
+        name = f"{base}{secrets.randbelow(9000) + 1000}"
+    return name
+
+
+@router.get("/config")
+def public_config():
+    """Edades que usa el registro y el cofre de un menor (provisionales, en config)."""
+    return {"min_account_age": settings.min_account_age, "minor_access_age": settings.minor_access_age}
+
+
 @router.post("/register", response_model=TokenOut, status_code=201)
 def register(data: RegisterIn, later: Later = Depends(get_later), db: Session = Depends(get_db)):
+    """Paso 3 del registro nuevo. La edad ya se comprobó en el esquema (MIN_ACCOUNT_AGE).
+    La cuenta nace con el registro a medias: los pasos 4 a 7 se hacen ya con sesión."""
     email = data.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Ya existe una cuenta con este correo.")
-    user = User(full_name=data.full_name.strip(), email=email, password_hash=hash_password(data.password))
+    user = User(full_name=data.full_name.strip(), email=email, password_hash=hash_password(data.password),
+                birth_date=data.birth_date, username=username_from_email(email, db), onboarding_done=False)
     db.add(user)
     db.commit()
     later.add(send_email,

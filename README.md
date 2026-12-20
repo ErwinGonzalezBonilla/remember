@@ -31,11 +31,13 @@ rehomi/
         ├── api/client.js       fetch con token y errores
         ├── context/AuthContext.jsx
         ├── components/         Logo, Icon, ui (botones, avatar, nav inferior…)
-        ├── pages/auth/         Login, Registro, Recuperar, Restablecer
+        ├── pages/auth/         Login, Recuperar, Restablecer
+        ├── pages/onboarding/   Registro en 7 pasos (/registro y /bienvenida) e invitación al cofre de un menor
+        ├── pages/legal/        Términos, Privacidad y Normas (textos provisionales en legalTexts.js)
         ├── pages/people/       Tus personas, Añadir/editar persona, Cofre (línea de tiempo)
         ├── pages/memories/     Galería con filtros, Nuevo recuerdo (con etiquetas y grabadora), Detalle
         ├── pages/ideas/        Captura rápida, Ideas (por día, con filtros), Detalle, Ideas del cofre
-        ├── pages/              Home, Perfil/Bienvenida, Calendario (cumpleaños y fechas), Ajustes
+        ├── pages/              Home, Perfil, Calendario (cumpleaños y fechas), Ajustes
         └── styles/app.css      sistema visual (paleta del informe, modo oscuro)
 ```
 
@@ -68,8 +70,10 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 | Área | Estado |
 |---|---|
 | Sistema visual | ✅ Paleta del informe, logo, Nunito/Caveat, modo oscuro, mobile-first |
-| Cuenta | ✅ Registro, login, recuperar contraseña (enlace de 1 h y un solo uso), cambio de contraseña, eliminar cuenta |
-| Perfil | ✅ Bienvenida tras registrarse, foto, frase y cumpleaños |
+| Cuenta | ✅ Registro en 7 pasos (edad mínima comprobada en el servidor, primer cofre y primera memoria; retoma donde se quedó), login, recuperar contraseña (enlace de 1 h y un solo uso), cambio de contraseña, eliminar cuenta |
+| Perfil | ✅ Foto, frase, cumpleaños y familia; el @usuario nace del correo y se cambia aquí |
+| Cofres de menores | ✅ Marca de menor en hijo/a, apertura estimada, invitación de un solo uso (enlace y código) que se puede anular; no se conectan por la vía normal |
+| Textos legales | ⚠️ /terminos, /privacidad y /normas con texto provisional ("pendiente de revisión legal") en `frontend/src/pages/legal/legalTexts.js` |
 | Inicio | ✅ Tus personas en círculos, "Guarda un recuerdo" como acción principal, fecha especial próxima |
 | Personas y cofre | ✅ Personas sin cuenta (bebé, pareja, amigos), su cofre como línea de tiempo por años |
 | Recuerdos | ✅ Foto, video, audio (grabado o subido) y nota; etiquetas a 0..n personas; "solo para mí"; galería con filtros |
@@ -89,6 +93,9 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 - Multimedia: lista blanca de formatos, límite de tamaño (`MAX_UPLOAD_MB`) y nombres aleatorios.
 - **Ideas privadas por defecto:** una idea solo sale del servidor para su autor; para la otra persona, solo si está compartida y estáis conectados (si no, *404*). Solo su autor puede cambiarla.
 - Eliminar cuenta borra sus recuerdos, ideas, personas, comentarios y reacciones.
+- **Edades en un solo sitio** (`backend/app/config.py`, provisionales hasta que el cliente las confirme): `MIN_ACCOUNT_AGE` (18) para crear una cuenta y `MINOR_ACCESS_AGE` (18) para que un hijo o hija abra su cofre. Se cambian ahí o con variables de entorno; el frontend las lee de `GET /api/auth/config`.
+- **Cofre de un menor:** nadie se conecta con él por @usuario, QR o solicitud (el servidor responde *403*); solo con la invitación que prepara su padre o madre, que exige una cuenta propia y sirve una vez. Al aceptarla, el cofre se conecta y deja de ser de menor. Cada padre o madre tiene su propio cofre del menor.
+- Las cuentas anteriores al registro nuevo quedan marcadas como terminadas en la migración automática: no ven la bienvenida.
 
 ## Publicar (Vercel + Railway)
 

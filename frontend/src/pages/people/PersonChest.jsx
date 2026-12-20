@@ -8,6 +8,7 @@ import { useApi } from '../../hooks'
 import { firstName, highlights, recommendations } from '../chest/chestUtils'
 import { MemoryThumb } from '../memories/MemoryCard'
 import { MilestoneBadge } from '../memories/Milestone'
+import MinorChest from './MinorChest'
 
 /** "Te llama «El orejón» 😂" o, sin apodo, "Dice que eres su primo/a". Vacío si no hay nada que contar. */
 function seenAsLine(seen) {
@@ -223,7 +224,8 @@ export default function PersonChest() {
 
         {!memories && person.note && <p className="chest-note">“{person.note}”</p>}
 
-        {!person.is_linked && (
+        {person.is_minor && <MinorChest person={person} name={name} />}
+        {!person.is_linked && !person.is_minor && (
           <section className="card invite">
             <strong>¿Cómo se abre el cofre de {name}?</strong>
             <p className="muted">Cuando {name} cree su cuenta en REHOMI, que te busque en <b>Conectar</b> con tu @usuario. Al aceptar su solicitud, verá todo lo que guardaste aquí.</p>

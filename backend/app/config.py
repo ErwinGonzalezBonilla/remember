@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     # Convertir el lugar de los recuerdos en coordenadas (Nominatim de OpenStreetMap) para el mapa del cofre
     geocoding: bool = True
 
+    # Edades (provisionales: el cliente debe confirmarlas). Se cambian aquí o con las variables de entorno.
+    min_account_age: int = 18     # MIN_ACCOUNT_AGE: edad mínima para crear una cuenta
+    minor_access_age: int = 18    # MINOR_ACCESS_AGE: edad a la que un hijo o hija puede abrir su cofre
+
     @field_validator("database_url")
     @classmethod
     def use_psycopg3(cls, v: str) -> str:

@@ -10,7 +10,7 @@ from .config import settings
 from . import models  # noqa: F401 - registra todas las tablas antes de revisar la base de datos
 from .database import ensure_schema
 from .timing import TimingMiddleware
-from .routers import auth, capsules, chat, connect, ideas, memories, notifications, people, push, songs, uploads, users
+from .routers import auth, capsules, chat, connect, ideas, invites, memories, notifications, people, push, songs, uploads, users
 
 # Crea tablas/columnas nuevas solo cuando el modelo cambió (1 consulta en los arranques normales).
 ensure_schema()
@@ -59,6 +59,7 @@ app.include_router(users.router)
 app.include_router(people.router)
 app.include_router(memories.router)
 app.include_router(connect.router)
+app.include_router(invites.router)
 app.include_router(capsules.router)
 app.include_router(chat.router)
 app.include_router(songs.router)

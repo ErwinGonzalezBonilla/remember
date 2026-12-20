@@ -41,6 +41,8 @@ class User(Base):
     partner_person_id: Mapped[int | None] = mapped_column(Integer)        # su cofre en tu lista, si lo enlazas
     # {"parents": [{"name": "Rosa", "person_id": 3}, ...], "siblings": [...], "children": [...]}
     family: Mapped[dict | None] = mapped_column(JSON)
+    # Terminó el registro nuevo (False solo mientras está a medias). Las cuentas anteriores quedan en True.
+    onboarding_done: Mapped[bool | None] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
     people: Mapped[list["Person"]] = relationship(
@@ -74,6 +76,8 @@ class Person(Base):
     note: Mapped[str | None] = mapped_column(String(300))
     known_since: Mapped[int | None] = mapped_column(Integer)       # año en que os conocisteis ("Desde 2015")
     linked_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    # Cofre de un menor (solo hijo/a): nadie puede conectarse con él salvo con su invitación
+    is_minor: Mapped[bool | None] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
     owner: Mapped[User] = relationship(back_populates="people", foreign_keys=[owner_id])
@@ -332,3 +336,18 @@ class Idea(Base):
 
     author: Mapped[User] = relationship()
     person: Mapped[Person] = relationship()
+
+
+class ChestInvite(Base):
+    """Invitación a un cofre de menor: el padre o la madre la comparte cuando quiere. Quien la usa
+    (con su propia cuenta, y por tanto mayor de edad) queda conectado a ese cofre. Un solo uso."""
+    __tablename__ = "chest_invites"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"), index=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True, index=True)
+    status: Mapped[str] = mapped_column(String(10), default="active")   # active | used | revoked
+    used_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

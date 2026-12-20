@@ -2,6 +2,22 @@
 
 ## 20 de diciembre de 2026
 
+### Registro nuevo y cofres de menores
+- **Registro en 7 pasos** (sustituye al registro y a la bienvenida anteriores; el login no cambia):
+  1. **Bienvenida**: "Conserva hoy los momentos que mañana tendrán significado.", con **Comenzar mi historia** y **Ya tengo una cuenta**.
+  2. **Verificación de edad**: con menos de 18 años no deja seguir y lo explica con cariño. El servidor también lo comprueba y guarda la fecha de nacimiento.
+  3. **Crea tu cuenta**: nombre, correo y contraseña, con enlaces a los Términos y a la Política de privacidad. El @usuario se crea a partir del correo y se puede cambiar en el perfil.
+  4. **¿Con quién quieres compartir tu historia?**: hijo o hija, pareja, mamá o papá, hermano o hermana, amigo o amiga, u otra persona.
+  5. Solo con hijo o hija: **Sobre los recuerdos de tu hijo/a** (tú administras su cofre, su acceso llegará más adelante y es un espacio privado y seguro).
+  6. **Datos del cofre**: nombre, apodo y, en hijo o hija, la fecha de nacimiento (opcional).
+  7. **Tu primera memoria**: Fotografía, Video, Nota de voz o Carta, que abren Nuevo recuerdo con la persona ya puesta, u **Omitir**.
+  - Barra de progreso, botón atrás y, si se cierra la app a mitad, retoma donde se quedó (la contraseña nunca se guarda en el móvil).
+  - Las cuentas que ya existían no pasan por el registro nuevo.
+- **Cofre de un menor**: al crear el cofre de un hijo o hija sin fecha de nacimiento o menor de edad, queda marcado como cofre de menor (se puede cambiar al editar la persona). En su cofre, el bloque "El cofre de {nombre}" con la **apertura estimada** ("18 años (nov 2043)" o "Cuando cumpla 18 años") y **Preparar su invitación**.
+- **Invitación al cofre**: un enlace y un código (como U4UY-232X) para copiar o compartir cuando quieras. Quien la usa crea su propia cuenta (18 años o más) y, al aceptarla, queda conectado a ese cofre, que deja de ser de menor. Sirve una vez, se puede anular y volver a generar. Un cofre de menor no se puede conectar por @usuario, QR ni solicitud.
+- **Textos legales** en /terminos, /privacidad y /normas, provisionales y marcados como "Texto pendiente de revisión legal".
+- Las edades (18 para crear cuenta y 18 para abrir el cofre) están en la configuración (`MIN_ACCOUNT_AGE` y `MINOR_ACCESS_AGE`), pendientes de confirmar.
+
 ### Cofre nuevo e Ideas del día
 - **Cabecera del cofre**: la foto de la persona, ahora en círculo, "El cofre de {nombre}" y "{relación} · Desde {año}". Debajo, **Espacio privado compartido** si estáis conectados o **Solo tú por ahora** si aún no.
 - **La historia de {nombre}**: los últimos recuerdos en una tira horizontal (con "Ver todo"), los **Momentos destacados** (con su hito o la estrella, el título y la fecha) y la nota del cofre escrita a mano.

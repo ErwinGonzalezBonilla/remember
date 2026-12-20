@@ -78,6 +78,9 @@ def add_missing_columns():
     with engine.begin() as conn:
         for table_name, col in missing:
             conn.execute(text(f'ALTER TABLE {table_name} ADD COLUMN {col.name} {col.type.compile(dialect=engine.dialect)}'))
+        # Las cuentas que ya existían no pasan por el registro nuevo
+        if ("users", "onboarding_done") in {(t, c.name) for t, c in missing}:
+            conn.execute(text("UPDATE users SET onboarding_done = :t"), {"t": True})
         # Columnas añadidas a posteriori que deben ser únicas
         conn.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS uq_users_username ON users (username)'))
         # Respuestas a comentarios: la columna llega sin índice en las bases de datos ya existentes

@@ -8,9 +8,11 @@ from sqlalchemy.orm import Session
 
 from .capsules import detach_person
 from .ideas import remove_person_ideas
+from ..ages import minor_by_birth, minor_opens_at
+from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
-from ..models import ConnectionRequest, Memory, MemoryTag, Person, Song, User
+from ..models import ChestInvite, ConnectionRequest, Memory, MemoryTag, Person, Song, User
 from ..schemas import AboutFamily, AboutMember, AboutOut, Family, PersonIn, PersonOut, SeenAs
 from ..storage import media_from
 
@@ -37,6 +39,9 @@ def serialize(p: Person, stats: dict) -> PersonOut:
         special_date=p.special_date, special_label=p.special_label, note=p.note,
         is_linked=p.linked_user_id is not None, memory_count=count, last_memory_at=last, created_at=p.created_at,
         known_since=p.known_since, since_year=p.known_since or (p.created_at.year if p.created_at else None),
+        is_minor=bool(p.is_minor),
+        minor_access_age=settings.minor_access_age if p.is_minor else None,
+        minor_opens_at=minor_opens_at(p.birth_date) if p.is_minor else None,
     )
 
 
@@ -53,7 +58,7 @@ def connected_year(user_id: int, other_id: int | None, db: Session) -> int | Non
 
 
 def _clean(data: PersonIn) -> dict:
-    d = data.model_dump()
+    d = data.model_dump(exclude={"is_minor"})
     d["name"] = d["name"].strip()
     for k in ("special_label", "note", "relation_label", "nickname", "nickname_emoji"):
         d[k] = (d[k] or "").strip() or None
@@ -80,6 +85,8 @@ def list_people(user: User = Depends(get_current_user), db: Session = Depends(ge
 @router.post("", response_model=PersonOut, status_code=201)
 def create_person(data: PersonIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     person = Person(owner_id=user.id, **_clean(data))
+    # Cofre de hijo/a sin fecha de nacimiento o menor de MINOR_ACCESS_AGE → cofre de menor
+    person.is_minor = person.relation == "hijo/a" and minor_by_birth(person.birth_date)
     db.add(person)
     db.commit()
     return serialize(person, {})
@@ -147,6 +154,11 @@ def update_person(person_id: int, data: PersonIn, user: User = Depends(get_curre
         if k == "known_since" and "known_since" not in data.model_fields_set:
             continue
         setattr(person, k, v)
+    # La marca de menor solo existe en hijo/a y se cambia a mano (un cofre ya conectado no puede serlo)
+    if person.relation != "hijo/a" or person.linked_user_id:
+        person.is_minor = False
+    elif "is_minor" in data.model_fields_set and data.is_minor is not None:
+        person.is_minor = data.is_minor
     db.commit()
     return serialize(person, _stats(db, [person.id]))
 
@@ -180,6 +192,7 @@ def delete_person(person_id: int, user: User = Depends(get_current_user), db: Se
     person = get_own_person(person_id, user, db)
     detach_person(person, db)
     db.execute(sa_delete(Song).where(Song.person_id == person.id))   # sus canciones (SQLite no aplica la FK)
+    db.execute(sa_delete(ChestInvite).where(ChestInvite.person_id == person.id))
     remove_person_ideas(person, db)
     db.delete(person)
     db.commit()

@@ -48,3 +48,32 @@ export function Jar({ className = '' }) {
     </svg>
   )
 }
+
+/** Cofre abierto del que salen corazones (bienvenida del registro). Sin personas: solo el cofre y una ramita. */
+export function Chest({ className = '' }) {
+  return (
+    <svg className={`illus ${className}`} viewBox="0 0 200 150" fill="none" aria-hidden="true">
+      <ellipse cx="100" cy="138" rx="70" ry="7" fill="var(--illus-shadow)" />
+      {/* ramitas */}
+      <path d="M38 134c2-22 8-38 20-52" stroke="var(--illus-leaf)" strokeWidth="2" strokeLinecap="round" />
+      <path d="M50 96c-12-1-19-9-20-19 10 0 18 7 20 19Z" fill="var(--illus-leaf-fill)" stroke="var(--illus-leaf)" strokeWidth="1.6" />
+      <path d="M56 84c-1-11 5-19 14-22 1 10-5 18-14 22Z" fill="var(--illus-leaf-fill)" stroke="var(--illus-leaf)" strokeWidth="1.6" />
+      <path d="M164 134c-1-14-5-24-12-32" stroke="var(--illus-leaf)" strokeWidth="2" strokeLinecap="round" />
+      <path d="M157 112c9-2 14-9 14-17-8 1-13 7-14 17Z" fill="var(--illus-leaf-fill)" stroke="var(--illus-leaf)" strokeWidth="1.6" />
+      {/* tapa abierta */}
+      <path d="M62 70 70 42h60l8 28" fill="var(--illus-paper)" stroke="var(--illus-line)" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M76 52h48" stroke="var(--illus-rule)" strokeWidth="1.4" strokeLinecap="round" />
+      {/* cuerpo */}
+      <rect x="58" y="70" width="84" height="62" rx="8" fill="var(--illus-paper)" stroke="var(--illus-line)" strokeWidth="2" />
+      <path d="M58 88h84" stroke="var(--illus-line)" strokeWidth="2" />
+      <rect x="92" y="82" width="16" height="16" rx="4" fill="var(--coral)" />
+      <path d="M100 87v6" stroke="var(--illus-paper)" strokeWidth="2" strokeLinecap="round" />
+      {/* corazones que salen */}
+      <path d="M100 62c-9-6-11-12-7-15 3-2 5 0 7 2 2-2 4-4 7-2 4 3 2 9-7 15Z" fill="var(--coral)" />
+      <path d="M78 34c-6-4-7-8-5-10 2-1.4 3.5 0 5 1.4 1.5-1.4 3-2.8 5-1.4 2 2 1 6-5 10Z" stroke="var(--coral)" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M124 24c-5-3.5-6-7-4-8.5 1.6-1.2 3 0 4 1.2 1-1.2 2.4-2.4 4-1.2 2 1.5 1 5-4 8.5Z" stroke="var(--coral)" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M100 30v-8M88 16l3 5M112 16l-3 5" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+

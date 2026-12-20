@@ -16,13 +16,13 @@ export default function RequestReview() {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const unlinked = (people || []).filter((p) => !p.is_linked)
+  const unlinked = (people || []).filter((p) => !p.is_linked && !p.is_minor)   // un cofre de menor solo se abre con su invitación
 
   // Propón la persona de tu lista cuyo nombre coincide (p. ej. "Allison")
   useEffect(() => {
     if (!req || !people) return
     const first = req.from_user.full_name.split(' ')[0].toLowerCase()
-    const match = people.find((p) => !p.is_linked && p.name.toLowerCase().startsWith(first))
+    const match = people.find((p) => !p.is_linked && !p.is_minor && p.name.toLowerCase().startsWith(first))
     if (match) {
       setPersonId(String(match.id))
       setRelation(match.relation)
