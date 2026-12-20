@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
-import { AppShell, Avatar, EmptyState, ErrorBox, PrivateBadge, Spinner, TopBar } from '../../components/ui'
+import { Jar } from '../../components/Illustrations'
+import { AppShell, Avatar, EmptyState, ErrorBox, Spinner, TopBar } from '../../components/ui'
 import { useApi } from '../../hooks'
+import { ChestBar, PeriodSwitch, TwoTabs, groupByPeriod, usePeriod } from '../chest/chestKit'
 import CapsuleCard from './CapsuleCard'
 import { isReady, remainingText } from './capsuleUtils'
 
@@ -104,21 +106,32 @@ function FilterMenu({ status, onStatus, query, onQuery, options }) {
   )
 }
 
-function Group({ g, open, onToggle, received }) {
+/** Dentro de un grupo, por mes o año de apertura (solo en el cofre, con el selector Mes / Año). */
+function ByPeriod({ capsules, period }) {
+  return groupByPeriod(capsules, (c) => new Date(c.open_at), period, true).map((p) => (
+    <div key={p.key} className="capsule-period">
+      <h3 className="capsule-period-title"><Icon name="calendar" size={16} /> {p.label}</h3>
+      {p.items.map((c) => <CapsuleCard key={c.id} c={c} grouped />)}
+    </div>
+  ))
+}
+
+function Group({ g, open, onToggle, received, period }) {
   const id = `grupo-${g.key.replace(/[^a-z0-9]/gi, '-')}`
   return (
     <section className={`capsule-group ${open ? 'open' : ''} ${g.ready ? 'ready' : ''}`}>
       <button type="button" className="capsule-group-head" aria-expanded={open} aria-controls={id} onClick={onToggle}>
         <Avatar name={g.name} src={g.photo} size={46} />
         <span className="capsule-group-text">
-          <strong>{g.name}</strong>
+          <strong>{g.key === 'nadie' ? g.name : `${received ? 'De' : 'Para'} ${g.name}`}</strong>
           <small>{summary(g, received)}</small>
         </span>
         {g.ready > 0 && <span className="capsule-group-badge" aria-hidden="true"><Icon name="gift" size={16} /></span>}
         <Icon name="down" size={20} className="capsule-group-chev" />
       </button>
       <div className="capsule-group-body" id={id} hidden={!open}>
-        {g.capsules.map((c) => <CapsuleCard key={c.id} c={c} grouped />)}
+        {period ? <ByPeriod capsules={g.capsules} period={period} />
+          : g.capsules.map((c) => <CapsuleCard key={c.id} c={c} grouped />)}
       </div>
     </section>
   )
@@ -133,6 +146,7 @@ export default function CapsulesPage({ person = null }) {
   const [status, setStatus] = useState('all')
   const [query, setQuery] = useState('')
   const [toggled, setToggled] = useState({})   // grupos que la persona abrió o cerró a mano
+  const [period, setPeriod] = usePeriod()
   // Por defecto: "Recibidas" si te han dejado alguna; si no, "Enviadas".
   const current = tab || (data?.received.length ? 'received' : 'sent')
   const received = current === 'received'
@@ -155,25 +169,23 @@ export default function CapsulesPage({ person = null }) {
 
   return (
     <AppShell>
-      <TopBar title={person ? `Cápsulas con ${name}` : 'Cápsulas del tiempo'} />
+      {person
+        ? <ChestBar title="Cápsulas del tiempo" addTo={createTo} addLabel={`Crear una cápsula para ${name}`} />
+        : <TopBar title="Cápsulas del tiempo" />}
+      {person && <PeriodSwitch value={period} onChange={setPeriod} />}
       <section className="capsule-hero">
-        <span className="capsule-hero-icon"><Icon name="gift" size={26} /></span>
-        <div>
-          <h2>{person ? `Un regalo para ${name}` : 'Un regalo para el futuro'}</h2>
-          <p>Escribe una carta, añade fotos, videos o audios, y elige el día en que se abrirá. Hasta entonces, nadie podrá verla.</p>
-        </div>
+        <span className="capsule-hero-icon"><Icon name="hourglass" size={24} /></span>
+        <h2>Un regalo para el futuro</h2>
+        <p>Guarda una carta, fotos, videos o audios y elige el día en que se abrirá. Hasta entonces, nadie podrá verla.</p>
+        <Jar className="capsule-hero-illus" />
         <Link to={createTo} className="btn btn-coral"><Icon name="plus" size={18} /> Crear una cápsula</Link>
       </section>
 
       <div className="capsule-tabs">
-        <div className="chips" role="tablist">
-          {[['received', 'Recibidas'], ['sent', 'Enviadas']].map(([k, label]) => (
-            <button key={k} role="tab" aria-selected={current === k} className={`chip ${current === k ? 'active' : ''}`}
-              onClick={() => changeTab(k)}>
-              {label}{data && ` (${data[k].length})`}
-            </button>
-          ))}
-        </div>
+        <TwoTabs label="Cápsulas" value={current} onChange={changeTab} tabs={[
+          { key: 'sent', icon: 'send', label: `Enviadas${data ? ` (${data.sent.length})` : ''}` },
+          { key: 'received', icon: 'inbox', label: `Recibidas${data ? ` (${data.received.length})` : ''}` },
+        ]} />
         {data && list.length > 0 && !person && (
           <FilterMenu status={status} onStatus={setStatus} query={query} onQuery={setQuery} options={options} />
         )}
@@ -198,17 +210,19 @@ export default function CapsulesPage({ person = null }) {
           <button type="button" className="btn-text" onClick={() => { setStatus('all'); setQuery('') }}>Quitar filtros</button>
         </div>
       )}
-      <div className="stack-sm">
+      <div className="stack-sm" role="tabpanel" id={`panel-${current}`} aria-labelledby={`tab-${current}`}>
         {groups.map((g) => {
-          const open = toggled[g.key] ?? (g.ready > 0 || (!!filtering && groups.length === 1))
-          return <Group key={g.key} g={g} open={open} received={received}
+          // En el cofre solo hay un grupo (esa persona): abierto de entrada
+          const open = toggled[g.key] ?? (g.ready > 0 || ((!!filtering || !!person) && groups.length === 1))
+          return <Group key={g.key} g={g} open={open} received={received} period={person ? period : null}
             onToggle={() => setToggled((t) => ({ ...t, [g.key]: !open }))} />
         })}
       </div>
 
-      <div className="capsule-foot">
-        <PrivateBadge text="Solo la persona destinataria podrá abrirla, y solo cuando llegue el día" />
-      </div>
+      <aside className="private-note">
+        <Icon name="shield" size={28} />
+        <p><strong>Espacio privado</strong> Solo la persona destinataria podrá abrirla, y solo cuando llegue el día.</p>
+      </aside>
     </AppShell>
   )
 }

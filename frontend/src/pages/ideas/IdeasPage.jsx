@@ -4,23 +4,32 @@ import Icon from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { AppShell, Avatar, EmptyState, ErrorBox, Spinner, TopBar } from '../../components/ui'
 import { useApi } from '../../hooks'
+import { Notebook } from '../../components/Illustrations'
 import { useChestPerson } from '../chest/ChestPages'
+import { ChestBar, Fold, PeriodSwitch, groupByPeriod, usePeriod } from '../chest/chestKit'
+import { questionOfDay } from './dailyQuestions'
 import IdeaCard from './IdeaCard'
-import { CATEGORIES, byDay } from './ideaUtils'
+import { CATEGORIES } from './ideaUtils'
 import { useQuickIdea } from './QuickIdea'
 
-function DayGroups({ ideas, field }) {
-  return byDay(ideas, field).map((g) => (
-    <section key={g.key} className="idea-day" aria-labelledby={`d${g.key}`}>
-      <h2 id={`d${g.key}`} className="idea-day-title">{g.label}</h2>
-      <ul className="idea-list">
-        {g.items.map((i) => <li key={i.id}><IdeaCard idea={i} /></li>)}
-      </ul>
+/** "Idea para hoy": la pregunta del día, igual para todo el mundo, con el botón para responderla. */
+function IdeaOfTheDay({ onAnswer }) {
+  const question = questionOfDay()
+  return (
+    <section className="idea-today" aria-labelledby="idea-today-title">
+      <div className="idea-today-text">
+        <h2 id="idea-today-title"><span className="idea-today-icon" aria-hidden="true"><Icon name="bulb" size={22} /></span> Idea para hoy</h2>
+        <p>{question}</p>
+        <button type="button" className="btn btn-coral" onClick={() => onAnswer({ question })} aria-haspopup="dialog">
+          Guardar mi respuesta
+        </button>
+      </div>
+      <Notebook className="idea-today-illus" />
     </section>
-  ))
+  )
 }
 
-/** Mis ideas: agrupadas por día, con filtros de cofre y de categoría y búsqueda. */
+/** Mis ideas: la pregunta del día, el buscador, los filtros de persona y de categoría y la lista. */
 export default function IdeasPage() {
   const { data: people } = useApi('/api/people')
   const [person, setPerson] = useState(null)
@@ -48,34 +57,42 @@ export default function IdeasPage() {
     onFailed: (temp) => setIdeas((list) => (list || []).filter((i) => i.id !== temp.id)),
   })
   const filtered = !!(person || category || q)
+  const count = ideas?.length ?? 0
 
   return (
     <AppShell>
-      <TopBar title="Ideas"
+      <TopBar title="Ideas" deco
         right={<button type="button" className="icon-btn" onClick={openIdea} aria-label="Guardar una idea"><Icon name="plus" /></button>} />
 
-      <p className="idea-intro">Pensamientos, experiencias y enseñanzas que quieres conservar. Solo tú las ves hasta que decides compartirlas.</p>
+      <p className="idea-intro">Pensamientos, experiencias y enseñanzas que quieres conservar.</p>
 
-      <div className="idea-filters">
+      <IdeaOfTheDay onAnswer={openIdea} />
+
+      <div className="idea-saved-head">
+        <h2 id="mis-ideas">Mis ideas guardadas</h2>
+        {ideas && <span className="muted" aria-live="polite">{count} {count === 1 ? 'idea' : 'ideas'}</span>}
+      </div>
+
+      <div className="idea-filters" role="search" aria-labelledby="mis-ideas">
         <label className="idea-search">
           <Icon name="search" size={18} className="muted" />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar en tus ideas"
             aria-label="Buscar en tus ideas" />
         </label>
         {people?.length > 0 && (
-          <div className="chips scroll" role="group" aria-label="Filtrar por cofre">
-            <button type="button" className={`chip small ${!person ? 'active' : ''}`} aria-pressed={!person} onClick={() => setPerson(null)}>Todos</button>
+          <div className="chips scroll" role="group" aria-label="Filtrar por persona">
+            <button type="button" className={`chip ${!person ? 'active' : ''}`} aria-pressed={!person} onClick={() => setPerson(null)}>Todos</button>
             {people.map((p) => (
-              <button type="button" key={p.id} className={`chip small with-avatar ${person === p.id ? 'active' : ''}`}
+              <button type="button" key={p.id} className={`chip with-avatar ${person === p.id ? 'active' : ''}`}
                 aria-pressed={person === p.id} onClick={() => setPerson(person === p.id ? null : p.id)}>
-                <Avatar name={p.name} src={p.photo_url} size={22} /> {p.name.split(' ')[0]}
+                <Avatar name={p.name} src={p.photo_url} size={28} /> {p.name.split(' ')[0]}
               </button>
             ))}
           </div>
         )}
         <div className="chips scroll" role="group" aria-label="Filtrar por categoría">
           {CATEGORIES.map((c) => (
-            <button type="button" key={c} className={`chip small ${category === c ? 'active' : ''}`} aria-pressed={category === c}
+            <button type="button" key={c} className={`chip ${category === c ? 'active' : ''}`} aria-pressed={category === c}
               onClick={() => setCategory(category === c ? '' : c)}>{c}</button>
           ))}
         </div>
@@ -88,7 +105,11 @@ export default function IdeasPage() {
         : <EmptyState icon="bulb" title="Aún no has guardado ideas"
             text="Graba en segundos lo que piensas, lo que aprendiste o lo que quieres enseñar algún día."
             action={<button type="button" className="btn btn-primary" onClick={openIdea}><Icon name="mic" size={18} /> Guardar una idea</button>} />)}
-      {ideas?.length > 0 && <DayGroups ideas={ideas} />}
+      {ideas?.length > 0 && (
+        <ul className="idea-list" aria-labelledby="mis-ideas">
+          {ideas.map((i) => <li key={i.id}><IdeaCard idea={i} /></li>)}
+        </ul>
+      )}
 
       {ideaSheet}
       {toast}
@@ -96,21 +117,33 @@ export default function IdeasPage() {
   )
 }
 
-/** El cofre: solo las ideas compartidas entre los dos (las tuyas y las suyas). */
+/** El cofre: solo las ideas compartidas entre los dos (las tuyas y las suyas), por mes o por año. */
 export function ChestIdeas() {
   const { id, name, gate } = useChestPerson()
+  const [period, setPeriod] = usePeriod()
+  const [toast, showToast] = useToast()
+  const [ideaSheet, openIdea] = useQuickIdea(showToast, { personId: Number(id) })
   const { data: ideas, error } = useApi(`/api/people/${id}/ideas`)
   if (gate) return gate
+  const groups = ideas ? groupByPeriod(ideas, (i) => new Date(i.shared_at || i.created_at), period) : []
   return (
     <AppShell>
-      <TopBar title={`Ideas con ${name}`} />
+      <ChestBar title={`Ideas con ${name}`} onAdd={openIdea} addLabel={`Guardar una idea para ${name}`} />
+      <PeriodSwitch value={period} onChange={setPeriod} />
       <ErrorBox error={error} />
       {!ideas && !error && <Spinner />}
       {ideas && !ideas.length && (
         <EmptyState icon="bulb" title="Sin ideas compartidas" text="Aquí aparecerán las ideas que decidáis compartir"
           action={<Link to="/ideas" className="btn btn-ghost">Ver mis ideas</Link>} />
       )}
-      {ideas?.length > 0 && <DayGroups ideas={ideas} field="shared_at" />}
+      {groups.map((g) => (
+        <Fold key={g.key} title={g.label}>
+          <ul className="idea-list">{g.items.map((i) => <li key={i.id}><IdeaCard idea={i} /></li>)}</ul>
+        </Fold>
+      ))}
+      {ideas?.length > 0 && <Link to="/ideas" className="create-more center-link"><Icon name="bulb" size={18} /> Ver mis ideas</Link>}
+      {ideaSheet}
+      {toast}
     </AppShell>
   )
 }

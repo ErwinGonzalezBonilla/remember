@@ -1953,3 +1953,81 @@ def test_mapa_completa_lugares_pendientes(monkeypatch):
     monkeypatch.setattr(mem, "geocode", lambda text: (41.23, 1.81) if text == "Sitges" else None)
     r = client.get(f"/api/memories/map?person_id={p['id']}", headers=a).json()
     assert [(x["memory_id"], x["lat"]) for x in r] == [(m["id"], 41.23)]
+
+
+# ---------- Fase 1: cofre nuevo e Ideas del día ----------
+def test_idea_del_dia_guarda_la_pregunta():
+    eva = register("Eva Pregunta", "eva.pregunta@x.com")
+    hija = add_person(eva, "Alba", "hijo/a")
+    pregunta = "¿Qué momento de este año te gustaría que nunca olvidáramos?"
+
+    r = _idea(eva, hija, question=f"  {pregunta}  ", text="El primer baño en el mar")
+    assert r.status_code == 201, r.text
+    idea = r.json()
+    assert idea["question"] == pregunta and idea["text"] == "El primer baño en el mar"
+    assert client.get(f"/api/ideas/{idea['id']}", headers=eva).json()["question"] == pregunta
+
+    # Sin pregunta (captura normal): null; solo espacios también es null
+    assert _idea(eva, hija, text="Otra idea").json()["question"] is None
+    assert _idea(eva, hija, text="Y otra", question="   ").json()["question"] is None
+    # La pregunta sola no es una respuesta: hace falta audio o texto
+    assert _idea(eva, hija, question=pregunta).status_code == 422
+    # Tope de longitud
+    assert _idea(eva, hija, text="x", question="¿" + "a" * 300 + "?").status_code == 422
+
+    # Se puede quitar o cambiar al editar; sin enviarla no se toca
+    url = f"/api/ideas/{idea['id']}"
+    assert client.patch(url, headers=eva, json={"text": "El primer baño en el mar, en Cádiz"}).json()["question"] == pregunta
+    assert client.patch(url, headers=eva, json={"question": None}).json()["question"] is None
+
+    # Quien la recibe compartida también ve la pregunta
+    r = _idea(eva, hija, question=pregunta, text="Respuesta compartida").json()
+    client.post(f"/api/ideas/{r['id']}/share", headers=eva)
+    assert client.get(f"/api/people/{hija['id']}/ideas", headers=eva).json()[0]["question"] == pregunta
+
+
+def test_filtros_de_ideas_combinados():
+    leo = register("Leo Filtros", "leo.filtros@x.com")
+    ana = add_person(leo, "Ana", "pareja")
+    tom = add_person(leo, "Tom", "hijo/a")
+    a1 = _idea(leo, ana, text="Viajar juntos a Lisboa", category="Experiencia").json()
+    a2 = _idea(leo, ana, text="Paciencia ante todo", category="Consejo").json()
+    t1 = _idea(leo, tom, text="Aprender a montar en bici", category="Experiencia",
+               question="¿Qué te gustaría enseñarme este verano?").json()
+    t2 = _idea(leo, tom, text="Siempre di gracias", category="Enseñanza").json()
+    ids = lambda qs: [i["id"] for i in client.get(f"/api/ideas{qs}", headers=leo).json()]  # noqa: E731
+
+    assert ids("") == [t2["id"], t1["id"], a2["id"], a1["id"]]          # de la más reciente a la más antigua
+    assert ids(f"?person_id={ana['id']}") == [a2["id"], a1["id"]]
+    assert ids("?category=experiencia") == [t1["id"], a1["id"]]         # sin distinguir mayúsculas
+    assert ids(f"?person_id={tom['id']}&category=Experiencia") == [t1["id"]]
+    assert ids(f"?person_id={ana['id']}&category=Enseñanza") == []
+    # La búsqueda también mira la pregunta del día, y se combina con los demás filtros
+    assert ids("?q=VERANO") == [t1["id"]]
+    assert ids(f"?q=verano&person_id={ana['id']}") == []
+    assert ids(f"?q=a&person_id={tom['id']}&category=Enseñanza") == [t2["id"]]
+    # Filtrar por una persona que no es tuya no enseña nada de nadie
+    otro = register("Otro Filtros", "otro.filtros@x.com")
+    assert [i["id"] for i in client.get(f"/api/ideas?person_id={ana['id']}", headers=otro).json()] == []
+    # Límites de los parámetros
+    assert client.get("/api/ideas?q=" + "x" * 101, headers=leo).status_code == 422
+    assert client.get("/api/ideas?category=" + "x" * 31, headers=leo).status_code == 422
+
+
+def test_galeria_del_cofre_marca_los_destacados():
+    mia = register("Mía Galería", "mia.galeria@x.com")
+    nico = add_person(mia, "Nico", "hijo/a")
+    normal = save(mia, "Un día cualquiera", people=[nico], kind="photo")
+    hito = save(mia, "Primeros pasos", people=[nico], kind="photo", milestone="Primeros pasos")
+    estrella = save(mia, "En la playa", people=[nico], kind="photo")
+    client.put(f"/api/memories/{estrella['id']}/star", headers=mia, json={"starred": True})
+
+    items = {i["memory_id"]: i for i in client.get(f"/api/memories/media?person_id={nico['id']}", headers=mia).json()}
+    assert items[normal["id"]]["starred"] is False and items[normal["id"]]["milestone"] is None
+    assert items[hito["id"]]["milestone"] == "Primeros pasos" and items[hito["id"]]["starred"] is False
+    assert items[estrella["id"]]["starred"] is True
+
+    # Al quitar la estrella deja de estar destacado
+    client.put(f"/api/memories/{estrella['id']}/star", headers=mia, json={"starred": False})
+    items = {i["memory_id"]: i for i in client.get(f"/api/memories/media?person_id={nico['id']}", headers=mia).json()}
+    assert items[estrella["id"]]["starred"] is False

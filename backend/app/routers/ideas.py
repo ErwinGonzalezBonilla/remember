@@ -39,7 +39,7 @@ def to_out(idea: Idea, user: User) -> IdeaOut:
         author_avatar=idea.author.avatar_url,
         person=IdeaPerson(id=p.id, name=p.name, photo_url=p.photo_url, is_linked=p.linked_user_id is not None)
         if mine and p else None,
-        text=idea.text, references=idea.references, category=idea.category,
+        text=idea.text, references=idea.references, category=idea.category, question=idea.question,
         audio_url=idea.audio_url, audio_duration=idea.audio_duration,
         shared=idea.shared_at is not None, shared_at=idea.shared_at,
         converted_kind=idea.converted_kind if mine else None, converted_id=idea.converted_id if mine else None,
@@ -62,7 +62,8 @@ async def _audio(key: str, user: User) -> str:
 def list_ideas(person_id: int | None = Query(None), category: str | None = Query(None, max_length=30),
                q: str | None = Query(None, max_length=100),
                user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Solo las tuyas, de la más reciente a la más antigua."""
+    """Solo las tuyas, de la más reciente a la más antigua. Los filtros se combinan; `q` busca en el texto,
+    las referencias, la categoría y la pregunta del día."""
     stmt = select(Idea).where(Idea.author_id == user.id)
     if person_id is not None:
         stmt = stmt.where(Idea.person_id == person_id)
@@ -71,7 +72,7 @@ def list_ideas(person_id: int | None = Query(None), category: str | None = Query
     if q and q.strip():
         like = f"%{q.strip().lower()}%"
         stmt = stmt.where(or_(func.lower(Idea.text).like(like), func.lower(Idea.references).like(like),
-                              func.lower(Idea.category).like(like)))
+                              func.lower(Idea.category).like(like), func.lower(Idea.question).like(like)))
     stmt = stmt.order_by(Idea.created_at.desc(), Idea.id.desc()).limit(500).options(*EAGER)
     return [to_out(i, user) for i in db.scalars(stmt).unique()]
 
@@ -99,7 +100,7 @@ async def create_idea(data: IdeaIn, user: User = Depends(get_current_user), db: 
         raise HTTPException(422, "Graba un audio o escribe algo para guardar la idea.")
     audio = await _audio(data.audio_key, user) if data.audio_key else None
     idea = Idea(author_id=user.id, person_id=person.id, text=data.text, references=data.references,
-                category=data.category, audio_url=audio, audio_duration=data.audio_duration if audio else None)
+                category=data.category, question=data.question, audio_url=audio, audio_duration=data.audio_duration if audio else None)
     db.add(idea)
     db.commit()
     db.refresh(idea)
@@ -122,7 +123,7 @@ async def update_idea(idea_id: int, data: IdeaUpdate, user: User = Depends(get_c
                       db: Session = Depends(get_db)):
     idea = get_own_idea(idea_id, user, db)
     sent = data.model_fields_set
-    for field in ("text", "references", "category"):
+    for field in ("text", "references", "category", "question"):
         if field in sent:
             setattr(idea, field, getattr(data, field))
     if data.remove_audio:

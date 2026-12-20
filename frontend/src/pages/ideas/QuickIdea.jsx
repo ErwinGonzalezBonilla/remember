@@ -47,7 +47,7 @@ export async function persistIdea(draft) {
   const audioKey = draft.audio ? await uploadFile(draft.audio.file, 'audio') : null
   const idea = await api('/api/ideas', { method: 'POST', body: {
     person_id: draft.person, text: draft.text.trim() || null, references: draft.refs.trim() || null,
-    category: draft.category || null, audio_key: audioKey, audio_duration: draft.audio ? draft.audio.seconds : null,
+    category: draft.category || null, question: draft.question || null, audio_key: audioKey, audio_duration: draft.audio ? draft.audio.seconds : null,
   } })
   lastPerson.set(draft.person)
   return idea
@@ -60,21 +60,24 @@ export function pendingIdea(draft, people) {
   return {
     id: `tmp-${Date.now()}`, pending: true, mine: true, author_name: '', person: p ? { id: p.id, name: p.name, photo_url: p.photo_url, is_linked: p.is_linked } : null,
     text: draft.text.trim() || null, references: draft.refs.trim() || null, category: draft.category || null,
-    audio_url: null, audio_preview: draft.audio ? URL.createObjectURL(draft.audio.file) : null,
+    question: draft.question || null, audio_url: null, audio_preview: draft.audio ? URL.createObjectURL(draft.audio.file) : null,
     audio_duration: draft.audio?.seconds ?? null, shared: false, created_at: now, updated_at: now,
   }
 }
 
 /**
  * Guardar una idea en segundos: se abre lista para grabar; el texto, la referencia y la categoría son opcionales.
+ * Con `question` (la "Idea para hoy") la pregunta sale arriba, el texto ya abierto, y se guarda con la idea.
  * Al tocar "Guardar idea" llama a onSave(borrador) y se cierra al momento: quien la abrió la guarda por detrás
  * (persistIdea) y, si falla, la vuelve a abrir con `initial` para no perder nada.
  */
-export default function QuickIdea({ onClose, onSave, personId, initial }) {
+export default function QuickIdea({ onClose, onSave, personId, initial, question: askedQuestion }) {
   const { data: people } = useApi('/api/people')
+  const question = initial?.question || askedQuestion || null
   const [person, setPerson] = useState(initial?.person || personId || null)
   const [audio, setAudio] = useState(() => (initial?.audio ? { ...initial.audio, url: URL.createObjectURL(initial.audio.file) } : null))
-  const [showText, setShowText] = useState(Boolean(initial?.text))
+  const [showText, setShowText] = useState(Boolean(initial?.text || question))
+  const [textByHand, setTextByHand] = useState(false)   // el foco va al texto solo si lo abres tú (no al entrar con pregunta)
   const [showRef, setShowRef] = useState(Boolean(initial?.refs))
   const [text, setText] = useState(initial?.text || '')
   const [refs, setRefs] = useState(initial?.refs || '')
@@ -104,12 +107,15 @@ export default function QuickIdea({ onClose, onSave, personId, initial }) {
     if (!person) return setError('Elige en qué cofre guardarla.')
     if (!audio && !text.trim()) return setError('Graba un audio o escribe algo para guardar la idea.')
     lastPerson.set(person)
-    onSave({ person, text, refs, category, audio: audio && { file: audio.file, seconds: audio.seconds } })
+    onSave({ person, text, refs, category, question, audio: audio && { file: audio.file, seconds: audio.seconds } })
   }
 
   return (
-    <BottomSheet title="Guardar una idea" onClose={onClose} className="idea-sheet">
+    <BottomSheet title={question ? 'Idea para hoy' : 'Guardar una idea'} onClose={onClose} className="idea-sheet">
       <form className="quick-idea" onSubmit={save}>
+        {question && (
+          <p className="idea-question is-ask"><Icon name="bulb" size={18} /> <span>{question}</span></p>
+        )}
         {audio ? (
           <div className="idea-audio-ready">
             <audio src={audio.url} controls aria-label={`Tu nota de voz de ${duration(audio.seconds)}`} />
@@ -123,7 +129,7 @@ export default function QuickIdea({ onClose, onSave, personId, initial }) {
 
         <div className="idea-extras">
           <button type="button" className="idea-extra" aria-expanded={showText} aria-controls="qi-text"
-            onClick={() => setShowText((v) => !v)}>
+            onClick={() => { setShowText((v) => !v); setTextByHand(true) }}>
             <Icon name="note" size={18} /> Añadir texto <Icon name={showText ? 'up' : 'down'} size={16} />
           </button>
           <button type="button" className="idea-extra" aria-expanded={showRef} aria-controls="qi-ref"
@@ -133,7 +139,9 @@ export default function QuickIdea({ onClose, onSave, personId, initial }) {
         </div>
         {showText && (
           <textarea id="qi-text" rows={4} maxLength={10000} value={text} onChange={(e) => setText(e.target.value)}
-            aria-label="Texto de la idea" placeholder="Lo que piensas, lo que aprendiste, lo que no quieres olvidar…" autoFocus />
+            aria-label={question ? `Tu respuesta a: ${question}` : 'Texto de la idea'}
+            placeholder={question ? 'Escribe tu respuesta o grábala arriba…' : 'Lo que piensas, lo que aprendiste, lo que no quieres olvidar…'}
+            autoFocus={textByHand} />
         )}
         {showRef && (
           <textarea id="qi-ref" rows={2} maxLength={4000} value={refs} onChange={(e) => setRefs(e.target.value)}
@@ -168,7 +176,7 @@ export default function QuickIdea({ onClose, onSave, personId, initial }) {
  * Si el servidor da error, la idea se quita y la hoja se abre otra vez con lo escrito y grabado.
  */
 export function useQuickIdea(showToast, { personId, onPending, onSaved, onFailed } = {}) {
-  const [state, setState] = useState(null)        // null (cerrada) | { initial }
+  const [state, setState] = useState(null)        // null (cerrada) | { initial, question }
   const { data: people } = useApi('/api/people')
 
   function save(draft) {
@@ -187,7 +195,9 @@ export function useQuickIdea(showToast, { personId, onPending, onSaved, onFailed
   }
 
   const sheet = state && (
-    <QuickIdea personId={personId} initial={state.initial} onClose={() => setState(null)} onSave={save} />
+    <QuickIdea personId={personId} initial={state.initial} question={state.question} onClose={() => setState(null)} onSave={save} />
   )
-  return [sheet, () => setState({})]
+  // open() o open({ question }): con la pregunta del día ya puesta. Si llega un evento de clic, se ignora.
+  const open = (opts) => setState({ question: typeof opts?.question === 'string' ? opts.question : null })
+  return [sheet, open]
 }

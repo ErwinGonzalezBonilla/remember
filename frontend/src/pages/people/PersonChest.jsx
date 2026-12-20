@@ -9,8 +9,6 @@ import { firstName, highlights, recommendations } from '../chest/chestUtils'
 import { MemoryThumb } from '../memories/MemoryCard'
 import { MilestoneBadge } from '../memories/Milestone'
 
-const THUMBS = 4
-
 /** "Te llama «El orejón» 😂" o, sin apodo, "Dice que eres su primo/a". Vacío si no hay nada que contar. */
 function seenAsLine(seen) {
   if (!seen) return ''
@@ -22,11 +20,13 @@ function seenAsLine(seen) {
 /** Los accesos del cofre. `dot`: punto rojo (mensajes sin leer). */
 function actions(id) {
   return [
-    { to: `/personas/${id}/fotos`, icon: 'camera', label: 'Foto' },
-    { to: `/personas/${id}/videos`, icon: 'video', label: 'Video' },
-    { to: `/personas/${id}/canciones`, icon: 'music', label: 'Canciones' },
-    { to: `/personas/${id}/capsulas`, icon: 'hourglass', label: 'Cápsula' },
+    { to: `/personas/${id}/fotos`, icon: 'camera', label: 'Fotos' },
+    { to: `/personas/${id}/videos`, icon: 'video', label: 'Videos' },
+    { to: `/personas/${id}/audios`, icon: 'mic', label: 'Audios' },
+    { to: `/personas/${id}/notas`, icon: 'note', label: 'Notas' },
+    { to: `/personas/${id}/capsulas`, icon: 'hourglass', label: 'Cápsulas' },
     { to: `/personas/${id}/ideas`, icon: 'bulb', label: 'Ideas' },
+    { to: `/personas/${id}/canciones`, icon: 'music', label: 'Canciones' },
     { to: `/personas/${id}/chat`, icon: 'chat', label: 'Chat', key: 'chat' },
     { to: `/personas/${id}/calendario`, icon: 'calendar', label: 'Calendario' },
     { to: `/personas/${id}/mapa`, icon: 'map', label: 'Mapa' },
@@ -38,7 +38,7 @@ function ChestHead({ person, id }) {
   const photo = person.photo_url || person.about?.avatar_url
   const face = (
     <span className="chest-face">
-      <Avatar name={person.name} src={photo} size={112} />
+      <Avatar name={person.name} src={photo} size={120} />
       <span className="chest-face-heart" aria-hidden="true"><Icon name="heart" size={18} filled /></span>
     </span>
   )
@@ -53,7 +53,9 @@ function ChestHead({ person, id }) {
         : face}
       <h1 className="chest-title">El cofre de {name}</h1>
       <p className="chest-sub">{relationText(person)}{person.since_year && ` · Desde ${person.since_year}`}</p>
-      <p className="chest-private"><Icon name="lock" size={14} /> Espacio privado compartido</p>
+      {person.is_linked
+        ? <p className="chest-private"><Icon name="lock" size={14} /> Espacio privado compartido</p>
+        : <p className="chest-private is-solo"><Icon name="user" size={14} /> Solo tú por ahora</p>}
     </header>
   )
 }
@@ -64,57 +66,54 @@ function BackButton() {
   return <button type="button" className="chest-round" onClick={back} aria-label="Volver"><Icon name="back" size={20} /></button>
 }
 
-function OurMemories({ memories, id, name }) {
-  if (!memories.length) {
-    return (
-      <section className="chest-section">
-        <h2 className="chest-h2">Nuestros recuerdos</h2>
-        <div className="first-memory">
-          <span className="hl-icon"><Icon name="gift" size={22} /></span>
-          <div>
-            <strong>Su cofre está vacío</strong>
-            <p className="muted">Guarda una foto, un audio o una carta para {name}.</p>
-            <Link to={`/recuerdos/nuevo?persona=${id}`} className="btn btn-primary chest-first-btn"><Icon name="plus" size={18} /> Guardar el primero</Link>
-          </div>
-        </div>
-      </section>
-    )
-  }
-  const [last, ...rest] = memories
+const STRIP = 10
+
+/** Cofre vacío: invita a guardar el primer recuerdo. */
+function FirstMemory({ id, name }) {
   return (
-    <section className="chest-section" aria-labelledby="chest-ours">
-      <div className="chest-section-head">
-        <h2 id="chest-ours" className="chest-h2">Nuestros recuerdos</h2>
-        <Link to={`/personas/${id}/recuerdos`} className="btn-text chest-see">Ver todo ({memories.length})</Link>
+    <div className="first-memory">
+      <span className="hl-icon"><Icon name="gift" size={22} /></span>
+      <div>
+        <strong>Su cofre está vacío</strong>
+        <p className="muted">Guarda una foto, un audio o una carta para {name}.</p>
+        <Link to={`/recuerdos/nuevo?persona=${id}`} className="btn btn-primary chest-first-btn"><Icon name="plus" size={18} /> Guardar el primero</Link>
       </div>
-      <Link to={`/recuerdo/${last.id}`} className="chest-hero-memory">
-        <MemoryThumb memory={last} asDiv />
-        {last.kind === 'video' && <span className="chest-play" aria-hidden="true"><Icon name="play" size={28} filled /></span>}
-        <span className="chest-hero-text">
-          <strong>{last.title}</strong>
-          <small>{formatDate(last.happened_on || last.created_at)}{last.kind === 'video' ? ' · Video' : ''}</small>
-        </span>
-      </Link>
-      {rest.length > 0 && (
-        <ul className="chest-thumbs">
-          {rest.slice(0, THUMBS).map((m) => (
-            <li key={m.id}>
-              <Link to={`/recuerdo/${m.id}`} className="chest-thumb" aria-label={m.title}>
-                <MemoryThumb memory={m} asDiv />
-                {m.kind === 'video' && <span className="chest-play small" aria-hidden="true"><Icon name="play" size={16} filled /></span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
+    </div>
+  )
+}
+
+/** Los últimos recuerdos en una tira horizontal, con el título debajo. */
+function LatestStrip({ memories, id }) {
+  return (
+    <ul className="story-strip">
+      {memories.slice(0, STRIP).map((m) => (
+        <li key={m.id}>
+          <Link to={`/recuerdo/${m.id}`} className="story-item">
+            <span className="story-thumb">
+              <MemoryThumb memory={m} asDiv />
+              {m.kind === 'video' && <span className="chest-play small" aria-hidden="true"><Icon name="play" size={16} filled /></span>}
+            </span>
+            <strong>{m.title}</strong>
+            <small>{formatDate(m.happened_on || m.created_at)}</small>
+          </Link>
+        </li>
+      ))}
+      {memories.length > STRIP && (
+        <li>
+          <Link to={`/personas/${id}/recuerdos`} className="story-item story-more">
+            <span className="story-thumb"><Icon name="grid" size={26} /><span>+{memories.length - STRIP}</span></span>
+            <strong>Ver todo</strong>
+          </Link>
+        </li>
       )}
-    </section>
+    </ul>
   )
 }
 
 function Highlights({ list, name }) {
   return (
-    <section className="chest-section" aria-labelledby="chest-highlights">
-      <h2 id="chest-highlights" className="chest-h2">Momentos destacados</h2>
+    <div className="story-block" role="group" aria-labelledby="chest-highlights">
+      <h3 id="chest-highlights" className="chest-h3">Momentos destacados</h3>
       {list.length ? (
         <ul className="chest-highlights">
           {list.map((m) => (
@@ -135,6 +134,21 @@ function Highlights({ list, name }) {
           Aquí saldrán los hitos y los recuerdos que marques con <Icon name="star" size={14} /> al verlos. Marca tu primer momento con {name}.
         </p>
       )}
+    </div>
+  )
+}
+
+/** "La historia de {nombre}": los últimos recuerdos, los momentos destacados y la nota del cofre. */
+function Story({ person, memories, id, name }) {
+  return (
+    <section className="chest-section chest-story" aria-labelledby="chest-story">
+      <div className="chest-section-head">
+        <h2 id="chest-story" className="chest-h2">La historia de {name}</h2>
+        {memories.length > 0 && <Link to={`/personas/${id}/recuerdos`} className="btn-text chest-see">Ver todo ({memories.length})</Link>}
+      </div>
+      {memories.length ? <LatestStrip memories={memories} id={id} /> : <FirstMemory id={id} name={name} />}
+      {memories.length > 0 && <Highlights list={highlights(memories)} name={name} />}
+      {person.note && <p className="chest-note">“{person.note}”</p>}
     </section>
   )
 }
@@ -192,8 +206,7 @@ export default function PersonChest() {
         {!memories && !memError && <Spinner />}
         {memories && (
           <>
-            <OurMemories memories={memories} id={id} name={name} />
-            <Highlights list={highlights(memories)} name={name} />
+            <Story person={person} memories={memories} id={id} name={name} />
             <section className="chest-section" aria-label="Recomendaciones">
               <button type="button" className="chest-recs" onClick={() => setTips(true)} aria-haspopup="dialog">
                 <span className="chest-recs-icon"><Icon name="sparkle" size={22} /></span>
@@ -208,7 +221,7 @@ export default function PersonChest() {
           </>
         )}
 
-        {person.note && <p className="chest-note">“{person.note}”</p>}
+        {!memories && person.note && <p className="chest-note">“{person.note}”</p>}
 
         {!person.is_linked && (
           <section className="card invite">
