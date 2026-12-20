@@ -9,11 +9,12 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from . import models  # noqa: F401 - registra todas las tablas antes de revisar la base de datos
 from .database import ensure_schema
+from .routers.collection import migrate_songs
 from .timing import TimingMiddleware
-from .routers import account, auth, capsules, chat, connect, ideas, invites, memories, notifications, people, push, songs, uploads, users
+from .routers import account, auth, capsules, chat, connect, ideas, invites, memories, notifications, people, push, recommendations, uploads, users, collection
 
 # Crea tablas/columnas nuevas solo cuando el modelo cambió (1 consulta en los arranques normales).
-ensure_schema()
+ensure_schema(after=migrate_songs)
 
 app = FastAPI(title="REHOMI API", version="0.2.0",
               description="Tú y yo, unidos por siempre")
@@ -63,7 +64,8 @@ app.include_router(connect.router)
 app.include_router(invites.router)
 app.include_router(capsules.router)
 app.include_router(chat.router)
-app.include_router(songs.router)
+app.include_router(collection.router)
+app.include_router(recommendations.router)
 app.include_router(ideas.router)
 app.include_router(notifications.router)
 app.include_router(push.router)

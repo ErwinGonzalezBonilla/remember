@@ -34,10 +34,11 @@ import Premium from './pages/settings/Premium'
 import Permissions from './pages/settings/Permissions'
 import HelpCenter from './pages/settings/HelpCenter'
 
-// El mapa (Leaflet), el chat y las canciones se descargan solo al abrirlos
+// El mapa (Leaflet), el chat, la colección y las recomendaciones se descargan solo al abrirlos
 const MapPage = lazy(() => import('./pages/chest/MapPage'))
 const ChatPage = lazy(() => import('./pages/chest/ChatPage'))
-const SongsPage = lazy(() => import('./pages/chest/SongsPage'))
+const CollectionPage = lazy(() => import('./pages/chest/CollectionPage'))
+const RecommendationsPage = lazy(() => import('./pages/chest/RecommendationsPage'))
 const ChestNotes = lazy(() => import('./pages/chest/ChestNotes').then((m) => ({ default: m.ChestNotes })))
 // Las ideas también (la captura rápida del inicio sí va en la app)
 const IdeasPage = lazy(() => import('./pages/ideas/IdeasPage'))
@@ -68,6 +69,12 @@ function PublicOnly({ children }) {
 }
 
 /** Enlace del código QR: /c/<usuario> abre en Conectar la hoja para enviarle la solicitud. */
+/** Las Canciones ahora son la Colección: los enlaces y avisos antiguos siguen funcionando. */
+function OldSongs() {
+  const { id } = useParams()
+  return <Navigate to={`/personas/${id}/coleccion`} replace />
+}
+
 function QrLink() {
   const { username } = useParams()
   return <Navigate to={`/conectar?u=${encodeURIComponent(username)}`} replace />
@@ -110,7 +117,9 @@ export default function App() {
       <Route path="/personas/:id/notas" element={<Private>{lazyPage(<ChestNotes />)}</Private>} />
       <Route path="/personas/:id/capsulas" element={<Private><ChestCapsules /></Private>} />
       <Route path="/personas/:id/calendario" element={<Private><ChestCalendar /></Private>} />
-      <Route path="/personas/:id/canciones" element={<Private>{lazyPage(<SongsPage />)}</Private>} />
+      <Route path="/personas/:id/coleccion" element={<Private>{lazyPage(<CollectionPage />)}</Private>} />
+      <Route path="/personas/:id/canciones" element={<OldSongs />} />
+      <Route path="/personas/:id/recomendaciones" element={<Private>{lazyPage(<RecommendationsPage />)}</Private>} />
       <Route path="/personas/:id/chat" element={<Private>{lazyPage(<ChatPage />)}</Private>} />
       <Route path="/personas/:id/ideas" element={<Private>{lazyPage(<ChestIdeas />)}</Private>} />
       <Route path="/personas/:id/mapa" element={<Private>{lazyPage(<MapPage />)}</Private>} />

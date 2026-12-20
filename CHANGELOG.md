@@ -2,6 +2,16 @@
 
 ## 20 de diciembre de 2026
 
+### Colección y Recomendaciones
+- **Colección** (antes, Canciones): canciones, videos y enlaces que queréis conservar, en cuatro categorías: **Música y dedicatorias**, **Videos**, **Aprendizaje** y **Otros**. Se comparte entre los dos del cofre, como las canciones: ves lo que tú añadiste para esa persona y, si estáis conectados, lo que ella añadió para ti.
+  - Botón **Agregar un enlace**: pegas la URL y se rellenan solos el título, la miniatura y la fuente; tú eliges la categoría y añades una dedicatoria o nota si quieres.
+  - Filtro por categoría, **Recientes / Más antiguos**, buscador y la lista de categorías con su contador. Cada enlace con miniatura (y la duración si se sabe), título, fuente, nota o descripción, fecha y menú ⋯ (Abrir, Editar, Eliminar; editar y eliminar solo lo tuyo).
+  - YouTube, Spotify, Vimeo, SoundCloud y Apple Music se reproducen dentro de la app con su reproductor oficial; el resto se abre en otra pestaña.
+  - Tus canciones de antes ya están en «Música y dedicatorias», con su título, artista, nota y fecha. El acceso «Canciones» del cofre es ahora «Colección» y los enlaces antiguos siguen funcionando.
+  - Cuando añades algo, la otra persona recibe un aviso en la app y en el móvil.
+- **Recomendaciones**: el botón coral del cofre abre ahora una pantalla, «Ideas para la historia de {nombre}», y muestra cuántas hay. Salen de reglas sencillas con lo que ya habéis guardado (sin IA): cumpleaños, aniversario o fecha especial en los próximos 30 días → cápsula; «Hace un año…»; hitos de la infancia por edad en los cofres de hijo/hija que aún no estén guardados; mucho tiempo sin guardar nada; tipos de recuerdo que faltan (audio, video, carta), y 1 o 2 preguntas pensadas para vuestra relación. Cada tarjeta abre lo necesario ya rellenado, y **Descartar** o **Ya lo hice** hacen que esa recomendación no vuelva a salir. Como mucho 6, primero las fechas próximas.
+- Servidor: la vista previa de los enlaces se lee en el servidor (oEmbed de YouTube, Vimeo, Spotify y SoundCloud; Open Graph para el resto, también Apple Music) con protección contra SSRF. Las reglas de las recomendaciones están en `backend/app/recommendations.py`.
+
 ### Ajustes y seguridad de la cuenta
 - **Ajustes nuevo**, en secciones como la maqueta: **Mi cuenta** (Datos personales, Seguridad de la cuenta y Mi perfil), **Plan y almacenamiento** (Rehomi Premium, Plan actual «Rehomi Free · Gratis» y la barra de espacio usado), **Preferencias** (Preguntas diarias, Notificaciones, Vibración, Idioma «Español» y Formato de fecha), **Privacidad** (Política de privacidad, Normas de contenido, Permisos y privacidad, Tus personas y Avisos), **Ayuda y soporte**, **Cerrar sesión** y, abajo, **Eliminar cuenta** con su confirmación de siempre. «Exportar mis datos» sigue en Próximamente.
 - **Datos personales**: foto, nombre, **apellido** (nuevo, opcional), @usuario (único; avisa mientras escribes si está libre), correo y fecha de cumpleaños (opcional, nunca por debajo de la edad mínima).

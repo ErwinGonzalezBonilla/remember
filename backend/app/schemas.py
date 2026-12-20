@@ -560,6 +560,8 @@ class NotificationOut(BaseModel):
     memory_title: str | None = None
     memory_kind: str | None = None
     idea_id: int | None = None         # idea_shared: "Félix compartió una idea contigo"
+    item_title: str | None = None      # collection: "Félix añadió «…» a vuestra colección"
+    person_id: int | None = None       # collection: el cofre (tuyo) donde se ve
 
 
 class NotificationsOut(BaseModel):
@@ -595,24 +597,87 @@ class ChatOut(BaseModel):
 
 
 # ---------- Canciones del cofre ----------
-class SongIn(BaseModel):
-    title: str = Field(min_length=1, max_length=120)
-    artist: str | None = Field(default=None, max_length=120)
-    url: str = Field(min_length=8, max_length=500)
-    note: str | None = Field(default=None, max_length=200)
+Category = Literal["musica", "videos", "aprendizaje", "otros"]
 
 
-class SongOut(BaseModel):
-    id: int
-    title: str
-    artist: str | None
+def _check_link(v: str) -> str:
+    from urllib.parse import urlparse
+    v = v.strip()
+    try:
+        u = urlparse(v)
+    except ValueError:
+        u = None
+    if not u or u.scheme not in ("http", "https") or not u.hostname or " " in v:
+        raise ValueError("Pega un enlace que empiece por http:// o https://")
+    return v
+
+
+Link = Annotated[str, Field(min_length=8, max_length=500), AfterValidator(_check_link)]
+
+
+class LinkPreviewIn(BaseModel):
+    url: Link
+
+
+class LinkPreviewOut(BaseModel):
     url: str
+    title: str
+    description: str | None
+    thumbnail_url: str | None
+    artist: str | None
+    duration: int | None
+    provider: str
+    source: str | None
+    category: Category
+    embed_url: str | None
+    found: bool                        # False: no se pudo leer la página (el título es la URL)
+
+
+class CollectionIn(BaseModel):
+    url: Link
+    category: Category
+    title: str | None = Field(default=None, max_length=160)   # vacío: el de la vista previa
+    note: str | None = Field(default=None, max_length=300)
+
+
+class CollectionUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    category: Category | None = None
+    note: str | None = Field(default=None, max_length=300)
+
+
+class CollectionOut(BaseModel):
+    id: int
+    url: str
+    title: str
+    category: Category
+    provider: str
+    source: str | None
+    description: str | None
+    artist: str | None
+    thumbnail_url: str | None
+    duration: int | None
     note: str | None
-    service: Literal["spotify", "youtube", "apple"]
-    embed_url: str                     # reproductor oficial del servicio (iframe)
+    embed_url: str | None              # reproductor oficial (iframe) si el servicio lo tiene
     mine: bool
     author_name: str
     created_at: datetime
+
+
+# ---------- Recomendaciones del cofre ----------
+class RecommendationOut(BaseModel):
+    key: str
+    icon: str
+    tone: str
+    title: str
+    text: str
+    cta: str
+    to: str | None = None              # adónde lleva la acción (ya rellenado)
+    question: str | None = None        # o: abrir la captura de idea con esta pregunta
+
+
+class DismissIn(BaseModel):
+    done: bool = False                 # True: "Ya lo hice"; False: "Descartar"
 
 
 # ---------- Mapa del cofre ----------

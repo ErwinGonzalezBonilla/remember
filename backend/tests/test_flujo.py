@@ -1404,54 +1404,67 @@ def test_chat_privado(monkeypatch):
     assert client.post(f"/api/people/{mia_en_noa['id']}/chat", headers=noa, json={"body": "¿hola?"}).status_code == 409
 
 
-# ---------- Canciones del cofre ----------
-def test_canciones_del_cofre():
-    from app.routers.songs import embed
-    assert embed("https://open.spotify.com/intl-es/track/4uLU6hMCjMI75M1A2tKUQC?si=x") == (
+# ---------- Colección del cofre (antes, canciones) ----------
+def test_coleccion_del_cofre():
+    from app.linkpreview import player
+    assert player("https://open.spotify.com/intl-es/track/4uLU6hMCjMI75M1A2tKUQC?si=x") == (
         "spotify", "https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC")
-    assert embed("https://youtu.be/dQw4w9WgXcQ") == ("youtube", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")
-    assert embed("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10")[1].endswith("/dQw4w9WgXcQ")
-    assert embed("https://music.youtube.com/watch?v=dQw4w9WgXcQ")[0] == "youtube"
-    assert embed("https://music.apple.com/es/album/perfect/1193701079?i=1193701392") == (
+    assert player("https://youtu.be/dQw4w9WgXcQ") == ("youtube", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")
+    assert player("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10")[1].endswith("/dQw4w9WgXcQ")
+    assert player("https://music.youtube.com/watch?v=dQw4w9WgXcQ")[0] == "youtube"
+    assert player("https://music.apple.com/es/album/perfect/1193701079?i=1193701392") == (
         "apple", "https://embed.music.apple.com/es/album/perfect/1193701079?i=1193701392")
+    assert player("https://vimeo.com/76979871") == ("vimeo", "https://player.vimeo.com/video/76979871")
+    assert player("https://soundcloud.com/artista/cancion")[1].startswith("https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fartista%2Fcancion")
+    # Sin reproductor oficial (se abren en otra pestaña), y nunca un iframe a cualquier sitio
+    for other in ["https://evil.example/track/1", "https://open.spotify.com/user/abc", "https://youtu.be/<script>",
+                  "https://notyoutube.com/watch?v=dQw4w9WgXcQ", "https://soundcloud.com/a/<b>"]:
+        assert player(other) is None, other
 
     ada = register("Ada Song", "ada.song@x.com")
     bru = register("Bru Song", "bru.song@x.com")
     fisgon = register("Fisgon Song", "fisgon.song@x.com")
     bru_p = add_person(ada, "Bru", "pareja")
     otra_p = add_person(ada, "Otra", "amistad")
-    url = f"/api/people/{bru_p['id']}/songs"
-    song = {"title": "Perfect", "artist": "Ed Sheeran", "url": "https://youtu.be/dQw4w9WgXcQ", "note": "La de nuestra boda"}
+    url = f"/api/people/{bru_p['id']}/collection"
+    song = {"title": "Perfect", "url": "https://youtu.be/dQw4w9WgXcQ", "category": "musica", "note": "La de nuestra boda"}
 
-    # Enlaces que no son de un servicio admitido (ni un iframe a cualquier sitio)
-    for bad in ["https://evil.example/track/1", "javascript:alert(1)", "https://open.spotify.com/user/abc",
-                "https://youtu.be/<script>", "https://notyoutube.com/watch?v=dQw4w9WgXcQ"]:
+    for bad in ["javascript:alert(1)", "ftp://x.com/a", "no es un enlace"]:
         assert client.post(url, headers=ada, json={**song, "url": bad}).status_code == 422, bad
+    assert client.post(url, headers=ada, json={**song, "category": "pelis"}).status_code == 422
 
     r = client.post(url, headers=ada, json=song)
-    assert r.status_code == 201 and r.json()["service"] == "youtube" and r.json()["mine"] and r.json()["note"] == "La de nuestra boda"
-    mia = r.json()["id"]
-    client.post(f"/api/people/{otra_p['id']}/songs", headers=ada, json={**song, "title": "Para otra"})
+    assert r.status_code == 201, r.text
+    j = r.json()
+    assert j["provider"] == "youtube" and j["source"] == "YouTube" and j["mine"] and j["note"] == "La de nuestra boda"
+    assert j["embed_url"] == "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"
+    assert j["thumbnail_url"] == "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+    mia = j["id"]
+    client.post(f"/api/people/{otra_p['id']}/collection", headers=ada, json={**song, "title": "Para otra"})
     assert [s["title"] for s in client.get(url, headers=ada).json()] == ["Perfect"]
 
-    # Bru, conectado: ve la de Ada en su cofre y añade la suya; Ada ve las dos
+    # Bru, conectado: ve lo de Ada en su cofre y añade lo suyo; Ada ve las dos cosas
     connect_users(bru, ada, bru_p)
     ada_en_bru = client.get("/api/people", headers=bru).json()[0]
-    bru_url = f"/api/people/{ada_en_bru['id']}/songs"
+    bru_url = f"/api/people/{ada_en_bru['id']}/collection"
     assert [s["title"] for s in client.get(bru_url, headers=bru).json()] == ["Perfect"]
-    client.post(bru_url, headers=bru, json={"title": "Nuestra", "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"})
+    client.post(bru_url, headers=bru, json={"title": "Nuestra", "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+                                            "category": "musica"})
     r = client.get(url, headers=ada).json()
     assert {s["title"]: s["mine"] for s in r} == {"Nuestra": False, "Perfect": True}
     assert next(s for s in r if s["title"] == "Nuestra")["author_name"] == "Bru Song"
 
-    # Privacidad: un tercero no lista, no añade y no borra; nadie borra lo ajeno
+    # Privacidad: un tercero no lista, no añade, no edita y no borra; nadie edita ni borra lo ajeno
     assert client.get(url, headers=fisgon).status_code == 404
     assert client.post(url, headers=fisgon, json=song).status_code == 404
-    assert client.delete(f"/api/songs/{mia}", headers=fisgon).status_code == 404
-    assert client.delete(f"/api/songs/{mia}", headers=bru).status_code == 404
-    assert client.delete(f"/api/songs/{mia}", headers=ada).status_code == 204
+    for h in (fisgon, bru):
+        assert client.patch(f"/api/collection/{mia}", headers=h, json={"title": "Mío"}).status_code == 404
+        assert client.delete(f"/api/collection/{mia}", headers=h).status_code == 404
+    r = client.patch(f"/api/collection/{mia}", headers=ada, json={"title": "Perfect (boda)", "category": "videos", "note": ""})
+    assert r.status_code == 200 and r.json()["title"] == "Perfect (boda)" and r.json()["category"] == "videos" and r.json()["note"] is None
+    assert client.delete(f"/api/collection/{mia}", headers=ada).status_code == 204
     assert [s["title"] for s in client.get(url, headers=ada).json()] == ["Nuestra"]
-    # Al desconectar, cada uno deja de ver las del otro
+    # Al desconectar, cada uno deja de ver lo del otro
     client.post(f"/api/people/{bru_p['id']}/unlink", headers=ada)
     assert client.get(url, headers=ada).json() == []
 
@@ -1617,14 +1630,17 @@ def test_cada_novedad_envia_su_aviso(monkeypatch):
     d = expect("https://push.example/vera", lambda: client.put(f"/api/capsules/{cap['id']}/reaction", headers=tom, json={"emoji": "🥰"}))
     assert d["title"] == "Tom reaccionó 🥰 a la cápsula" and d["tag"] == f"capsule-reaction-{cap['id']}"
 
-    # 12) Canción nueva en el cofre → a la otra persona, que la abre desde su cofre
-    d = expect("https://push.example/vera", lambda: client.post(f"/api/people/{vera_en_tom['id']}/songs", headers=tom,
-                                                               json={"title": "Perfect", "artist": "Ed Sheeran", "url": "https://youtu.be/dQw4w9WgXcQ"}))
-    assert d == {"title": "Tom añadió una canción a vuestro cofre 🎵", "body": "Perfect · Ed Sheeran",
-                 "url": f"/personas/{tom_en_vera['id']}/canciones", "tag": f"song-{client.get('/api/me', headers=tom).json()['id']}"}
-    # Una canción para alguien sin cuenta no avisa a nadie
+    # 12) Algo nuevo en la colección del cofre → a la otra persona, que la abre desde su cofre
+    d = expect("https://push.example/vera", lambda: client.post(f"/api/people/{vera_en_tom['id']}/collection", headers=tom,
+                                                               json={"title": "Perfect", "url": "https://youtu.be/dQw4w9WgXcQ", "category": "musica"}))
+    assert d == {"title": "Tom añadió algo a vuestra colección 🎵", "body": "Perfect · Música y dedicatorias",
+                 "url": f"/personas/{tom_en_vera['id']}/coleccion", "tag": f"collection-{client.get('/api/me', headers=tom).json()['id']}"}
+    n = client.get("/api/notifications", headers=vera).json()["items"][0]
+    assert n["kind"] == "collection" and n["item_title"] == "Perfect" and n["person_id"] == tom_en_vera["id"]
+    # Algo para alguien sin cuenta no avisa a nadie
     abuela = add_person(vera, "Abuela", "familia")
-    nothing(lambda: client.post(f"/api/people/{abuela['id']}/songs", headers=vera, json={"title": "Bolero", "url": "https://youtu.be/dQw4w9WgXcQ"}))
+    nothing(lambda: client.post(f"/api/people/{abuela['id']}/collection", headers=vera,
+                                json={"title": "Bolero", "url": "https://youtu.be/dQw4w9WgXcQ", "category": "musica"}))
 
 
 # ---------- Cápsula vista por la destinataria (animación de abrir una sola vez) ----------

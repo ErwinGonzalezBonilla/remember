@@ -9,7 +9,7 @@ export const FAQ = [
   {
     q: '¿Qué es un cofre?',
     a: [
-      'Cada persona de tu vida tiene su cofre: todo lo que guardas con ella (fotos, videos, notas de voz, cartas, ideas, cápsulas, canciones…) ordenado en una línea de tiempo.',
+      'Cada persona de tu vida tiene su cofre: todo lo que guardas con ella (fotos, videos, notas de voz, cartas, ideas, cápsulas, la colección de canciones y enlaces…) ordenado en una línea de tiempo.',
       'La persona no necesita tener cuenta: puedes crear el cofre de tu bebé, de tu abuela o de un amigo y empezar a guardar desde hoy.',
     ],
   },

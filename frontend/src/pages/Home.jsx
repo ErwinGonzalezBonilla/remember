@@ -104,7 +104,7 @@ export default function Home() {
       {newTags.map((n) => (
         <Link key={`n${n.id}`} to={noticeLink(n)} className="highlight opened">
           <Avatar name={n.actor_name} src={n.actor_avatar} size={40} />
-          <span><strong>{noticeText(n)}</strong><small>{n.idea_id ? 'Toca para verla' : 'Toca para verlo'}</small></span>
+          <span><strong>{noticeText(n)}</strong><small>{n.idea_id || n.kind === 'collection' ? 'Toca para verla' : 'Toca para verlo'}</small></span>
           <Icon name="chevron" className="muted" />
         </Link>
       ))}

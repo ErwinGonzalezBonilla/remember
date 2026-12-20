@@ -8,7 +8,7 @@ import { useApi } from '../../hooks'
 import { AUDIO_ACCEPT, LIMITS_MB, compressImage, progressText, tooBig, uploadFile, withMime } from '../../media'
 import { ALBUM_ACCEPT, ALBUM_MAX, AlbumStrip, moveItem, prepareFiles, uploadAlbum, useRevokeOnUnmount } from './Album'
 import { KIND_LABEL } from './MemoryCard'
-import { MilestonePicker } from './Milestone'
+import { MILESTONE_MAX, MilestonePicker } from './Milestone'
 import VoiceRecorder from './VoiceRecorder'
 import { titleFrom } from '../ideas/ideaUtils'
 
@@ -35,7 +35,7 @@ export default function NewMemory() {
   const [album, setAlbum] = useState([])        // fotos y videos: [{ id, file, kind, preview, key }]
   useRevokeOnUnmount(album)
   const [preview, setPreview] = useState(null)
-  const [form, setForm] = useState({ title: '', description: '', location: '', happened_on: dayFrom(params.get('fecha')), milestone: '' })
+  const [form, setForm] = useState({ title: '', description: '', location: '', happened_on: dayFrom(params.get('fecha')), milestone: (params.get('hito') || '').slice(0, MILESTONE_MAX) })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')

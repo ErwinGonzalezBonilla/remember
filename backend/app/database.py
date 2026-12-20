@@ -34,7 +34,7 @@ def _fingerprint() -> str:
     return hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
 
 
-def ensure_schema():
+def ensure_schema(after=None):
     """Al arrancar: 1 consulta si la base de datos ya está al día. Solo si el modelo cambió (un despliegue
     nuevo) crea las tablas y columnas que falten y guarda la huella nueva."""
     fp = _fingerprint()
@@ -46,6 +46,9 @@ def ensure_schema():
         pass
     Base.metadata.create_all(bind=engine)
     add_missing_columns()
+    if after:   # migraciones de datos (p. ej. canciones → Colección); si fallan, se reintentan en el próximo arranque
+        with SessionLocal() as db:
+            after(db)
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM app_settings WHERE key = 'schema'"))
         conn.execute(text("INSERT INTO app_settings (key, value) VALUES ('schema', :v)"), {"v": fp})

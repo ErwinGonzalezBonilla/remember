@@ -13,7 +13,7 @@ from ..deps import get_current_user, idea_visible_to, visible_to
 from ..later import Later
 from ..mailer import first_name, send_email
 from ..push import send_push
-from ..models import Comment, Idea, Memory, Notification, Person, User
+from ..models import CollectionItem, Comment, Idea, Memory, Notification, Person, User
 from ..schemas import NotificationOut, NotificationsOut
 
 router = APIRouter(prefix="/api/notifications", tags=["avisos"])
@@ -77,12 +77,16 @@ def mark_memory_read(memory_id: int, user: User, db: Session):
 
 
 def _visible(user: User):
-    """Solo avisos de recuerdos o ideas que siguen existiendo y que todavía puedes ver
-    (una idea que se dejó de compartir no sale)."""
+    """Solo avisos de recuerdos, ideas o enlaces de la colección que siguen existiendo y que todavía puedes ver
+    (una idea que se dejó de compartir, o un enlace de alguien con quien ya no estás conectado, no sale)."""
+    mine_back = select(Person.linked_user_id).where(Person.owner_id == user.id, Person.linked_user_id.is_not(None))
+    shared_items = (select(CollectionItem.id).join(Person, Person.id == CollectionItem.person_id)
+                    .where(Person.linked_user_id == user.id, CollectionItem.author_id.in_(mine_back)))
     return select(Notification).where(
         Notification.user_id == user.id,
         or_(Notification.memory_id.in_(select(Memory.id).where(visible_to(user))),
-            Notification.idea_id.in_(select(Idea.id).where(idea_visible_to(user)))))
+            Notification.idea_id.in_(select(Idea.id).where(idea_visible_to(user))),
+            Notification.collection_item_id.in_(shared_items)))
 
 
 @router.get("", response_model=NotificationsOut)
@@ -90,12 +94,19 @@ def list_notifications(user: User = Depends(get_current_user), db: Session = Dep
     q = _visible(user)
     unread = db.scalar(select(func.count()).select_from(q.where(Notification.read_at.is_(None)).subquery())) or 0
     items = db.scalars(q.order_by(Notification.created_at.desc()).limit(40)
-                       .options(joinedload(Notification.actor), joinedload(Notification.memory))).all()
+                       .options(joinedload(Notification.actor), joinedload(Notification.memory),
+                                joinedload(Notification.collection_item))).all()
+    # El cofre (tuyo) de cada persona que añadió algo a la colección, para abrirlo desde el aviso
+    actors = {n.actor_id for n in items if n.collection_item_id}
+    chest = dict(db.execute(select(Person.linked_user_id, Person.id).where(
+        Person.owner_id == user.id, Person.linked_user_id.in_(actors))).all()) if actors else {}
     return NotificationsOut(unread=unread, items=[NotificationOut(
         id=n.id, kind=n.kind, created_at=n.created_at, read=n.read_at is not None,
         actor_name=n.actor.full_name, actor_avatar=n.actor.avatar_url,
         memory_id=n.memory_id, memory_title=n.memory.title if n.memory else None,
-        memory_kind=n.memory.kind if n.memory else None, idea_id=n.idea_id) for n in items])
+        memory_kind=n.memory.kind if n.memory else None, idea_id=n.idea_id,
+        item_title=n.collection_item.title if n.collection_item else None,
+        person_id=chest.get(n.actor_id) if n.collection_item_id else None) for n in items])
 
 
 @router.post("/read", status_code=204)

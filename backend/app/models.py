@@ -312,12 +312,15 @@ class Notification(Base):
     # Cada aviso apunta a un recuerdo o (idea_shared) a una idea
     memory_id: Mapped[int | None] = mapped_column(ForeignKey("memories.id", ondelete="CASCADE"), index=True)
     idea_id: Mapped[int | None] = mapped_column(ForeignKey("ideas.id", ondelete="CASCADE"), index=True)
+    # collection: "Félix añadió algo a vuestra colección"
+    collection_item_id: Mapped[int | None] = mapped_column(ForeignKey("collection_items.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     actor: Mapped[User] = relationship(foreign_keys=[actor_id])
     memory: Mapped[Memory | None] = relationship()
     idea: Mapped["Idea | None"] = relationship()
+    collection_item: Mapped["CollectionItem | None"] = relationship()
 
 
 class PushSubscription(Base):
@@ -355,8 +358,8 @@ class ChatMessage(Base):
 
 
 class Song(Base):
-    """Canción del cofre ("la de nuestra boda"): la añade `author` para una persona de su lista.
-    En el cofre de los dos se ven las de ambos si están conectados."""
+    """Canción del cofre (hasta la fase 4). Ya no se usa: al arrancar, cada una se copia a la Colección
+    (collection_items.song_id) en la categoría "Música y dedicatorias". La tabla se conserva como copia de seguridad."""
     __tablename__ = "songs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -366,6 +369,42 @@ class Song(Base):
     artist: Mapped[str | None] = mapped_column(String(120))
     url: Mapped[str] = mapped_column(String(500))
     note: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class CollectionItem(Base):
+    """Un enlace de la Colección del cofre: una canción, un video, algo que aprender… Lo añade `author` para una
+    persona de su lista; si están conectados, en el cofre de los dos se ven los de ambos (como las canciones)."""
+    __tablename__ = "collection_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"), index=True)
+    url: Mapped[str] = mapped_column(String(500))
+    title: Mapped[str] = mapped_column(String(160))
+    category: Mapped[str] = mapped_column(String(20))            # musica | videos | aprendizaje | otros
+    provider: Mapped[str] = mapped_column(String(20))            # youtube | spotify | vimeo | soundcloud | apple | web
+    source: Mapped[str | None] = mapped_column(String(80))       # "YouTube", "El País"…
+    description: Mapped[str | None] = mapped_column(String(300)) # de la vista previa
+    artist: Mapped[str | None] = mapped_column(String(120))      # autor o artista (las canciones de antes lo tenían)
+    thumbnail_url: Mapped[str | None] = mapped_column(String(500))
+    duration: Mapped[int | None] = mapped_column(Integer)        # segundos, si se sabe
+    note: Mapped[str | None] = mapped_column(String(300))        # dedicatoria o nota
+    song_id: Mapped[int | None] = mapped_column(Integer, unique=True)  # la canción de la que viene (migración)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, index=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RecommendationDismissal(Base):
+    """Una recomendación concreta del cofre que no debe volver a salir ("Descartar" o "Ya lo hice")."""
+    __tablename__ = "recommendation_dismissals"
+    __table_args__ = (UniqueConstraint("user_id", "person_id", "key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(80))
+    reason: Mapped[str] = mapped_column(String(10))              # dismissed | done
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
