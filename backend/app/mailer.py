@@ -16,10 +16,10 @@ from .logsafe import mask_email
 
 log = logging.getLogger("rehomi.mail")
 
-PETROL = "#0F4C5C"  # colores del manual de identidad 2026
-CORAL = "#FF7F6E"
-SAND = "#FBF8F2"  # papel
-LOGO_BG = "#083D4A"  # mismo fondo que la imagen del logo
+PETROL = "#00777B"  # los mismos colores que frontend/src/styles/app.css
+CORAL = "#FC7B61"
+SAND = "#FDF7F1"  # papel
+LOGO_BG = "#005A5E"  # mismo fondo que la imagen del logo
 
 
 def layout(title: str, paragraphs: list[str], button: tuple[str, str] | None = None, footer: str = "") -> str:

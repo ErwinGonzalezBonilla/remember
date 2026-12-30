@@ -12,7 +12,7 @@ import PasswordChecklist from '../auth/PasswordChecklist'
 import { passwordOk } from '../auth/passwordRules'
 import { Fold, Switch } from './settingsKit'
 
-const PETROL = '#0F4C5C'
+const PETROL = '#00777B'
 
 /** "Ahora", "Hace 5 min", "Hoy · 09:12", "27 nov 2026 · 18:40" */
 function lastUsedText(iso) {
