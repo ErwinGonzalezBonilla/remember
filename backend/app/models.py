@@ -256,7 +256,8 @@ class TimeCapsule(Base):
     message: Mapped[str | None] = mapped_column(Text)
     cover_url: Mapped[str | None] = mapped_column(String(500))
     open_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    timezone: Mapped[str] = mapped_column(String(64), default="Europe/Madrid")  # para mostrar la fecha en los correos
+    timezone: Mapped[str] = mapped_column(String(64), default="Europe/Madrid")
+    # ↑ la zona con la que se eligió la hora de apertura: open_at es el instante exacto; esta, cómo se escribió
     sealed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     open_notified: Mapped[bool] = mapped_column(default=False)
     # Primera vez que la destinataria la vio abierta (la animación de abrir sale solo esa vez, en cualquier móvil)
@@ -423,12 +424,13 @@ class Idea(Base):
     """Idea capturada en segundos: un pensamiento, una experiencia, un aprendizaje o una enseñanza que quieres
     conservar en el cofre de una persona. Tiene audio, texto o los dos. Es privada (shared_at vacío) hasta que
     su autor la comparte; entonces la ve la otra persona si está conectada (Person.linked_user_id).
+    Sin cofre (person_id vacío, "Solo para mí") es siempre privada: para compartirla hay que elegir antes un cofre.
     Puede convertirse después en un recuerdo o una cápsula (converted_kind/converted_id) sin borrarse."""
     __tablename__ = "ideas"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"), index=True)
+    person_id: Mapped[int | None] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"), index=True)
     audio_url: Mapped[str | None] = mapped_column(String(500))
     audio_duration: Mapped[int | None] = mapped_column(Integer)          # segundos
     text: Mapped[str | None] = mapped_column(Text)
@@ -442,7 +444,7 @@ class Idea(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 
     author: Mapped[User] = relationship()
-    person: Mapped[Person] = relationship()
+    person: Mapped[Person | None] = relationship()
 
 
 class ChestInvite(Base):

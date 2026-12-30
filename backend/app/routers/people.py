@@ -15,12 +15,16 @@ from ..deps import get_current_user, get_own_person
 from ..models import (ChestInvite, CollectionItem, ConnectionRequest, Memory, MemoryTag, Notification, Person,
                       RecommendationDismissal, Song, User)
 from ..schemas import AboutFamily, AboutMember, AboutOut, Family, PersonIn, PersonOut, SeenAs
+from ..plan import check_can_add_person
 from ..storage import media_from
 
 router = APIRouter(prefix="/api/people", tags=["personas"])
 
 
-def _stats(db: Session, person_ids: list[int]) -> dict[int, tuple[int, object]]:
+def _stats(db: Session, people: list[Person], user: User) -> dict[int, tuple[int, object]]:
+    """Cuántos recuerdos tiene cada cofre y de cuándo es el último: los tuyos con esa persona y, si está conectada,
+    los que ella guardó contigo (lo mismo que enseña su cofre: memories.chest_condition)."""
+    person_ids = [p.id for p in people]
     if not person_ids:
         return {}
     rows = db.execute(
@@ -29,7 +33,17 @@ def _stats(db: Session, person_ids: list[int]) -> dict[int, tuple[int, object]]:
         .where(MemoryTag.person_id.in_(person_ids))
         .group_by(MemoryTag.person_id)
     ).all()
-    return {pid: (count, last) for pid, count, last in rows}
+    stats = {pid: (count, last) for pid, count, last in rows}
+    linked = {p.linked_user_id: p.id for p in people if p.linked_user_id}
+    if linked:
+        theirs = db.execute(
+            select(Memory.author_id, func.count(Memory.id), func.max(Memory.created_at, type_=Memory.created_at.type))
+            .where(Memory.author_id.in_(linked), Memory.tags.any(MemoryTag.person.has(Person.linked_user_id == user.id)))
+            .group_by(Memory.author_id)).all()
+        for author_id, count, last in theirs:
+            mine, my_last = stats.get(linked[author_id], (0, None))
+            stats[linked[author_id]] = (mine + count, max(last, my_last) if my_last else last)
+    return stats
 
 
 def serialize(p: Person, stats: dict) -> PersonOut:
@@ -75,7 +89,7 @@ def _clean(data: PersonIn) -> dict:
 @router.get("", response_model=list[PersonOut])
 def list_people(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     people = db.scalars(select(Person).where(Person.owner_id == user.id)).all()
-    stats = _stats(db, [p.id for p in people])
+    stats = _stats(db, people, user)
     # Primero con quien más has guardado últimamente
     out = [serialize(p, stats) for p in people]
     out.sort(key=lambda p: (p.last_memory_at is None, -(p.last_memory_at.timestamp() if p.last_memory_at else 0),
@@ -85,6 +99,7 @@ def list_people(user: User = Depends(get_current_user), db: Session = Depends(ge
 
 @router.post("", response_model=PersonOut, status_code=201)
 def create_person(data: PersonIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_can_add_person(user, db)
     person = Person(owner_id=user.id, **_clean(data))
     # Cofre de hijo/a sin fecha de nacimiento o menor de MINOR_ACCESS_AGE → cofre de menor
     person.is_minor = person.relation == "hijo/a" and minor_by_birth(person.birth_date)
@@ -96,7 +111,7 @@ def create_person(data: PersonIn, user: User = Depends(get_current_user), db: Se
 @router.get("/{person_id}", response_model=PersonOut)
 def get_person(person_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     person = get_own_person(person_id, user, db)
-    out = serialize(person, _stats(db, [person.id]))
+    out = serialize(person, _stats(db, [person], user))
     out.seen_as = seen_as(person.linked_user_id, user.id, db)
     if not person.known_since:
         out.since_year = connected_year(user.id, person.linked_user_id, db) or out.since_year
@@ -161,7 +176,7 @@ def update_person(person_id: int, data: PersonIn, user: User = Depends(get_curre
     elif "is_minor" in data.model_fields_set and data.is_minor is not None:
         person.is_minor = data.is_minor
     db.commit()
-    return serialize(person, _stats(db, [person.id]))
+    return serialize(person, _stats(db, [person], user))
 
 
 @router.post("/{person_id}/photo", response_model=PersonOut)
@@ -170,7 +185,7 @@ async def upload_photo(person_id: int, file: UploadFile | None = File(None), med
     person = get_own_person(person_id, user, db)
     person.photo_url = await media_from(file, media_key, user.id, "photo", f"u{user.id}")
     db.commit()
-    return serialize(person, _stats(db, [person.id]))
+    return serialize(person, _stats(db, [person], user))
 
 
 @router.post("/{person_id}/unlink", response_model=PersonOut)
@@ -183,7 +198,7 @@ def unlink(person_id: int, user: User = Depends(get_current_user), db: Session =
         for theirs in db.scalars(select(Person).where(Person.owner_id == other_id, Person.linked_user_id == user.id)):
             theirs.linked_user_id = None
         db.commit()
-    return serialize(person, _stats(db, [person.id]))
+    return serialize(person, _stats(db, [person], user))
 
 
 @router.delete("/{person_id}", status_code=204)

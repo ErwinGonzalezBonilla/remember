@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
+import { ApiError } from '../../api/client'
 import Icon from '../../components/Icon'
 import { compressImage, kindOf, tooBig, uploadFile, videoPoster, withMime } from '../../media'
+import { overall } from './memoryDraft'
 
 /** Fotos y videos por recuerdo (igual que el servidor). */
 export const ALBUM_MAX = 20
@@ -42,20 +44,21 @@ export function useRevokeOnUnmount(items) {
 /**
  * Sube uno detrás de otro los archivos que aún no tienen clave (así, al reintentar, no se repiten
  * los que ya terminaron). Guarda la clave en cada elemento y devuelve la lista para `media_keys`.
+ * onProgress(texto, total): el texto del archivo que va y el progreso de todos juntos (0-100).
  */
-export async function uploadAlbum(items, onProgress, onItemDone) {
+export async function uploadAlbum(items, onProgress, onItemDone, signal) {
   const total = items.length
   for (let i = 0; i < total; i++) {
     const it = items[i]
     if (it.key) continue
     const label = (pct) => `Subiendo ${i + 1} de ${total}…${pct == null ? '' : ` ${pct} %`}`
-    onProgress(label())
+    onProgress(label(), overall(i, total))
     try {
-      it.key = await uploadFile(it.file, it.kind, (pct) => onProgress(label(pct)))
+      it.key = await uploadFile(it.file, it.kind, (pct) => onProgress(label(pct), overall(i, total, pct)), signal)
     } catch (e) {
       it.failed = true
       onItemDone?.()
-      throw new Error(`No se pudo subir ${total > 1 ? `el archivo ${i + 1}` : 'el archivo'}: ${e.message}`)
+      throw new ApiError(`No se pudo subir ${total > 1 ? `el archivo ${i + 1}` : 'el archivo'}: ${e.message}`, e.status)
     }
     it.failed = false
     onItemDone?.()

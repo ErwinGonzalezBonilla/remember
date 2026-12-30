@@ -5,7 +5,9 @@ Reglas de privacidad (todas en el servidor, en cada petición; ver deps.idea_vis
 - Su autor la ve, la edita, la comparte, deja de compartirla y la borra.
 - La otra persona solo la ve si está compartida (shared_at) y el cofre es de su cuenta (Person.linked_user_id):
   solo lectura. Si no, 404: una idea privada no existe para nadie más.
-- Solo se crean ideas en tus propias personas.
+- Solo se crean ideas en tus propias personas, o sin cofre ("Solo para mí").
+- Una idea sin cofre es siempre privada: no se puede compartir hasta que su autor le asigne un cofre.
+- Una idea compartida no cambia de cofre: antes hay que dejar de compartirla (si no, la vería otra persona).
 - Compartir con alguien que aún no tiene cuenta deja la idea marcada: la verá cuando os conectéis.
 """
 from datetime import datetime, timezone
@@ -61,12 +63,15 @@ async def _audio(key: str, user: User) -> str:
 @router.get("/ideas", response_model=list[IdeaOut])
 def list_ideas(person_id: int | None = Query(None), category: str | None = Query(None, max_length=30),
                q: str | None = Query(None, max_length=100),
+               no_person: bool = Query(False, description="Solo las que no tienen cofre (\"Solo para mí\")"),
                user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Solo las tuyas, de la más reciente a la más antigua. Los filtros se combinan; `q` busca en el texto,
     las referencias, la categoría y la pregunta del día."""
     stmt = select(Idea).where(Idea.author_id == user.id)
     if person_id is not None:
         stmt = stmt.where(Idea.person_id == person_id)
+    if no_person:
+        stmt = stmt.where(Idea.person_id.is_(None))
     if category:
         stmt = stmt.where(func.lower(Idea.category) == category.strip().lower())
     if q and q.strip():
@@ -95,11 +100,12 @@ def chest_ideas(person_id: int, user: User = Depends(get_current_user), db: Sess
 
 @router.post("/ideas", response_model=IdeaOut, status_code=201)
 async def create_idea(data: IdeaIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    person = get_own_person(data.person_id, user, db)   # solo en tus propias personas (404 si no)
+    # Sin cofre, o en una de tus propias personas (404 si no lo es)
+    person_id = get_own_person(data.person_id, user, db).id if data.person_id is not None else None
     if not data.text and not data.audio_key:
         raise HTTPException(422, "Graba un audio o escribe algo para guardar la idea.")
     audio = await _audio(data.audio_key, user) if data.audio_key else None
-    idea = Idea(author_id=user.id, person_id=person.id, text=data.text, references=data.references,
+    idea = Idea(author_id=user.id, person_id=person_id, text=data.text, references=data.references,
                 category=data.category, question=data.question, audio_url=audio, audio_duration=data.audio_duration if audio else None)
     db.add(idea)
     db.commit()
@@ -123,6 +129,10 @@ async def update_idea(idea_id: int, data: IdeaUpdate, user: User = Depends(get_c
                       db: Session = Depends(get_db)):
     idea = get_own_idea(idea_id, user, db)
     sent = data.model_fields_set
+    if "person_id" in sent and data.person_id != idea.person_id:
+        if idea.shared_at:
+            raise HTTPException(409, "Deja de compartir la idea antes de cambiarla de cofre.")
+        idea.person_id = get_own_person(data.person_id, user, db).id if data.person_id is not None else None
     for field in ("text", "references", "category", "question"):
         if field in sent:
             setattr(idea, field, getattr(data, field))
@@ -153,6 +163,8 @@ def delete_idea(idea_id: int, user: User = Depends(get_current_user), db: Sessio
 def share(idea_id: int, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Comparte la idea en vuestro cofre. Si la persona aún no tiene cuenta, queda compartida y la verá al conectaros."""
     idea = get_own_idea(idea_id, user, db)
+    if idea.person_id is None:
+        raise HTTPException(409, "Esta idea es solo para ti. Elige en qué cofre va antes de compartirla.")
     if idea.shared_at:
         return to_out(idea, user)
     idea.shared_at = utcnow()

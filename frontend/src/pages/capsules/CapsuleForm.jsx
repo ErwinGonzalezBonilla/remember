@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, mediaUrl } from '../../api/client'
 import BottomSheet from '../../components/BottomSheet'
+import ConfirmSheet from '../../components/ConfirmSheet'
 import IOSMenu from '../../components/IOSMenu'
 import { SealingAnimation } from './CapsuleMagic'
 import Icon from '../../components/Icon'
@@ -9,11 +10,11 @@ import VoiceRecorder, { canRecord } from '../memories/VoiceRecorder'
 import { relationText, AppShell, Avatar, ErrorBox, Field, Spinner, TopBar } from '../../components/ui'
 import { useApi } from '../../hooks'
 import { AUDIO_ACCEPT, LIMITS_MB, compressImage, kindOf, progressText, tooBig, uploadFile, videoPoster, withMime } from '../../media'
-import { countsText, openDateText, openPhrase } from './capsuleUtils'
+import { countsText } from './capsuleUtils'
+import { localZone, openingText, zoneName, zonedInstant, zonedParts } from '../../timezones'
 import { titleFrom } from '../ideas/ideaUtils'
 
 const MAX_ITEMS = 10
-const localTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid' } catch { return 'Europe/Madrid' } }
 
 /** Día por defecto: el que llega en ?fecha=AAAA-MM-DD (desde el calendario) si es hoy o futuro; si no, dentro de un año. */
 function defaultDate(fecha) {
@@ -72,6 +73,9 @@ export default function CapsuleForm() {
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
+  const [sealing, setSealing] = useState(false)     // la confirmación antes de sellar
+  // La zona con la que se escribe la hora: la de este móvil o, si es un borrador, la que se guardó con él
+  const [zone, setZone] = useState(localZone)
   const [showWhen, setShowWhen] = useState(false)   // el día y la hora, al tocar la frase
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
@@ -89,10 +93,10 @@ export default function CapsuleForm() {
   useEffect(() => {
     if (!existing) return
     if (!existing.is_author || existing.status !== 'draft') { navigate(`/capsula/${existing.id}`, { replace: true }); return }
-    const d = new Date(existing.open_at)
+    setZone(existing.timezone)
     setForm({
       title: existing.title, message: existing.message || '', person_id: existing.person?.id ?? null,
-      date: d.toLocaleDateString('sv'), time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
+      ...zonedParts(existing.open_at, existing.timezone),
     })
     setItems(existing.items)
   }, [existing, navigate])
@@ -126,27 +130,33 @@ export default function CapsuleForm() {
     setPending((p) => [...p, ...added])
   }
 
-  const openAt = new Date(`${form.date}T${form.time || '00:00'}`)
+  const openAt = zonedInstant(form.date, form.time, zone)
   const person = people?.find((p) => p.id === form.person_id)
 
-  function validate(sealing) {
+  function validate(toSeal) {
     if (!form.title.trim()) return 'Dale un título a tu cápsula.'
     if (!form.person_id) return 'Elige para quién es la cápsula.'
     if (Number.isNaN(openAt.getTime())) return 'Elige el día y la hora en que se abrirá.'
     if (openAt <= new Date()) return 'La fecha de apertura tiene que ser en el futuro.'
-    if (sealing && !form.message.trim() && !items.length && !pending.length && !ideaAudio) {
+    if (toSeal && !form.message.trim() && !items.length && !pending.length && !ideaAudio) {
       return 'Escribe un mensaje o añade al menos una foto, video o audio.'
     }
     return ''
   }
 
-  async function save(sealing) {
-    const problem = validate(sealing)
+  function askToSeal() {
+    const problem = validate(true)
+    setError(problem)
+    if (!problem) setSealing(true)
+  }
+
+  async function save(toSeal) {
+    setSealing(false)
+    const problem = validate(toSeal)
     if (problem) return setError(problem)
-    if (sealing && !confirm(`¿Sellar la cápsula? Ya no podrás cambiarla y ${person?.name || 'la persona'} solo podrá abrirla el ${openDateText(openAt.toISOString())}.`)) return
     setError('')
     const body = { title: form.title, message: form.message || null, person_id: form.person_id,
-      open_at: openAt.toISOString(), timezone: localTz() }
+      open_at: openAt.toISOString(), timezone: zone }
     let capsuleId = id
     try {
       setBusy('Guardando…')
@@ -183,14 +193,14 @@ export default function CapsuleForm() {
         setItems(after.items)
         setPending((p) => p.slice(1))
       }
-      if (sealing) {
+      if (toSeal) {
         setBusy('Sellando…')
         const sealed = await api(`/api/capsules/${capsuleId}/seal`, { method: 'POST' })
         // La animación de sellar; al terminar (o al saltarla), la confirmación de siempre
-        setSealAnim({ id: capsuleId, until: openDateText(sealed.open_at) })
+        setSealAnim({ id: capsuleId, until: openingText(sealed.open_at, sealed.timezone) })
         return
       }
-      navigate(`/capsula/${capsuleId}`, { replace: true, state: { sealed: sealing } })
+      navigate(`/capsula/${capsuleId}`, { replace: true, state: { sealed: toSeal } })
     } catch (err) {
       setError(err.message)
       setBusy('')
@@ -337,7 +347,7 @@ export default function CapsuleForm() {
           <button type="button" className="when-phrase" aria-expanded={whenOpen} aria-controls="cuando"
             onClick={() => setShowWhen((v) => !v)}>
             <Icon name="calendar" size={20} />
-            <span>{validDate ? <>Se abrirá el <b>{openPhrase(openAt)}</b></> : <b>Elige cuándo se abrirá</b>}</span>
+            <span>{validDate ? <>Se abrirá el <b>{openingText(openAt, zone)}</b></> : <b>Elige cuándo se abrirá</b>}</span>
             <Icon name={whenOpen ? 'up' : 'edit'} size={16} className="when-edit" />
           </button>
           {whenOpen && (
@@ -346,7 +356,7 @@ export default function CapsuleForm() {
                 <Field label="Día" htmlFor="cd"><input id="cd" type="date" value={form.date} min={new Date().toLocaleDateString('sv')} onChange={set('date')} required /></Field>
                 <Field label="Hora" htmlFor="ch"><input id="ch" type="time" value={form.time} onChange={set('time')} required /></Field>
               </div>
-              <small className="hint">Hora de {localTz().replace('_', ' ')}.</small>
+              <small className="hint">Es la {zoneName(zone)}, y se guarda con la cápsula: se abrirá en ese momento exacto, estéis donde estéis.</small>
             </div>
           )}
         </section>
@@ -360,12 +370,20 @@ export default function CapsuleForm() {
 
         <div className="row-actions">
           <button className="btn btn-ghost" disabled={!!busy}>{busy || 'Guardar borrador'}</button>
-          <button type="button" className="btn btn-primary" disabled={!!busy} onClick={() => save(true)}>
+          <button type="button" className="btn btn-primary" disabled={!!busy} onClick={askToSeal} aria-haspopup="dialog">
             <Icon name="lock" size={18} /> Sellar cápsula
           </button>
         </div>
         <small className="hint center">Una vez sellada no se puede cambiar: así la sorpresa queda intacta.</small>
       </form>
+      {sealing && (
+        <ConfirmSheet title="¿Sellar la cápsula?" icon="lock" confirm="Sellar cápsula" cancel="Seguir editando"
+          onConfirm={() => save(true)} onClose={() => setSealing(false)}>
+          <p>«{form.title.trim()}», para <b>{person?.name}</b>.</p>
+          <p>Se abrirá el <b>{openingText(openAt, zone)}</b>.</p>
+          <p className="muted">Una vez sellada no se puede cambiar: ni la fecha, ni el contenido, ni para quién es.</p>
+        </ConfirmSheet>
+      )}
     </AppShell>
   )
 }

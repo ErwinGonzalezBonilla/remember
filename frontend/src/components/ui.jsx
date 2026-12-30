@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { thumb } from '../api/client'
 import { parseDay } from '../dates'
 import { useApi } from '../hooks'
@@ -239,6 +239,17 @@ export function ErrorBox({ error }) {
   return <div className="alert alert-error" role="alert">{error}</div>
 }
 
+export function ProgressBar({ value, label }) {
+  return (
+    <div className="progress">
+      <span className="progress-label" aria-hidden="true"><span>{label}</span></span>
+      <div className="progress-track" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
+        <span style={{ width: `${value}%` }} />
+      </div>
+    </div>
+  )
+}
+
 export function Spinner({ label = 'Cargando…' }) {
   return <div className="spinner-wrap" role="status"><span className="spinner" /><span>{label}</span></div>
 }
@@ -280,15 +291,16 @@ export function HeartLine({ className = '' }) {
 /**
  * Barra de arriba: banda petróleo arriba del todo; al bajar se queda fija y pasa a cristal.
  * `deco`: añade el corazón de línea fina de las páginas del cofre.
+ * `onBack`: qué hacer al volver (p. ej. confirmar antes de perder lo escrito).
  */
-export function TopBar({ title, back = true, right, deco = false }) {
+export function TopBar({ title, back = true, right, deco = false, onBack }) {
   const navigate = useNavigate()
   const scrolled = useScrolled()
   return (
     <header className={`topbar ${scrolled ? 'glass' : ''} ${deco ? 'has-deco' : ''}`}>
       {deco && <HeartLine className="topbar-deco" />}
       {back ? (
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Volver">
+        <button className="icon-btn" onClick={() => (onBack ? onBack() : navigate(-1))} aria-label="Volver">
           <Icon name="back" />
         </button>
       ) : <span />}
@@ -300,9 +312,11 @@ export function TopBar({ title, back = true, right, deco = false }) {
 
 /**
  * Título grande de sección sobre la banda petróleo. Cuando la banda sale de la pantalla aparece arriba una barra
- * de cristal con el título (como los títulos grandes de iOS).
+ * de cristal con el título (como los títulos grandes de iOS). `back`: con el botón Volver y el título centrado.
  */
-export function PageHead({ title, children, action, className = '' }) {
+export function PageHead({ title, children, action, back = false, className = '' }) {
+  const navigate = useNavigate()
+  const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/', { replace: true }))
   const ref = useRef(null)
   const [stuck, setStuck] = useState(false)
   useEffect(() => {
@@ -317,7 +331,8 @@ export function PageHead({ title, children, action, className = '' }) {
   }, [])
   return (
     <>
-      <header className={`page-head ${action ? 'has-action' : ''} ${className}`} ref={ref}>
+      <header className={`page-head ${action ? 'has-action' : ''} ${back ? 'has-back' : ''} ${className}`} ref={ref}>
+        {back && <button type="button" className="icon-btn page-head-back" onClick={goBack} aria-label="Volver"><Icon name="back" /></button>}
         <h1 className="display">{title}</h1>
         {children}
         {action && <div className="page-head-action">{action}</div>}
@@ -358,12 +373,12 @@ const NAV = [
 
 const IdeaLauncher = lazy(() => import('../pages/ideas/IdeaLauncher'))
 
-// Debajo de "Ideas", en dos columnas. "Notas" son las de voz y "Cartas" las escritas, como en la maqueta.
+// Debajo de "Ideas", en dos columnas (Manual Maestro, pantallas 29 y 30). Solo lo que la app sabe guardar.
 const CREATE = [
   { kind: 'photo', icon: 'camera', label: 'Fotos', text: 'Del carrete o la cámara' },
-  { kind: 'video', icon: 'video', label: 'Video', text: 'Un momento en movimiento' },
-  { kind: 'audio', icon: 'mic', label: 'Notas', text: 'Graba tu voz o un pensamiento' },
-  { kind: 'text', icon: 'note', label: 'Cartas', text: 'Escribe lo que quieres que quede' },
+  { kind: 'video', icon: 'video', label: 'Videos', text: 'Un momento en movimiento' },
+  { kind: 'audio', icon: 'mic', label: 'Audio', text: 'Graba tu voz o un pensamiento' },
+  { kind: 'text', icon: 'note', label: 'Carta', text: 'Escribe lo que quieres que quede' },
 ]
 
 function NavItem({ to, icon, label, end, dot }) {
@@ -385,6 +400,8 @@ export function BottomNav() {
   const pending = (requests?.incoming.length || 0) + (requests?.opened.length || 0)
   const [open, setOpen] = useState(false)
   const [ideaRequest, setIdeaRequest] = useState(0)   // cada toque en "Idea" abre la captura rápida
+  // Dentro de un cofre, lo que se crea con el "+" ya va para esa persona (se puede cambiar)
+  const chest = useLocation().pathname.match(/^\/personas\/(\d+)/)?.[1]
 
   useEffect(() => {
     if (!open) return
@@ -408,7 +425,7 @@ export function BottomNav() {
                 <span><strong>Ideas</strong><small>Inspiración para crear nuevos recuerdos</small></span>
               </button>
               {CREATE.map((c) => (
-                <Link key={c.kind} to={`/recuerdos/nuevo?tipo=${c.kind}`} onClick={() => setOpen(false)}>
+                <Link key={c.kind} to={`/recuerdos/nuevo?tipo=${c.kind}${chest ? `&persona=${chest}` : ''}`} onClick={() => setOpen(false)}>
                   <span className="create-icon"><Icon name={c.icon} /></span>
                   <strong>{c.label}</strong>
                   <small>{c.text}</small>
@@ -421,7 +438,7 @@ export function BottomNav() {
           </div>
         </div>
       )}
-      {ideaRequest > 0 && <Suspense fallback={null}><IdeaLauncher request={ideaRequest} /></Suspense>}
+      {ideaRequest > 0 && <Suspense fallback={null}><IdeaLauncher request={ideaRequest} personId={chest ? Number(chest) : null} /></Suspense>}
       <nav className="bottom-nav glass" aria-label="Navegación principal">
         <NavItem {...first} />
         <NavItem {...second} dot={pending} />

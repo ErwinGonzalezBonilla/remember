@@ -71,7 +71,7 @@ export default function Settings() {
       </SetSection>
 
       <SetSection title="Preferencias">
-        <SwitchRow icon="bulb" title="Preguntas diarias" subtitle="Recibe una pregunta cada día en Ideas y en los cofres."
+        <SwitchRow icon="bulb" title="Preguntas diarias" subtitle="Recibe una pregunta cada día en el inicio, en Ideas y en los cofres."
           checked={user.daily_questions !== false} onChange={(v) => savePref({ daily_questions: v })} />
         <PushToggle row />
         <VibrateToggle row />

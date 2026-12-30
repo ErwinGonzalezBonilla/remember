@@ -7,7 +7,7 @@ import { MemoryCard, MemoryRow } from './MemoryCard'
 
 const KINDS = [
   { value: '', label: 'Todos' }, { value: 'photo', label: 'Fotos' }, { value: 'video', label: 'Videos' },
-  { value: 'audio', label: 'Notas de voz' }, { value: 'text', label: 'Notas' },
+  { value: 'audio', label: 'Notas de voz' },   // las notas escritas salen en "Todos"
 ]
 
 /** true cuando el elemento (sticky bajo la barra de arriba) ya está pegado arriba. */
@@ -49,6 +49,7 @@ export default function MemoriesGallery() {
   if (kind) query.set('kind', kind)
   if (who === 'none') query.set('untagged', 'true')
   else if (who) query.set('person_id', who)
+  else if (connections) query.set('tagged', 'true')   // sin los que son solo para ti
   const { data: memories, setData, loading, error } = useApi(`/api/memories?${query}`)
   const replace = (m) => setData((list) => list && list.map((x) => (x.id === m.id ? m : x)))
 
@@ -106,7 +107,8 @@ export default function MemoriesGallery() {
       {loading && !memories && <Spinner />}
       {memories && !memories.length && (
         <EmptyState icon="archive" title="Nada por aquí todavía"
-          action={<Link to="/recuerdos/nuevo" className="btn btn-primary">Guardar un recuerdo</Link>} />
+          text={who === 'none' ? 'Los recuerdos que guardas sin elegir a nadie solo los ves tú, y salen aquí.' : undefined}
+          action={<Link to={`/recuerdos/nuevo${who && who !== 'none' ? `?persona=${who}` : ''}`} className="btn btn-primary">Guardar un recuerdo</Link>} />
       )}
       {memories?.length > 0 && (view === 'grid'
         ? <div className="gallery">{memories.map((m) => <MemoryCard key={m.id} memory={m} onChange={replace} />)}</div>

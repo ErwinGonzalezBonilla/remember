@@ -2,6 +2,17 @@
 
 ## 30 de diciembre de 2026
 
+### Inicio y navegación según el Manual Maestro
+- **Inicio** (pantalla 26): Tus personas, **Pregunta de hoy** (abre la captura con la pregunta; se apaga con «Preguntas diarias»), **Cápsulas del tiempo** (avisa si hay una abierta sin ver) y Tus recuerdos en cuadrícula. Las solicitudes de conexión y completar el perfil pasan a **Avisos**, y la campana cuenta también las solicitudes; las próximas fechas y «Un día como hoy» están en **Calendario**.
+- **Tus personas** (27): tarjetas con la foto grande, candado si es privada o de un menor, relación y número de recuerdos, que ahora cuenta también los que esa persona guardó contigo. El punto para un futuro límite del plan está en `app/plan.py` (hoy, sin límite).
+- **Tus recuerdos** (28): filtros Todos, Fotos, Videos y Notas de voz (las notas escritas salen en Todos). «Tus conexiones» ya no mezcla los recuerdos que son solo para ti.
+- **Menú del +** (29 y 30): Ideas, Fotos, Videos, Audio y Carta. Dentro de un cofre, la persona ya viene elegida.
+- **Nuevo recuerdo** (31): barra de progreso, «Reintentar» sin volver a subir lo ya subido y confirmación «¿Descartar este recuerdo?» también con el botón o el gesto de volver del móvil.
+- **Ideas sin cofre** (32): «Solo para mí» es la primera opción. Son siempre privadas: hay que elegirles un cofre desde su detalle para poder compartirlas, y al convertirlas se pide la persona. Una idea compartida no cambia de cofre sin dejar antes de compartirla.
+- **Cápsulas** (33 y 18): cada una muestra destinatario, estado y fecha. Antes de sellar, una confirmación con el día, la hora y la zona horaria. La hora es la de la zona con la que se creó, también al editar el borrador desde otro país; quien está en otra zona ve además su hora.
+- **Revisión del cofre conectado**: la pregunta para un hijo o hija ya no dice «cuando sea mayor», y varios textos se leen mejor en modo oscuro.
+- Servidor: `ideas.person_id` puede ir vacío (la base de datos se actualiza sola al arrancar), `GET /api/ideas?no_person=true`, `GET /api/memories?tagged=true` y `timezone` obligatoria al guardar una cápsula.
+
 ### Guía del cofre
 - **Cofre según la maqueta** (pantalla 12): seis accesos (Fotos, Videos, Nota de voz, Carta, Cápsula de tiempo e Ideas) y, debajo, Calendario, Chat, Colección y Mapa en una fila más discreta. Después, **Pregunta de hoy** (adaptada a vuestra relación; la respuesta se guarda como idea privada), **Nuestros recuerdos** con «Ver todos (n)», **Momentos destacados**, Recomendaciones y **Mi nota de hoy** si has escrito en el diario de ese cofre. Con el cofre vacío, cada bloque explica qué irá ahí y tiene su botón para crearlo. El lápiz de la foto edita a la persona y el menú ⋯ reúne lo demás.
 - **Guía del cofre**: al terminar el registro, una tarjeta recorre las pantallas reales de ese cofre: Fotos, Videos, Notas de voz, Cartas y notas, Cápsulas del tiempo (lista, crear y una vista previa marcada «Ejemplo» de una abierta), Ideas y Calendario. Con «Siguiente», «Atrás», «Paso X de 9» y «Saltar guía». No crea nada en la cuenta, no tapa el botón principal, funciona con teclado y respeta «Reducir movimiento».

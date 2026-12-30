@@ -10,7 +10,7 @@ import { useChestPerson } from '../chest/ChestPages'
 import { ChestBar, Fold, PeriodSwitch, groupByPeriod, usePeriod } from '../chest/chestKit'
 import { questionOfDay } from './dailyQuestions'
 import IdeaCard from './IdeaCard'
-import { CATEGORIES } from './ideaUtils'
+import { CATEGORIES, NO_CHEST } from './ideaUtils'
 import { useQuickIdea } from './QuickIdea'
 
 /** "Idea para hoy": la pregunta del día, igual para todo el mundo, con el botón para responderla. */
@@ -44,7 +44,8 @@ export default function IdeasPage() {
   useEffect(() => { const t = setTimeout(() => setQ(query.trim()), 300); return () => clearTimeout(t) }, [query])
 
   const params = new URLSearchParams()
-  if (person) params.set('person_id', person)
+  if (person === NO_CHEST) params.set('no_person', 'true')
+  else if (person) params.set('person_id', person)
   if (category) params.set('category', category)
   if (q) params.set('q', q)
   const { data: ideas, setData: setIdeas, error, loading } = useApi(`/api/ideas${params.toString() ? `?${params}` : ''}`)
@@ -85,6 +86,8 @@ export default function IdeasPage() {
         {people?.length > 0 && (
           <div className="chips scroll" role="group" aria-label="Filtrar por persona">
             <button type="button" className={`chip ${!person ? 'active' : ''}`} aria-pressed={!person} onClick={() => setPerson(null)}>Todos</button>
+            <button type="button" className={`chip ${person === NO_CHEST ? 'active' : ''}`} aria-pressed={person === NO_CHEST}
+              onClick={() => setPerson(person === NO_CHEST ? null : NO_CHEST)}><Icon name="lock" size={15} /> Solo para mí</button>
             {people.map((p) => (
               <button type="button" key={p.id} className={`chip with-avatar ${person === p.id ? 'active' : ''}`}
                 aria-pressed={person === p.id} onClick={() => setPerson(person === p.id ? null : p.id)}>

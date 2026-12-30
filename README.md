@@ -8,7 +8,7 @@ App privada para guardar recuerdos con las personas que importan y compartirlos 
 
 **Cápsula del tiempo:** escribes una carta y añades hasta 10 fotos, videos o audios para una persona, eliges el día y la hora, y la sellas. Hasta esa fecha la persona destinataria solo ve una cuenta atrás, quién se la dejó y cuántos archivos hay: el servidor no envía el contenido. Ese día se abre y puede reaccionar y comentar.
 
-**Ideas:** pensamientos, experiencias y enseñanzas que capturas en segundos (una nota de voz o un texto) en el cofre de una persona. Son privadas hasta que decides compartirlas; después puedes convertirlas en un recuerdo o una cápsula.
+**Ideas:** pensamientos, experiencias y enseñanzas que capturas en segundos (una nota de voz o un texto), en el cofre de una persona o solo para ti. Son privadas hasta que decides compartirlas; después puedes convertirlas en un recuerdo o una cápsula.
 
 **Regla de privacidad:** ves un recuerdo si lo creaste tú o si estás etiquetado en él y conectado con quien lo guardó. Ves una idea si la escribiste tú, o si está compartida, es de tu cofre y estáis conectados.
 Stack: **React + Vite** → **FastAPI** → **SQLAlchemy** → **PostgreSQL** (SQLite en local), JWT, Cloudinary opcional.
@@ -76,14 +76,14 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 | Ajustes y seguridad | ✅ Datos personales (apellido, @usuario, cambio de correo con código), cambio de contraseña que cierra las demás sesiones, verificación en dos pasos (TOTP + 8 códigos de recuperación), dispositivos y sesiones, espacio usado (`FREE_STORAGE_GB`, sin bloquear subidas), preguntas diarias, formato de fecha (en `frontend/src/dates.js`), permisos del navegador y centro de ayuda (`frontend/src/pages/settings/helpFaq.js`) |
 | Cofres de menores | ✅ Marca de menor en hijo/a, apertura estimada, invitación de un solo uso (enlace y código) que se puede anular; no se conectan por la vía normal |
 | Textos legales | ⚠️ /terminos, /privacidad y /normas con texto provisional ("pendiente de revisión legal") en `frontend/src/pages/legal/legalTexts.js` |
-| Inicio | ✅ Tus personas en círculos, "Guarda un recuerdo" como acción principal, fecha especial próxima |
+| Inicio | ✅ Tus personas, Pregunta de hoy, Cápsulas del tiempo (avisa si hay una abierta sin ver) y Tus recuerdos. Solicitudes y avisos, en la campana; próximas fechas y "Un día como hoy", en Calendario |
 | Personas y cofre | ✅ Personas sin cuenta (bebé, pareja, amigos), su cofre como línea de tiempo por años |
 | Recuerdos | ✅ Foto, video, audio (grabado o subido) y nota; etiquetas a 0..n personas; "solo para mí"; galería con filtros |
 | Reacciones y comentarios | ✅ |
 | Calendario | ✅ Cumpleaños y fechas especiales de tus personas |
 | Conectar y abrir el cofre | ✅ @usuario, solicitudes, "¡Tu cofre se ha abierto!" |
 | Cápsula del tiempo | ✅ Borrador → sellada (cuenta atrás) → abierta; carta + 10 archivos; reacciones y comentarios al abrirse |
-| Ideas | ✅ Captura rápida por voz o texto en el cofre de una persona, categoría y referencias; privadas por defecto; compartir y dejar de compartir con aviso; convertir en nota, carta, foto, video, audio o cápsula sin perder la idea |
+| Ideas | ✅ Captura rápida por voz o texto en el cofre de una persona o "Solo para mí" (sin cofre no se puede compartir), categoría y referencias; privadas por defecto; compartir y dejar de compartir con aviso; convertir en nota, carta, foto, video, audio o cápsula sin perder la idea |
 | Correos reales | ✅ Bienvenida, recuperar contraseña, solicitud de conexión, cofre abierto, cápsula recibida y cápsula abierta (Resend o SMTP) |
 
 ## Decisiones de privacidad y seguridad

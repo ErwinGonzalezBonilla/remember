@@ -214,6 +214,7 @@ def list_memories(
     person_id: int | None = Query(None),
     kind: str | None = Query(None),
     untagged: bool = Query(False, description="Solo los que no tienen a nadie etiquetado"),
+    tagged: bool = Query(False, description="Solo los que son con alguien (sin los \"Solo para mí\")"),
     limit: int = Query(200, le=500),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -223,6 +224,8 @@ def list_memories(
         q = q.where(chest_condition(person_id, user, db))
     if untagged:
         q = q.where(~Memory.tags.any())
+    if tagged:
+        q = q.where(Memory.tags.any())
     if kind in KINDS:
         q = q.where(Memory.kind == kind)
     q = q.order_by(Memory.happened_on.desc().nulls_last(), Memory.created_at.desc()).limit(limit).options(*EAGER)

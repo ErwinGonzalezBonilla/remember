@@ -69,6 +69,6 @@ def notify_on_this_day(db: Session, today: date | None = None) -> int:
         if len(memories) > 1:
             more = len(memories) - 1
             body += f" y {more} {'recuerdo' if more == 1 else 'recuerdos'} más"
-        if send_push(db, [user.id], "Un día como hoy 💛", body, "/", tag=f"on-this-day-{today.isoformat()}"):
+        if send_push(db, [user.id], "Un día como hoy 💛", body, "/calendario", tag=f"on-this-day-{today.isoformat()}"):
             sent += 1
     return sent

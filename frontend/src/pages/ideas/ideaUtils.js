@@ -3,8 +3,11 @@ import { formatDate } from '../../components/ui'
 /** Categorías sugeridas (opcionales). El servidor acepta cualquier texto corto. */
 export const CATEGORIES = ['Pensamiento', 'Experiencia', 'Aprendizaje', 'Enseñanza', 'Consejo', 'Otra']
 
+/** "Solo para mí": la idea no va en ningún cofre (person_id vacío) y es siempre privada. */
+export const NO_CHEST = 'none'
+
 const LAST_KEY = 'rehomi_idea_person'
-/** El último cofre en el que guardaste una idea (para preseleccionarlo). */
+/** El último cofre en el que guardaste una idea (para preseleccionarlo), o null si fue "Solo para mí". */
 export const lastPerson = {
   get: () => { try { return Number(localStorage.getItem(LAST_KEY)) || null } catch { return null } },
   set: (id) => { try { localStorage.setItem(LAST_KEY, String(id)) } catch { /* modo privado */ } },

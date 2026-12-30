@@ -1,5 +1,5 @@
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, PlainSerializer, field_validator, model_validator
@@ -502,14 +502,17 @@ class CapsuleIn(BaseModel):
     message: str | None = Field(default=None, max_length=5000)
     person_id: int
     open_at: datetime                      # con zona horaria (ISO 8601)
-    timezone: str = Field(default="Europe/Madrid", max_length=64)
+    timezone: str = Field(min_length=1, max_length=64)   # la zona en la que se eligió la hora ("Europe/Madrid")
 
     @field_validator("open_at")
     @classmethod
     def aware(cls, v: datetime) -> datetime:
         if v.tzinfo is None:
             raise ValueError("La fecha de apertura debe incluir la zona horaria.")
-        return v
+        try:
+            return v.astimezone(timezone.utc)   # SQLite no guarda el desfase: siempre el instante en UTC
+        except OverflowError:
+            raise ValueError("La fecha de apertura no es válida.")
 
 
 class CapsuleItemOut(BaseModel):
@@ -721,12 +724,13 @@ class _IdeaFields(BaseModel):
 
 
 class IdeaIn(_IdeaFields):
-    person_id: int
+    person_id: int | None = None       # sin cofre = "Solo para mí"
 
 
 class IdeaUpdate(_IdeaFields):
-    """Solo cambia lo que se envía. remove_audio=true quita la nota de voz."""
+    """Solo cambia lo que se envía. remove_audio=true quita la nota de voz; person_id=null la deja sin cofre."""
     remove_audio: bool = False
+    person_id: int | None = None
 
 
 class IdeaConvertedIn(BaseModel):
@@ -747,7 +751,7 @@ class IdeaOut(BaseModel):
     author_id: int
     author_name: str
     author_avatar: MediaURL = None
-    person: IdeaPerson | None = None   # el cofre (solo para su autor: es su ficha de esa persona)
+    person: IdeaPerson | None = None   # el cofre (solo para su autor: es su ficha de esa persona); null = sin cofre
     text: str | None
     references: str | None
     category: str | None

@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import { Avatar } from '../../components/ui'
-import { countsText, statusText } from './capsuleUtils'
+import { cardStatus, countsText } from './capsuleUtils'
 
 /**
- * `grouped`: la tarjeta va dentro del grupo de una persona, cuya cabecera ya muestra su cara y su nombre;
- * se quitan el avatar y la línea "De X" / "Para X".
+ * Una cápsula en la lista: su título, para quién es (o de quién), su estado y su fecha de apertura.
+ * `grouped`: va dentro del grupo de una persona, cuya cabecera ya muestra su cara: se quita el avatar.
  */
 export default function CapsuleCard({ c, grouped = false }) {
   const who = c.is_author ? (c.person ? `Para ${c.person.name}` : 'Sin destinatario') : `De ${c.author_name}`
   const extra = countsText(c.item_counts)
-  const line = grouped ? extra : `${who}${extra && ` · ${extra}`}`
+  const { status, date } = cardStatus(c)
   return (
     <Link to={`/capsula/${c.id}`} className={`capsule-card ${c.status}`}>
       <span className="capsule-seal">
@@ -18,8 +18,8 @@ export default function CapsuleCard({ c, grouped = false }) {
       </span>
       <span className="capsule-card-text">
         <strong>{c.title}</strong>
-        {line && <small>{line}</small>}
-        <small className="capsule-status">{statusText(c)}</small>
+        <small>{who}{extra && ` · ${extra}`}</small>
+        <small className="capsule-when"><span className="capsule-status">{status}</span> {date}</small>
       </span>
       {!grouped && (c.is_author && c.person
         ? <Avatar name={c.person.name} src={c.person.photo_url} size={34} />

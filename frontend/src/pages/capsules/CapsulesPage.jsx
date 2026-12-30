@@ -171,7 +171,8 @@ export default function CapsulesPage({ person = null }) {
     <AppShell>
       {person
         ? <ChestBar title="Cápsulas del tiempo" addTo={createTo} addLabel={`Crear una cápsula para ${name}`} />
-        : <TopBar title="Cápsulas del tiempo" />}
+        : <TopBar title="Cápsulas del tiempo"
+            right={<Link to={createTo} className="icon-btn" aria-label="Crear una cápsula"><Icon name="plus" /></Link>} />}
       {person && <PeriodSwitch value={period} onChange={setPeriod} />}
       <section className="capsule-hero">
         <span className="capsule-hero-icon"><Icon name="hourglass" size={24} /></span>

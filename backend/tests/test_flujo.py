@@ -706,7 +706,7 @@ def test_aviso_un_dia_como_hoy(monkeypatch):
     with SessionLocal() as db:
         assert notify_on_this_day(db, today=date(2027, 2, 28)) == 1
     assert sent == [("https://push.example/flo-movil", {
-        "title": "Un día como hoy 💛", "body": "Hace 3 años: «Bisiesto» y 1 recuerdo más", "url": "/",
+        "title": "Un día como hoy 💛", "body": "Hace 3 años: «Bisiesto» y 1 recuerdo más", "url": "/calendario",
         "tag": "on-this-day-2027-02-28"})]
     # Un solo recuerdo, sin "y N más"; nada si no hay ninguno
     sent.clear()
@@ -1849,7 +1849,7 @@ def test_ideas_convertidas_y_cuenta_borrada():
 
     # En una cápsula, con el audio como archivo
     cap = client.post("/api/capsules", headers=ana, json={
-        "title": "Para tus 18", "message": "Cuando naciste llovía", "person_id": hijo["id"], "open_at": future()}).json()
+        "title": "Para tus 18", "message": "Cuando naciste llovía", "person_id": hijo["id"], "open_at": future(), "timezone": "Europe/Madrid"}).json()
     r = client.post(f"/api/capsules/{cap['id']}/items", headers=ana, data={"kind": "audio", "idea_id": str(idea["id"])})
     assert r.status_code == 201 and r.json()["items"][0]["media_url"] == key
     assert client.post(f"/api/ideas/{idea['id']}/converted", headers=ana,

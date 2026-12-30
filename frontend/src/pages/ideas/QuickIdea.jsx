@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api } from '../../api/client'
 import BottomSheet from '../../components/BottomSheet'
 import Icon from '../../components/Icon'
@@ -7,12 +6,22 @@ import { Avatar, ErrorBox, relationText } from '../../components/ui'
 import { useApi } from '../../hooks'
 import { tooBig, uploadFile, withMime } from '../../media'
 import VoiceRecorder from '../memories/VoiceRecorder'
-import { CATEGORIES, duration, lastPerson } from './ideaUtils'
+import { CATEGORIES, NO_CHEST, duration, lastPerson } from './ideaUtils'
 
-/** Las caras de tus personas en fila, para elegir un cofre (como en Nueva cápsula). */
-export function PersonFaces({ people, value, onChange, label }) {
+/** Las caras de tus personas en fila, para elegir un cofre. Con `none`, la primera opción es "Solo para mí" (NO_CHEST). */
+export function PersonFaces({ people, value, onChange, label, none = false }) {
   return (
     <div className="recipient-row" role="radiogroup" aria-label={label}>
+      {none && (
+        <button type="button" role="radio" aria-checked={value === NO_CHEST} className={`recipient ${value === NO_CHEST ? 'on' : ''}`}
+          onClick={() => onChange(NO_CHEST)} aria-label="Solo para mí, sin cofre">
+          <span className="recipient-face">
+            <span className="recipient-me"><Icon name="lock" size={22} /></span>
+            {value === NO_CHEST && <span className="recipient-check"><Icon name="check" size={14} /></span>}
+          </span>
+          <span className="recipient-name">Solo para mí</span>
+        </button>
+      )}
       {people.map((p) => {
         const on = value === p.id
         return (
@@ -46,7 +55,7 @@ export function CategoryChips({ value, onChange }) {
 export async function persistIdea(draft) {
   const audioKey = draft.audio ? await uploadFile(draft.audio.file, 'audio') : null
   const idea = await api('/api/ideas', { method: 'POST', body: {
-    person_id: draft.person, text: draft.text.trim() || null, references: draft.refs.trim() || null,
+    person_id: draft.person === NO_CHEST ? null : draft.person, text: draft.text.trim() || null, references: draft.refs.trim() || null,
     category: draft.category || null, question: draft.question || null, audio_key: audioKey, audio_duration: draft.audio ? draft.audio.seconds : null,
   } })
   lastPerson.set(draft.person)
@@ -74,7 +83,7 @@ export function pendingIdea(draft, people) {
 export default function QuickIdea({ onClose, onSave, personId, initial, question: askedQuestion }) {
   const { data: people } = useApi('/api/people')
   const question = initial?.question || askedQuestion || null
-  const [person, setPerson] = useState(initial?.person || personId || null)
+  const [person, setPerson] = useState(initial?.person || personId || lastPerson.get() || NO_CHEST)
   const [audio, setAudio] = useState(() => (initial?.audio ? { ...initial.audio, url: URL.createObjectURL(initial.audio.file) } : null))
   const [showText, setShowText] = useState(Boolean(initial?.text || question))
   const [textByHand, setTextByHand] = useState(false)   // el foco va al texto solo si lo abres tú (no al entrar con pregunta)
@@ -85,11 +94,9 @@ export default function QuickIdea({ onClose, onSave, personId, initial, question
   const [error, setError] = useState(initial?.error || '')
   const [recState, setRecState] = useState('idle')
 
-  // Preselecciona el último cofre usado (si sigue en tu lista); si no, el primero
+  // Se propone el último cofre usado. Si ya no está en tu lista (o nunca elegiste ninguno), "Solo para mí"
   useEffect(() => {
-    if (!people?.length || person) return
-    const last = lastPerson.get()
-    setPerson(people.some((p) => p.id === last) ? last : people[0].id)
+    if (people && person !== NO_CHEST && !people.some((p) => p.id === person)) setPerson(NO_CHEST)
   }, [people, person])
   useEffect(() => () => { if (audio?.url) URL.revokeObjectURL(audio.url) }, [audio])
 
@@ -104,7 +111,6 @@ export default function QuickIdea({ onClose, onSave, personId, initial, question
   function save(e) {
     e.preventDefault()
     if (recState === 'recording' || recState === 'paused') return setError('Toca «Terminar» para acabar la grabación antes de guardar.')
-    if (!person) return setError('Elige en qué cofre guardarla.')
     if (!audio && !text.trim()) return setError('Graba un audio o escribe algo para guardar la idea.')
     lastPerson.set(person)
     onSave({ person, text, refs, category, question, audio: audio && { file: audio.file, seconds: audio.seconds } })
@@ -150,11 +156,8 @@ export default function QuickIdea({ onClose, onSave, personId, initial, question
 
         <section className="stack-sm">
           <h3 className="compose-label">¿En qué cofre?</h3>
+          <PersonFaces none people={people || []} value={person} onChange={setPerson} label="¿En qué cofre?" />
           {!people && <small className="muted">Cargando tus personas…</small>}
-          {people && !people.length && (
-            <small className="muted">Primero añade a alguien en <Link to="/personas/nueva"><b>Personas</b></Link>.</small>
-          )}
-          {people?.length > 0 && <PersonFaces people={people} value={person} onChange={setPerson} label="¿En qué cofre?" />}
         </section>
 
         <section className="stack-sm">
@@ -164,7 +167,7 @@ export default function QuickIdea({ onClose, onSave, personId, initial, question
 
         <ErrorBox error={error} />
         <button className="btn btn-primary"><Icon name="bulb" size={18} stroke={2} /> Guardar idea</button>
-        <small className="hint center"><Icon name="lock" size={13} /> Solo tú la verás hasta que decidas compartirla.</small>
+        <small className="hint center"><Icon name="lock" size={13} /> {person === NO_CHEST ? 'Solo tú la verás. Podrás ponerla en un cofre cuando quieras.' : 'Solo tú la verás hasta que decidas compartirla.'}</small>
       </form>
     </BottomSheet>
   )
