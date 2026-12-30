@@ -2413,23 +2413,6 @@ article.idea-detail { display: flex; flex-direction: column; gap: 14px; }
 .private-note p { font-size: .9rem; color: var(--text); }
 .private-note strong { display: block; font-size: 1rem; color: var(--petrol); }
 
-/* ---------- La historia de {nombre} ---------- */
-.chest-story { gap: 14px; }
-.chest-h3 { font-size: 1rem; font-weight: 800; color: var(--petrol); margin-bottom: 10px; }
-.story-strip { list-style: none; margin: 0 -16px; padding: 2px 16px 6px; display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none;
-  scroll-snap-type: x proximity; }
-.story-strip::-webkit-scrollbar { display: none; }
-.story-strip li { flex: none; width: 112px; scroll-snap-align: start; }
-.story-item { display: flex; flex-direction: column; gap: 4px; color: inherit; }
-.story-thumb { position: relative; display: block; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
-.story-thumb .thumb { border-radius: 0; }
-.story-item strong { font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.story-item small { font-size: .74rem; color: var(--text-2); }
-.story-more .story-thumb { aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 4px; background: var(--sand-50);
-  color: var(--petrol); font-weight: 800; box-shadow: none; }
-.story-item:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 16px; }
-.chest-story .chest-note { text-align: center; padding: 4px 8px 0; }
-
 /* ---------- Menú del "+" ---------- */
 .create-grid a, .create-idea { background: var(--surface); box-shadow: var(--shadow); }
 .create-grid a .create-icon { background: var(--petrol-50); color: var(--petrol); }
@@ -2930,3 +2913,91 @@ a.set-row:hover, button.set-row:hover { background: color-mix(in srgb, var(--mis
 .recs-empty { display: flex; gap: 12px; align-items: center; color: var(--ok); }
 .recs-empty p { color: var(--text); margin: 0; }
 @media (max-width: 360px) { .col-thumb { width: 104px; } }
+
+/* =========================================================
+   Cofre según el Manual Maestro (pantalla 12)
+   ========================================================= */
+.chest-face-edit { position: absolute; right: -4px; bottom: -4px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: #C8432F; color: #fff; border: 3px solid var(--petrol-700); }
+.chest-menu { color: var(--text); text-align: left; }
+.chest-menu .ios-menu { top: calc(100% + 8px); bottom: auto; transform-origin: top right; }
+.chest-page > .chest-nav { margin-inline: 0; display: flex; flex-direction: column; gap: 10px; }
+.chest-nav .chest-actions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 0 10px; overflow: visible; }
+.chest-nav .chest-action { width: auto; }
+.chest-nav .chest-action-icon { width: 100%; max-width: 56px; height: 46px; border-radius: 23px; }
+.chest-nav .chest-action small { white-space: normal; text-align: center; line-height: 1.15; font-size: .72rem; }
+.chest-page > .chest-recs { width: auto; }
+.chest-extras { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 8px; }
+.chest-extra { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 9px; border-radius: 999px;
+  background: var(--petrol-50); color: var(--petrol); font-size: .75rem; font-weight: 700; }
+@media (max-width: 380px) { .chest-extras { gap: 5px; } .chest-extra { padding: 0 7px; gap: 3px; font-size: .7rem; } .chest-extra svg { width: 14px; } }
+.chest-extra .chest-dot { top: -6px; right: -2px; }
+
+.chest-question { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 0; border-radius: var(--radius); text-align: left;
+  font: inherit; color: var(--text); background: var(--coral-50); cursor: pointer; }
+.chest-question-icon { color: var(--coral); flex: none; }
+.chest-question-text { flex: 1; display: flex; flex-direction: column; gap: 2px; padding-left: 14px; border-left: 1px solid rgba(255, 127, 110, .45); font-size: .95rem; }
+.chest-question-text strong { color: var(--petrol); font-size: 1.02rem; }
+.chest-question-go { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #C8432F; color: #fff; }
+.chest-question:focus-visible { outline: 3px solid var(--petrol); outline-offset: 2px; }
+
+.chest-hero-memory.is-wide .thumb { aspect-ratio: 16 / 9; }
+.chest-trio { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.chest-trio .thumb, .chest-trio-more { aspect-ratio: 4 / 3; border-radius: 16px; }
+.chest-trio-more { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--coral-50);
+  color: #B4432F; font-size: .85rem; text-align: center; }
+.chest-page .chest-highlights li { width: calc(50% - 6px); }
+.chest-page .chest-highlight .thumb { aspect-ratio: 4 / 3; }
+.chest-today { display: flex; gap: 12px; color: var(--text); }
+.chest-today svg { flex: none; color: var(--petrol); }
+.chest-today strong { display: block; color: var(--petrol); }
+.chest-today-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: .94rem; white-space: pre-line; }
+
+/* ---------- Guía del cofre: tarjeta encima de la barra de abajo ---------- */
+.tour-card { position: fixed; z-index: 9; left: 0; right: 0; margin: 0 auto; width: calc(100% - 24px); max-width: 456px;
+  bottom: calc(var(--nav-h) + var(--nav-bottom) + 10px + env(safe-area-inset-bottom)); max-height: 62dvh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px; padding: 10px 16px 14px; border-radius: 22px;
+  background: var(--surface); color: var(--text); border: 1.5px solid var(--teal); box-shadow: 0 10px 36px rgba(8, 61, 74, .28);
+  animation: tour-in .25s ease-out; }
+@keyframes tour-in { from { opacity: 0; transform: translateY(16px); } }
+/* Nueva cápsula no lleva la barra de abajo */
+.has-tour body:not(:has(.bottom-nav)) .tour-card { bottom: calc(12px + env(safe-area-inset-bottom)); }
+.has-tour .screen { padding-bottom: calc(var(--tour-h, 240px) + var(--nav-h) + var(--nav-bottom) + 28px + env(safe-area-inset-bottom)); }
+.tour-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: -8px; }
+.tour-count { font-size: .82rem; font-weight: 800; color: var(--text-2); }
+.tour-skip, .tour-back { min-height: 44px; padding: 0 8px; font-size: .9rem; }
+.tour-skip { margin-right: -8px; }
+.tour-back { align-self: center; margin: -8px 0 -10px; }
+.tour-progress { height: 4px; border-radius: 4px; background: var(--mist); overflow: hidden; }
+.tour-progress span { display: block; height: 100%; border-radius: 4px; background: var(--teal); transition: width .25s ease; }
+.tour-main { display: flex; gap: 12px; align-items: flex-start; }
+.tour-icon { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--petrol-50); color: var(--petrol); }
+.tour-main h2 { font-size: 1.1rem; font-weight: 800; color: var(--petrol); outline: none; }
+.tour-main p { font-size: .92rem; line-height: 1.4; margin-top: 3px; }
+.tour-main .minor-lock { width: 64px; height: 64px; }
+/* Siempre a la vista, aunque el texto no quepa en un móvil pequeño */
+.tour-actions { display: flex; flex-wrap: wrap; gap: 10px; position: sticky; bottom: -14px; padding: 6px 0 14px; margin-bottom: -14px; background: var(--surface); }
+.tour-actions:not(:last-child) { position: static; margin-bottom: 0; padding-bottom: 0; }
+.tour-actions .btn { flex: 1; min-height: 46px; }
+.tour-card.is-minor .tour-actions { flex-direction: column-reverse; }
+.tour-card.is-minor .tour-actions .btn { flex: none; width: 100%; }
+.tour-example { margin: 0; padding: 10px 12px; border-radius: 16px; background: var(--sand-50); border: 1px dashed var(--sand); }
+.tour-ex-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: .88rem; }
+.tour-ex-head small { width: 100%; font-size: .74rem; color: var(--text-2); }
+.tour-ex-tag { padding: 2px 8px; border-radius: 999px; background: #C8432F; color: #fff; font-size: .7rem; font-weight: 800; }
+.tour-ex-items { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tour-ex-items li { height: 62px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  overflow: hidden; background: var(--surface); color: var(--petrol); }
+.tour-ex-items small { font-size: .66rem; font-weight: 700; white-space: nowrap; }
+.tour-ex-items .is-video { background: #082F39; color: #fff; }
+.tour-ex-items .is-photo { background: linear-gradient(140deg, #F7D9B8, #F2A892); color: #5B2A1C; }
+.tour-ex-items .is-letter span { font-family: var(--hand); font-size: 1.15rem; line-height: 1; white-space: nowrap; }
+.tour-ex-foot { display: flex; gap: 16px; font-size: .76rem; font-weight: 700; color: var(--text-2); }
+.tour-ex-foot span { display: inline-flex; align-items: center; gap: 4px; }
+.tour-ex-foot span:first-child svg { color: var(--coral); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.tour-main h2, .tour-icon, .tour-skip, .tour-back, .chest-extra, .chest-question-text strong, .chest-today strong, .chest-today svg) { color: var(--sky); }
+  :root:not([data-theme="light"]) .tour-ex-items li:not(.is-video, .is-photo) { color: var(--sky); }
+  :root:not([data-theme="light"]) .chest-trio-more { color: #FFB3A6; }
+}
+@media (prefers-reduced-motion: reduce) { .tour-card { animation: none; } .tour-progress span { transition: none; } }

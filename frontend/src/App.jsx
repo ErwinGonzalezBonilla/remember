@@ -33,6 +33,8 @@ import PlanStorage from './pages/settings/PlanStorage'
 import Premium from './pages/settings/Premium'
 import Permissions from './pages/settings/Permissions'
 import HelpCenter from './pages/settings/HelpCenter'
+import TourPicker from './pages/tour/TourPicker'
+import ChestTour from './pages/tour/ChestTour'
 
 // El mapa (Leaflet), el chat, la colección y las recomendaciones se descargan solo al abrirlos
 const MapPage = lazy(() => import('./pages/chest/MapPage'))
@@ -82,6 +84,7 @@ function QrLink() {
 
 export default function App() {
   return (
+    <>
     <Routes>
       <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
       <Route path="/registro" element={<PublicOnly><Onboarding /></PublicOnly>} />
@@ -101,6 +104,7 @@ export default function App() {
       <Route path="/ajustes/premium" element={<Private><Premium /></Private>} />
       <Route path="/ajustes/permisos" element={<Private><Permissions /></Private>} />
       <Route path="/ajustes/ayuda" element={<Private><HelpCenter /></Private>} />
+      <Route path="/ajustes/guia" element={<Private><TourPicker /></Private>} />
       <Route path="/perfil" element={<Private><Profile /></Private>} />
       <Route path="/avisos" element={<Private><Notifications /></Private>} />
       <Route path="/bienvenida" element={<Private onboarding><Onboarding /></Private>} />
@@ -143,5 +147,7 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    <ChestTour />
+    </>
   )
 }

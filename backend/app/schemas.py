@@ -149,7 +149,7 @@ class UserOut(BaseModel):
     partner_person_id: int | None = None
     family: Family | None = None
     onboarding_done: bool = True       # False solo mientras el registro nuevo está a medias
-    onboarding_tour_pending: bool = False   # la guía del primer cofre está sin ver (Bloque B)
+    onboarding_tour_pending: bool = False   # la guía del primer cofre está sin ver
     last_name: str | None = None
     daily_questions: bool = True       # "Idea para hoy"
     date_format: str = "DD/MM/AAAA"
