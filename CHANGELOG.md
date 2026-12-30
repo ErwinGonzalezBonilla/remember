@@ -2,6 +2,12 @@
 
 ## 30 de diciembre de 2026
 
+### Notas de voz en iPhone (Safari)
+- Las grabaciones WebM y Ogg (Chrome, Android, WhatsApp) **se convierten siempre** en Safari: según la versión dice que sabe abrirlas y luego no suenan, sin dar error.
+- Si un audio no avanza en 10 segundos o termina sin haber sonado, se trata como un fallo: enlace nuevo y, si no, conversión.
+- Si el audio ya había fallado al precargarse, el primer toque vuelve a servir. En Safari ya no se salta al final para calcular la duración.
+- El enlace «Descargar» del reproductor sale también en inglés.
+
 ### Rehomi en inglés y español
 - **Toda la app en los dos idiomas**: pantallas, preguntas de «Idea para hoy», preguntas por relación, Centro de ayuda, categorías, relaciones, hitos y textos legales provisionales. Los textos están en `frontend/src/locales/<idioma>/`, un archivo por pantalla, y se descargan por partes y solo en el idioma elegido.
 - **Elegir el idioma**: la primera vez, el del móvil (inglés si no es español); se cambia arriba en la bienvenida o en Ajustes → Preferencias → Idioma. Se aplica al momento, sin recargar, y se guarda en el móvil y en la cuenta (columna nueva `users.language`, se crea sola al arrancar). Al entrar en otro móvil manda el de la cuenta.

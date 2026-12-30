@@ -25,11 +25,24 @@ const TYPES = {
   weba: 'audio/webm;codecs=opus', webm: 'audio/webm;codecs=opus', ogg: 'audio/ogg;codecs=opus',
   m4a: 'audio/mp4', mp3: 'audio/mpeg', aac: 'audio/aac', wav: 'audio/wav',
 }
-/** El navegador ya dice de antemano que ese formato no lo abre. */
+const typeOf = (url) => TYPES[pathOf(url).split('.').pop().toLowerCase()]
+const refuses = (type) => document.createElement('audio').canPlayType(type) === ''
+
+/** Safari, y cualquier navegador del iPhone (todos usan el motor de Safari). */
+export const isApple = () => /^Apple/.test(navigator.vendor || '')
+
+/**
+ * Ese formato no se abre directamente: hay que convertirlo. En Safari, WebM y Ogg se convierten siempre: según la
+ * versión contesta que sí sabe y luego la grabación no suena, sin dar ningún error.
+ */
 export function cannotPlay(url) {
-  const type = TYPES[pathOf(url).split('.').pop().toLowerCase()]
-  return Boolean(type) && !isLocal(url) && document.createElement('audio').canPlayType(type) === ''
+  const type = typeOf(url)
+  if (!type || isLocal(url)) return false
+  return refuses(type) || (isApple() && /webm|ogg/.test(type))
 }
+
+/** Si no se pudo convertir (p. ej. demasiado largo), ¿merece la pena probar el archivo tal cual? */
+export const mightPlay = (url) => cannotPlay(url) && !refuses(typeOf(url))
 
 const RATE = 24000          // de sobra para la voz: 5 minutos ocupan 14 MB en memoria
 const BATCH = 500           // paquetes por tanda (10 s de audio): la pantalla no se queda parada

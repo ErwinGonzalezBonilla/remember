@@ -10,7 +10,7 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
  * salió el enlace, para pedir otro si caduca; `seconds`, lo que dura si ya se sabe.
  */
 export default function AudioClip({ src, from, label = t('comun:nota-de-voz'), className = '', seconds = null, preload = 'metadata' }) {
-  const { playing, loading, time, duration, known, error, toggle, seek, audioProps } = useAudio(src, { from, preload })
+  const { playing, loading, time, duration, known, error, unsupported, toggle, seek, audioProps } = useAudio(src, { from, preload })
   const total = known ? duration : seconds
   const started = playing || time > 0
   return (
@@ -25,7 +25,7 @@ export default function AudioClip({ src, from, label = t('comun:nota-de-voz'), c
       <span className="clip-time">{started || !total ? clock(time) : clock(total)}</span>
       {error && (
         <small className="clip-error" role="alert">
-          {error} {/Descárgalo/.test(error) && <a href={mediaUrl(src)} target="_blank" rel="noopener noreferrer">{t('comun:descargar')}</a>}
+          {error} {unsupported && <a href={mediaUrl(src)} target="_blank" rel="noopener noreferrer">{t('comun:descargar')}</a>}
         </small>
       )}
     </div>
