@@ -13,6 +13,9 @@ import { MilestoneBadge } from './Milestone'
 import { ReactionButton } from './Reactions'
 import { copyLink, downloadItem, shareMemory } from './share'
 
+// El enlace no abre nada por sí solo: hay que entrar con una cuenta que ya pueda ver el recuerdo
+const LINK_COPIED = 'Enlace copiado: solo lo abre quien ya puede ver este recuerdo'
+
 const DOUBLE_TAP_MS = 280
 const SWIPE_UP_PX = 50
 const TOAST_MS = 2200
@@ -284,7 +287,7 @@ function Viewer({ memory: m, setMemory, me }) {
     if (busy) return
     setBusy(true)
     try {
-      if ((await shareMemory(current, m, index)) === 'copied') say('Enlace copiado')
+      if ((await shareMemory(current, m, index)) === 'copied') say(LINK_COPIED)
     } catch {
       say('No se pudo compartir')
     } finally { setBusy(false) }
@@ -306,7 +309,7 @@ function Viewer({ memory: m, setMemory, me }) {
   async function doCopy() {
     setMenu(false)
     await copyLink(m)
-    say('Enlace copiado')
+    say(LINK_COPIED)
   }
 
   async function doDelete() {

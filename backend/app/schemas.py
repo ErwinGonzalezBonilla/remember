@@ -82,6 +82,11 @@ class ForgotIn(BaseModel):
     email: EmailStr
 
 
+class RecoveryCodeIn(BaseModel):
+    email: EmailStr
+    code: Annotated[str, AfterValidator(lambda v: re.sub(r"\s", "", v)), Field(max_length=20)]
+
+
 class ResetIn(BaseModel):
     token: str
     password: Password

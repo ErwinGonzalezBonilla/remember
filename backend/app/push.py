@@ -78,7 +78,7 @@ def _send_one(sub, vapid, payload) -> str:
         status = getattr(getattr(exc, "response", None), "status_code", None)
         if status in (404, 410):
             return "dead"
-        log.warning("Aviso no entregado (%s): %s", status, exc)
+        log.warning("Aviso no entregado (%s): %s", status, type(exc).__name__)   # exc llevaría la dirección del móvil
         return "fail"
 
 

@@ -11,8 +11,9 @@ from urllib.parse import urlparse
 
 from fastapi import HTTPException, UploadFile
 
-from . import r2
+from . import filecheck, r2
 from .config import settings
+from .plan import MAX_MINUTES
 
 ALLOWED = {
     "photo": {"image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/gif"},
@@ -42,6 +43,7 @@ EXT = {
 # Máximo por archivo con la subida directa (R2, o disco en local)
 LIMITS_MB = {"photo": 25, "audio": 50, "video": 300}
 VERCEL_MAX_MB = 4  # sin R2, en Vercel cada petición admite como mucho 4,5 MB
+ONE = {"photo": "una foto", "audio": "un audio", "video": "un video"}
 LABEL = {"photo": "las fotos", "audio": "las notas de voz", "video": "los videos"}
 
 
@@ -84,6 +86,17 @@ async def store_bytes(data: bytes, content_type: str, kind: str, path: str) -> s
     return f"/uploads/{path}"
 
 
+def check_content(kind: str, src: filecheck.Source):
+    """El tipo real, por el contenido del archivo, y su duración si se puede leer. 422 si no es lo que dice ser."""
+    head = src.read(0, filecheck.HEAD)
+    if not filecheck.is_kind(head, kind):
+        raise HTTPException(422, f"Este archivo no es {ONE[kind]} que podamos guardar. Prueba con otro.")
+    limit = MAX_MINUTES.get(kind)
+    seconds = filecheck.duration_of(src, head) if limit else None
+    if seconds and seconds > limit * 60 + 1:
+        raise HTTPException(422, f"Dura demasiado: el máximo para {LABEL[kind]} es {limit} minutos.")
+
+
 async def save_media(file: UploadFile, kind: str, folder: str) -> str:
     """Subida antigua por FormData (pasa por el servidor). Se mantiene para no romper nada."""
     ct = normalize_type(file.content_type)
@@ -96,6 +109,8 @@ async def save_media(file: UploadFile, kind: str, folder: str) -> str:
         raise HTTPException(413, f"El archivo supera el límite de {settings.max_upload_mb} MB.")
     if not data:
         raise HTTPException(422, "El archivo está vacío.")
+
+    check_content(kind, filecheck.from_bytes(data))
 
     name = secrets.token_hex(12) + EXT.get(ct, "")
     key = await store_bytes(data, ct, kind, f"{folder}/{name}")
@@ -115,6 +130,26 @@ def _check(kind: str, size: int, content_type: str):
         raise HTTPException(413, too_big_message(kind, size))
     if content_type not in ALLOWED[kind]:
         raise HTTPException(422, f"Formato no permitido para {kind}: {content_type or 'desconocido'}.")
+
+
+def _read_file(f: Path, at: int, n: int) -> bytes:
+    with f.open("rb") as fh:
+        fh.seek(at)
+        return fh.read(n)
+
+
+def _read_url(url: str, at: int, n: int) -> bytes:
+    import httpx
+    with httpx.stream("GET", url, headers={"Range": f"bytes={at}-{at + n - 1}"}, timeout=10) as r:
+        r.raise_for_status()
+        if r.status_code != 206 and at:      # sin soporte de trozos: no se descarga entero
+            raise ValueError("sin Range")
+        data = b""
+        for chunk in r.iter_bytes():
+            data += chunk
+            if len(data) >= n:
+                break
+        return data[:n]
 
 
 def _own_path(path: str, user_id: int) -> str:
@@ -167,6 +202,7 @@ def resolve_media_key(key: str, user_id: int, kind: str) -> str:
         if not info:
             raise HTTPException(422, "No encontramos el archivo subido. Vuelve a intentarlo.")
         _check(kind, *info)
+        check_content(kind, filecheck.Source(info[0], lambda at, n: r2.get_range(path, at, n)))
         _record(key, user_id, info[0])
         return key
 
@@ -179,6 +215,7 @@ def resolve_media_key(key: str, user_id: int, kind: str) -> str:
         types = {ct for ct, ext in EXT.items() if ext == f.suffix.lower()}
         size = f.stat().st_size
         _check(kind, size, next(iter(types & ALLOWED[kind]), next(iter(types), "")))
+        check_content(kind, filecheck.Source(size, lambda at, n: _read_file(f, at, n)))
         _record(key, user_id, size)
         return key
 
@@ -192,10 +229,13 @@ def resolve_media_key(key: str, user_id: int, kind: str) -> str:
             raise HTTPException(422, "No encontramos el archivo subido. Vuelve a intentarlo.")
         size = int(r.headers.get("content-length", 0))
         _check(kind, size, r.headers.get("content-type", "").split(";")[0].strip())
+        check_content(kind, filecheck.Source(size, lambda at, n: _read_url(key, at, n)))
         _record(key, user_id, size)
         return key
 
-    if u.scheme == "https" and u.hostname == "res.cloudinary.com" and f"/rehomi/u{user_id}/" in u.path:
+    cloud = (settings.cloudinary_url or "").rpartition("@")[2]
+    if (cloud and u.scheme == "https" and u.hostname == "res.cloudinary.com" and u.path.startswith(f"/{cloud}/")
+            and f"/rehomi/u{user_id}/" in u.path):
         return key  # Cloudinary (sin R2 ni Blob): la URL la acaba de devolver nuestra subida
 
     raise HTTPException(403 if key else 422, "Ese archivo no es tuyo." if key else "Falta el archivo.")

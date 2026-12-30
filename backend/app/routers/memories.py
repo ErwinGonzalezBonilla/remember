@@ -9,6 +9,7 @@ from ..later import Later, get_later
 from ..database import get_db
 from ..deps import get_current_user, get_own_person, get_visible_memory, visible_to
 from ..on_this_day import memory_day, on_this_day, utc_today
+from ..plan import check_feature, has_feature
 from pydantic import TypeAdapter, ValidationError
 
 from ..models import Comment, Memory, MemoryMedia, MemoryTag, Notification, Person, Reaction, User
@@ -251,6 +252,8 @@ async def create_memory(
 ):
     if kind not in KINDS:
         raise HTTPException(422, "Tipo de recuerdo no válido.")
+    if kind == "audio":
+        check_feature(user, "notas_de_voz")
     try:
         milestone = clean_milestone(milestone)
     except ValueError as e:
@@ -303,6 +306,8 @@ def memories_on_this_day(
     utc = utc_today()
     if today is None or abs((today - utc).days) > 1:
         today = utc
+    if not has_feature(user, "recuerdos_anteriores"):
+        return []
     memories = db.scalars(on_this_day(user, today).options(*EAGER)).unique().all()
     return [to_out(m, user) for m in sorted(memories, key=memory_day)]
 

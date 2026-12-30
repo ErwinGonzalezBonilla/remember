@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ErrorBox, Field, PasswordInput } from '../../components/ui'
+import { ErrorBox, Field, IconInput } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import AuthLayout from './AuthLayout'
 
@@ -38,7 +38,8 @@ function TwoFactorStep({ challenge, reset, onBack, onDone }) {
       title="Verificación en dos pasos"
       subtitle={recovery ? 'Escribe uno de tus códigos de recuperación. Cada código sirve una sola vez.'
         : 'Abre tu app de autenticación (Google Authenticator, Authy…) y escribe el código de Rehomi.'}
-      footer={<button type="button" className="btn-text" onClick={onBack}>Volver a iniciar sesión</button>}
+      onBack={onBack}
+      footer={<button type="button" className="btn-text" onClick={onBack}>Volver al inicio de sesión</button>}
     >
       <form onSubmit={submit} noValidate className="stack">
         {reset && <div className="alert alert-ok">Contraseña cambiada. Para entrar, falta el código.</div>}
@@ -70,13 +71,14 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  // Viene del enlace de "Olvidé mi contraseña" con la verificación en dos pasos activa
+  // Viene de "¿Olvidaste tu contraseña?" con la verificación en dos pasos activa
   const [challenge, setChallenge] = useState(location.state?.challenge || null)
   const goIn = () => navigate(location.state?.from || '/', { replace: true })
 
   async function submit(e) {
     e.preventDefault()
     if (!EMAIL_RE.test(email)) return setError('Ingresa un correo electrónico válido.')
+    if (!password) return setError('Escribe tu contraseña.')
     setBusy(true); setError('')
     try {
       const step = await login(email, password)
@@ -97,18 +99,16 @@ export default function Login() {
     <AuthLayout
       title="Iniciar sesión"
       subtitle="Accede a tu cuenta"
-      footer={<>¿Aún no tienes cuenta? <Link to="/registro" state={location.state}>Crear una cuenta</Link></>}
+      hero
+      footer={<>¿Aún no tienes una cuenta? <Link className="coral" to="/registro" state={location.state}>Crear una cuenta</Link></>}
     >
       <form onSubmit={submit} noValidate className="stack">
         <ErrorBox error={error} />
-        <Field label="Correo electrónico" htmlFor="email">
-          <input id="email" type="email" autoComplete="email" value={email}
-            onChange={(e) => setEmail(e.target.value)} placeholder="nombre@email.com" required />
-        </Field>
-        <Field label="Contraseña" htmlFor="password">
-          <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </Field>
-        <Link to="/recuperar" className="link-small">¿Olvidaste tu contraseña?</Link>
+        <IconInput icon="mail" label="Correo electrónico" id="email" type="email" autoComplete="email" value={email}
+          onChange={(e) => setEmail(e.target.value)} />
+        <IconInput icon="lock" label="Contraseña" id="password" password value={password}
+          onChange={(e) => setPassword(e.target.value)} />
+        <Link to="/recuperar" className="auth-forgot">¿Olvidaste tu contraseña?</Link>
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Entrando…' : 'Iniciar sesión'}</button>
       </form>
     </AuthLayout>

@@ -17,11 +17,12 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from .. import r2
+from .. import filecheck, r2
 from ..config import settings
 from ..deps import get_current_user
 from ..models import User
-from ..storage import ALLOWED, EXT, normalize_type, store_bytes, too_big_message, upload_limit_mb
+from ..plan import check_feature
+from ..storage import ALLOWED, EXT, check_content, normalize_type, store_bytes, too_big_message, upload_limit_mb
 
 router = APIRouter(prefix="/api", tags=["subidas"])
 
@@ -43,6 +44,8 @@ class UploadOut(BaseModel):
 
 @router.post("/uploads", response_model=UploadOut)
 def request_upload(data: UploadIn, user: User = Depends(get_current_user)):
+    if data.kind == "audio":
+        check_feature(user, "notas_de_voz")
     ct = normalize_type(data.content_type)
     if ct not in ALLOWED[data.kind]:
         raise HTTPException(422, f"Formato no permitido para {data.kind}: {ct or 'desconocido'}.")
@@ -83,4 +86,5 @@ async def local_upload(token: str, request: Request):
             raise HTTPException(413, too_big_message(t["kind"], len(data)))
     if not data:
         raise HTTPException(422, "El archivo está vacío.")
+    check_content(t["kind"], filecheck.from_bytes(bytes(data)))
     return {"key": await store_bytes(bytes(data), ct, t["kind"], t["path"])}

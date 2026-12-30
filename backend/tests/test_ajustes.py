@@ -21,13 +21,9 @@ def login(email, password=PW, ua="pytest"):
     return client.post("/api/auth/login", json={"email": email, "password": password}, headers={"User-Agent": ua})
 
 
-def code_from_log(caplog, email):
-    """El código de 6 cifras del último correo enviado a `email` (en los tests los correos van al log)."""
-    for rec in reversed(caplog.records):
-        msg = rec.getMessage()
-        if f"para {email}" in msg and "es tu código" in msg:
-            return msg.split("·")[1].strip()[:6]
-    raise AssertionError("no se envió el código")
+def last_code(mails, email):
+    """El código de 6 cifras del último correo enviado a `email` (`mails`: ver conftest.py)."""
+    return next(subject[:6] for to, subject, _ in reversed(mails) if to == email and "es tu código" in subject)
 
 
 # ---------- Sesiones ----------
@@ -102,7 +98,7 @@ def test_cambiar_contrasena_cierra_las_demas_sesiones():
 
 
 # ---------- Verificación en dos pasos ----------
-def test_verificacion_en_dos_pasos(caplog):
+def test_verificacion_en_dos_pasos(mails):
     register("Dos Pasos", "dos@x.com")
     h = auth(login("dos@x.com").json()["access_token"])
     setup = client.post("/api/me/2fa/setup", headers=h).json()
@@ -142,9 +138,9 @@ def test_verificacion_en_dos_pasos(caplog):
     assert client.get("/api/me/security", headers=h).json()["recovery_codes_left"] == 7
 
     # restablecer la contraseña con el correo no basta para entrar
-    with caplog.at_level("WARNING"):
-        client.post("/api/auth/forgot-password", json={"email": "dos@x.com"})
-    token = caplog.text.split("/restablecer/")[-1].split()[0]
+    client.post("/api/auth/forgot-password", json={"email": "dos@x.com"})
+    r = client.post("/api/auth/recovery-code", json={"email": "dos@x.com", "code": last_code(mails, "dos@x.com")})
+    token = r.json()["token"]
     r = client.post("/api/auth/reset-password", json={"token": token, "password": "Restablecida9"})
     assert r.status_code == 200 and r.json()["two_factor_required"] is True
     assert client.get("/api/me", headers=h).status_code == 401      # y cerró todas las sesiones
@@ -195,32 +191,29 @@ def test_datos_personales():
     assert r.json()["last_name"] is None and r.json()["birth_date"] is None
 
 
-def test_cambiar_el_correo_con_codigo(caplog):
+def test_cambiar_el_correo_con_codigo(mails):
     h = register("Correo", "viejo@x.com")
     register("Ya Existe", "existe@x.com")
     assert client.post("/api/me/email", headers=h, json={"new_email": "nuevo@x.com", "password": "Mala1234"}).status_code == 400
     assert client.post("/api/me/email", headers=h, json={"new_email": "existe@x.com", "password": PW}).status_code == 409
     assert client.post("/api/me/email", headers=h, json={"new_email": "VIEJO@x.com", "password": PW}).status_code == 400
 
-    with caplog.at_level("WARNING"):
-        assert client.post("/api/me/email", headers=h, json={"new_email": "Nuevo@x.com", "password": PW}).status_code == 200
-    code = code_from_log(caplog, "nuevo@x.com")
+    assert client.post("/api/me/email", headers=h, json={"new_email": "Nuevo@x.com", "password": PW}).status_code == 200
+    code = last_code(mails, "nuevo@x.com")
     wrong = "000000" if code != "000000" else "111111"
     r = client.post("/api/me/email/confirm", headers=h, json={"code": wrong})
     assert r.status_code == 400 and "4 intentos" in r.json()["detail"]
     assert client.get("/api/me", headers=h).json()["email"] == "viejo@x.com"   # aún no ha cambiado
-    caplog.clear()
-    with caplog.at_level("WARNING"):
-        r = client.post("/api/me/email/confirm", headers=h, json={"code": code})
+    mails.clear()
+    r = client.post("/api/me/email/confirm", headers=h, json={"code": code})
     assert r.status_code == 200 and r.json()["email"] == "nuevo@x.com"
-    assert "para viejo@x.com" in caplog.text and "Has cambiado el correo" in caplog.text   # aviso al antiguo
+    assert [(to, subject) for to, subject, _ in mails] == [("viejo@x.com", "Has cambiado el correo de tu cuenta")]   # aviso al antiguo
     assert login("nuevo@x.com").status_code == 200 and login("viejo@x.com").status_code == 401
     assert client.post("/api/me/email/confirm", headers=h, json={"code": code}).status_code == 400   # ya usado
 
     # caduca a los 15 minutos
-    with caplog.at_level("WARNING"):
-        client.post("/api/me/email", headers=h, json={"new_email": "otro@x.com", "password": PW})
-    code = code_from_log(caplog, "otro@x.com")
+    client.post("/api/me/email", headers=h, json={"new_email": "otro@x.com", "password": PW})
+    code = last_code(mails, "otro@x.com")
     with SessionLocal() as db:
         ch = db.query(EmailChange).filter_by(new_email="otro@x.com").one()
         ch.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
@@ -229,9 +222,8 @@ def test_cambiar_el_correo_con_codigo(caplog):
     assert r.status_code == 400 and "caducado" in r.json()["detail"]
 
     # 5 intentos como máximo
-    with caplog.at_level("WARNING"):
-        client.post("/api/me/email", headers=h, json={"new_email": "otro@x.com", "password": PW})
-    code = code_from_log(caplog, "otro@x.com")
+    client.post("/api/me/email", headers=h, json={"new_email": "otro@x.com", "password": PW})
+    code = last_code(mails, "otro@x.com")
     wrong = "000000" if code != "000000" else "111111"
     for _ in range(5):
         client.post("/api/me/email/confirm", headers=h, json={"code": wrong})

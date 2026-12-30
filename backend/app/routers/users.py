@@ -7,11 +7,12 @@ from .chat import remove_user_chat
 from .ideas import remove_user_ideas
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import (ChestInvite, Comment, ConnectionRequest, EmailChange, MediaFile, Memory, Notification, Person,
-                      PushSubscription, Reaction, Song, User, UserSession,
+from ..models import (ChestInvite, Comment, ConnectionRequest, EmailChange, MediaFile, Memory, Notification, PasswordReset,
+                      Person, PushSubscription, Reaction, RecoveryCode, Song, User, UserSession,
                       CollectionItem, LinkPreviewLog, RecommendationDismissal)
 from ..schemas import ChangePasswordIn, UserOut, UserUpdate
-from ..security import hash_password, verify_password
+from ..ratelimit import check_password
+from ..security import hash_password
 from ..sessions import revoke_sessions, start_session
 from ..storage import media_from
 
@@ -94,11 +95,11 @@ def remove_avatar(user: User = Depends(get_current_user), db: Session = Depends(
 def change_password(data: ChangePasswordIn, request: Request, user: User = Depends(get_current_user),
                     db: Session = Depends(get_db)):
     """Cambia la contraseña y cierra todas las demás sesiones (este dispositivo sigue dentro)."""
-    if not verify_password(data.current_password, user.password_hash):
-        raise HTTPException(400, "La contraseña actual no es correcta.")
+    check_password(user, data.current_password, db, "La contraseña actual no es correcta.")
     if data.current_password == data.new_password:
         raise HTTPException(400, "La nueva contraseña tiene que ser distinta de la actual.")
     user.password_hash = hash_password(data.new_password)
+    db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))   # un código pedido antes ya no vale
     current = request.state.session_id
     revoke_sessions(db, user, keep=current)
     db.commit()
@@ -121,6 +122,8 @@ def delete_account(user: User = Depends(get_current_user), db: Session = Depends
     db.execute(delete(PushSubscription).where(PushSubscription.user_id == user.id))
     db.execute(delete(UserSession).where(UserSession.user_id == user.id))
     db.execute(delete(EmailChange).where(EmailChange.user_id == user.id))
+    db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
+    db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     db.execute(delete(MediaFile).where(MediaFile.user_id == user.id))
     mine = select(Memory.id).where(Memory.author_id == user.id)
     db.execute(delete(Notification).where((Notification.user_id == user.id) | (Notification.actor_id == user.id)

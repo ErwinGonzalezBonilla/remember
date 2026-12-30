@@ -17,6 +17,7 @@ from ..database import get_db
 from ..deps import get_current_user, get_own_person
 from ..mailer import first_name, send_email
 from ..push import send_push
+from ..ratelimit import LOOKUP_USER, attempt, forget
 from ..models import ConnectionRequest, Memory, MemoryTag, Person, User
 from .people import seen_as
 from ..schemas import AcceptIn, OpenedOut, PublicUser, RequestIn, RequestOut, RequestsOut
@@ -50,6 +51,7 @@ def shared_count(author_id: int, viewer_id: int, db: Session) -> int:
 @router.get("/lookup", response_model=PublicUser)
 def lookup(q: str = Query(..., min_length=3), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Búsqueda EXACTA por @usuario o correo: nadie puede ir buscando nombres y ver quién está en la app."""
+    tried = attempt(db, "lookup", str(user.id), LOOKUP_USER, "Has buscado muchas veces.")
     term = q.strip().lower()
     if "@" in term and not term.startswith("@"):
         found = db.scalar(select(User).where(User.email == term))
@@ -57,6 +59,7 @@ def lookup(q: str = Query(..., min_length=3), user: User = Depends(get_current_u
         found = db.scalar(select(User).where(User.username == term.lstrip("@")))
     if not found:
         raise HTTPException(404, "No encontramos a nadie con ese @usuario o correo. Revisa que esté bien escrito.")
+    forget(db, tried)   # solo cuentan las búsquedas sin resultado
     if found.id == user.id:
         raise HTTPException(400, "Ese eres tú 🙂")
     return public(found)

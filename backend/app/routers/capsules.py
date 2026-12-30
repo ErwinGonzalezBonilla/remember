@@ -22,6 +22,7 @@ from ..database import get_db
 from ..deps import get_current_user, get_own_person
 from ..mailer import first_name, send_email
 from ..on_this_day import notify_on_this_day
+from ..plan import check_feature
 from ..push import send_push
 from ..models import CapsuleComment, CapsuleItem, CapsuleReaction, Person, TimeCapsule, User
 from ..schemas import (CapsuleDetailOut, CapsuleIn, CapsuleItemOut, CapsuleOut, CapsulesOut, CommentIn, CommentOut,
@@ -230,6 +231,8 @@ async def add_item(capsule_id: int, kind: str = Form(...), file: UploadFile | No
     c = own_draft(capsule_id, user, db)
     if kind not in {"photo", "video", "audio"}:
         raise HTTPException(422, "Tipo de archivo no válido.")
+    if kind == "audio":
+        check_feature(user, "notas_de_voz")
     if len(c.items) >= MAX_ITEMS:
         raise HTTPException(422, f"Una cápsula puede tener como máximo {MAX_ITEMS} archivos.")
     if kind == "audio" and idea_id and not file and not media_key:

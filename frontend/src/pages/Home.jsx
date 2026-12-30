@@ -64,7 +64,7 @@ export default function Home() {
           <h1 className="display">Guarda lo que importa. <span className="heart-hand" aria-hidden="true">♡</span></h1>
         </div>
         <div className="home-actions">
-          <Link to="/avisos" className="icon-btn bell" aria-label={pending ? `Avisos: ${pending} ${pending === 1 ? 'nuevo' : 'nuevos'}` : 'Avisos'}>
+          <Link to="/avisos" className="icon-btn bell" aria-label={pending ? `Notificaciones: ${pending} ${pending === 1 ? 'nueva' : 'nuevas'}` : 'Notificaciones'}>
             <Icon name="bell" />
             {pending > 0 && <span className="bell-badge">{pending > 9 ? '9+' : pending}</span>}
           </Link>

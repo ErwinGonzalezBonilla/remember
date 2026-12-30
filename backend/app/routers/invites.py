@@ -7,7 +7,7 @@ Reutiliza la conexión de siempre: se guarda como una solicitud aceptada, así e
 import secrets
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -19,6 +19,7 @@ from ..later import Later, get_later
 from ..mailer import first_name, send_email
 from ..models import ChestInvite, ConnectionRequest, Person, User
 from ..push import send_push
+from ..ratelimit import INVITE_IP, attempt, client_ip, forget
 from ..schemas import InviteAcceptedOut, InviteOut, InvitePreview
 
 router = APIRouter(prefix="/api", tags=["invitaciones"])
@@ -90,18 +91,26 @@ def _usable(code: str, db: Session) -> tuple[ChestInvite, Person, User]:
     return inv, person, owner
 
 
+def _guarded(code: str, request: Request, db: Session) -> tuple[ChestInvite, Person, User]:
+    """Como _usable, pero probar códigos al azar tiene un límite por IP."""
+    tried = attempt(db, "invite", client_ip(request), INVITE_IP)
+    found = _usable(code, db)
+    forget(db, tried)
+    return found
+
+
 @router.get("/invites/{code}", response_model=InvitePreview)
-def preview(code: str, db: Session = Depends(get_db)):
+def preview(code: str, request: Request, db: Session = Depends(get_db)):
     """Sin sesión: quien abre el enlace ve quién le invita antes de crear su cuenta."""
-    _, person, owner = _usable(code, db)
+    _, person, owner = _guarded(code, request, db)
     return InvitePreview(from_name=first_name(owner.full_name), from_avatar=owner.avatar_url,
                          person_name=person.name, photo_url=person.photo_url)
 
 
 @router.post("/invites/{code}/accept", response_model=InviteAcceptedOut)
-def accept(code: str, later: Later = Depends(get_later), user: User = Depends(get_current_user),
+def accept(code: str, request: Request, later: Later = Depends(get_later), user: User = Depends(get_current_user),
            db: Session = Depends(get_db)):
-    inv, person, owner = _usable(code, db)
+    inv, person, owner = _guarded(code, request, db)
     if owner.id == user.id:
         raise HTTPException(400, "Esta invitación es tuya: compártela con tu hijo o hija.")
     if user.birth_date and not is_account_age(user.birth_date):

@@ -10,6 +10,7 @@ from .. import recommendations as recs
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
 from ..models import RecommendationDismissal, User
+from ..plan import has_feature
 from ..schemas import DismissIn, RecommendationOut
 
 router = APIRouter(prefix="/api/people", tags=["recomendaciones"])
@@ -27,6 +28,8 @@ def local_today(hoy: date | None) -> date:
 def list_recommendations(person_id: int, hoy: date | None = Query(None, description="La fecha del móvil (AAAA-MM-DD)"),
                          user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     person = get_own_person(person_id, user, db)
+    if not has_feature(user, "recomendaciones"):
+        return []
     return [RecommendationOut(key=r.key, icon=r.icon, tone=r.tone, title=r.title, text=r.text, cta=r.cta,
                               to=r.to, question=r.question)
             for r in recs.for_person(db, user, person, local_today(hoy))]

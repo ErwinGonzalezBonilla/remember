@@ -54,7 +54,7 @@ function ChangePassword() {
       <ErrorBox error={err} />
       {msg && <div className="alert alert-ok" role="status">{msg}</div>}
       <Field label="Contraseña actual" htmlFor="sp-cur">
-        <PasswordInput id="sp-cur" value={pw.current} onChange={set('current')} placeholder="Escribe tu contraseña actual" />
+        <PasswordInput id="sp-cur" value={pw.current} onChange={set('current')} placeholder="Ingresa tu contraseña actual" />
       </Field>
       <Field label="Nueva contraseña" htmlFor="sp-new">
         <PasswordInput id="sp-new" autoComplete="new-password" value={pw.next} onChange={set('next')} placeholder="Crea una nueva contraseña" />
@@ -295,8 +295,8 @@ function Recovery() {
       <div>
         <strong><Icon name="mail" size={18} /> Si olvidas tu contraseña</strong>
         <p className="muted small">
-          En la pantalla de inicio de sesión toca <b>«¿Olvidaste tu contraseña?»</b>. Te enviaremos a <b>{user.email}</b> un enlace para crear
-          una nueva; sirve una sola vez y caduca en 1 hora. Al cambiarla se cierran todas tus sesiones.
+          En la pantalla de inicio de sesión toca <b>«¿Olvidaste tu contraseña?»</b>. Te enviaremos a <b>{user.email}</b> un código de
+          6 dígitos para crear una nueva; sirve una sola vez y caduca en 15 minutos. Al cambiarla se cierran todas tus sesiones.
         </p>
       </div>
       <div>

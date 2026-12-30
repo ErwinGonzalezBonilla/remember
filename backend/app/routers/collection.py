@@ -17,6 +17,7 @@ from ..database import get_db
 from ..deps import get_current_user, get_own_person
 from ..later import Later, get_later
 from ..models import CollectionItem, LinkPreviewLog, Notification, Person, Song, User
+from ..plan import requires
 from ..push import send_push
 from ..schemas import CollectionIn, CollectionOut, CollectionUpdate, LinkPreviewIn, LinkPreviewOut
 
@@ -87,7 +88,8 @@ def list_collection(person_id: int, user: User = Depends(get_current_user), db: 
     return [to_out(i, user, names) for i in items]
 
 
-@router.post("/people/{person_id}/collection", response_model=CollectionOut, status_code=201)
+@router.post("/people/{person_id}/collection", response_model=CollectionOut, status_code=201,
+             dependencies=[requires("coleccion")])
 def add_item(person_id: int, data: CollectionIn, later: Later = Depends(get_later),
              user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     person = get_own_person(person_id, user, db)

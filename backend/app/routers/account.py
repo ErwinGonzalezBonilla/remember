@@ -5,7 +5,7 @@ from html import escape
 
 import pyotp
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from .. import twofactor
@@ -14,11 +14,12 @@ from ..database import get_db
 from ..deps import get_current_user
 from ..later import Later, get_later
 from ..mailer import first_name, send_email
-from ..models import EmailChange, User, UserSession
+from ..models import EmailChange, RecoveryCode, User, UserSession
+from ..plan import plan_of
+from ..ratelimit import check_password
 from ..schemas import (EmailChangeIn, EmailConfirmIn, PasswordConfirmIn, PersonalIn, PreferencesIn, SessionOut,
                        TwoFactorCodeIn, UserOut)
-from ..security import (encrypt, decrypt, hash_email_code, hash_recovery_code, new_email_code, new_recovery_codes,
-                        verify_password)
+from ..security import (encrypt, decrypt, hash_email_code, hash_recovery_code, new_email_code, new_recovery_codes)
 from ..sessions import aware, revoke_sessions
 from ..usage import measure_missing, usage
 
@@ -27,11 +28,6 @@ router = APIRouter(prefix="/api/me", tags=["ajustes"])
 EMAIL_CODE_MINUTES = 15
 EMAIL_CODE_ATTEMPTS = 5
 EMAIL_CODES_PER_HOUR = 5
-
-
-def _check_password(user: User, password: str):
-    if not verify_password(password, user.password_hash):
-        raise HTTPException(400, "La contraseña no es correcta.")
 
 
 # ---------- Datos personales ----------
@@ -66,7 +62,7 @@ def username_available(u: str, user: User = Depends(get_current_user), db: Sessi
 @router.post("/email")
 def request_email_change(data: EmailChangeIn, later: Later = Depends(get_later),
                          user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    _check_password(user, data.password)
+    check_password(user, data.password, db)
     new = data.new_email.lower()
     if new == user.email:
         raise HTTPException(400, "Ese ya es tu correo.")
@@ -115,6 +111,7 @@ def confirm_email_change(data: EmailConfirmIn, later: Later = Depends(get_later)
         raise HTTPException(409, "Ya existe una cuenta con este correo.")
     old = user.email
     user.email = change.new_email
+    db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))   # los enviados al correo antiguo
     change.done = True
     db.commit()
     later.add(send_email, old, "Has cambiado el correo de tu cuenta", "El correo de tu cuenta ha cambiado",
@@ -145,7 +142,7 @@ def storage_usage(later: Later = Depends(get_later), user: User = Depends(get_cu
     pending = out.pop("_pending")
     if pending:
         later.add_nowait(measure_missing, user.id, pending)
-    out["plan"] = "free"
+    out["plan"] = plan_of(user)
     return out
 
 
@@ -190,7 +187,7 @@ def two_factor_enable(data: TwoFactorCodeIn, user: User = Depends(get_current_us
 
 @router.post("/2fa/disable", response_model=UserOut)
 def two_factor_disable(data: PasswordConfirmIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    _check_password(user, data.password)
+    check_password(user, data.password, db)
     user.totp_secret = user.totp_pending = None
     user.totp_enabled_at = None
     user.totp_recovery = None
@@ -203,7 +200,7 @@ def two_factor_disable(data: PasswordConfirmIn, user: User = Depends(get_current
 @router.post("/2fa/recovery-codes")
 def two_factor_new_codes(data: PasswordConfirmIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """8 códigos nuevos; los anteriores dejan de valer."""
-    _check_password(user, data.password)
+    check_password(user, data.password, db)
     if not user.totp_enabled_at:
         raise HTTPException(400, "Primero activa la verificación en dos pasos.")
     codes = new_recovery_codes()
