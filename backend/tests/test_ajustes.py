@@ -188,7 +188,7 @@ def test_datos_personales():
     # el cumpleaños no puede dejarte por debajo de la edad mínima (ni aquí ni en el perfil)
     young = (datetime.now() - timedelta(days=365 * (settings.min_account_age - 1))).date().isoformat()
     r = client.patch("/api/me/personal", headers=h, json={**body, "birth_date": young})
-    assert r.status_code == 422 and f"{settings.min_account_age} años" in r.json()["detail"]
+    assert r.status_code == 422 and "requisitos de edad" in r.json()["detail"]
     assert client.patch("/api/me", headers=h, json={"full_name": "Felix", "birth_date": young}).status_code == 422
     # sin apellido ni cumpleaños, vale
     r = client.patch("/api/me/personal", headers=h, json={**body, "last_name": " ", "birth_date": None})

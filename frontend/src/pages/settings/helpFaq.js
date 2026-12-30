@@ -59,7 +59,7 @@ export const FAQ = [
     q: '¿Cómo funciona la invitación al cofre de mi hijo o hija?',
     a: [
       'El cofre de un hijo o hija menor es solo tuyo: nadie puede conectarse con él por @usuario, QR ni solicitud.',
-      'Cuando sea el momento, en su cofre toca «Preparar su invitación»: tendrás un enlace y un código para compartir cuando quieras. Quien la use crea su propia cuenta (con la edad mínima) y queda conectado a ese cofre. Sirve una sola vez y puedes anularla y generar otra.',
+      'Cuando sea el momento, en su cofre toca «Preparar su invitación»: tendrás un enlace y un código para compartir cuando quieras. Quien la use crea su propia cuenta (cuando cumpla los requisitos de edad de su país) y queda conectado a ese cofre. Sirve una sola vez y puedes anularla y generar otra.',
     ],
   },
   {

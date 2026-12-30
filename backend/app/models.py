@@ -43,6 +43,8 @@ class User(Base):
     family: Mapped[dict | None] = mapped_column(JSON)
     # Terminó el registro nuevo (False solo mientras está a medias). Las cuentas anteriores quedan en True.
     onboarding_done: Mapped[bool | None] = mapped_column()
+    # Al terminar el registro queda en True: la guía de su primer cofre (Bloque B) está sin ver. Vacío = no hay guía
+    onboarding_tour_pending: Mapped[bool | None] = mapped_column()
     last_name: Mapped[str | None] = mapped_column(String(120))           # apellido (opcional)
     # Preferencias (vacío = valor por defecto: preguntas diarias activadas y DD/MM/AAAA)
     daily_questions: Mapped[bool | None] = mapped_column()
@@ -445,7 +447,7 @@ class Idea(Base):
 
 class ChestInvite(Base):
     """Invitación a un cofre de menor: el padre o la madre la comparte cuando quiere. Quien la usa
-    (con su propia cuenta, y por tanto mayor de edad) queda conectado a ese cofre. Un solo uso."""
+    (con su propia cuenta, y por tanto con la edad de MIN_ACCOUNT_AGE) queda conectado a ese cofre. Un solo uso."""
     __tablename__ = "chest_invites"
 
     id: Mapped[int] = mapped_column(primary_key=True)

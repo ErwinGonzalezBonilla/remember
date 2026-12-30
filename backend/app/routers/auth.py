@@ -44,6 +44,12 @@ def username_from_email(email: str, db: Session) -> str:
     return name
 
 
+def name_from_email(email: str, fallback: str) -> str:
+    """Nombre provisional hasta "Completa tus datos personales" (ana.garcia@… → Ana)."""
+    word = next(iter(re.findall(r"[^\W\d_]{2,}", email.split("@")[0])), "")
+    return word[:120].capitalize() or fallback
+
+
 @router.get("/config")
 def public_config():
     """Edades que usa el registro y el cofre de un menor (provisionales, en config), el espacio del plan
@@ -54,17 +60,21 @@ def public_config():
 
 @router.post("/register", response_model=TokenOut, status_code=201)
 def register(data: RegisterIn, request: Request, later: Later = Depends(get_later), db: Session = Depends(get_db)):
-    """Paso 3 del registro nuevo. La edad ya se comprobó en el esquema (MIN_ACCOUNT_AGE).
-    La cuenta nace con el registro a medias: los pasos 4 a 7 se hacen ya con sesión."""
+    """"Configura tu cuenta". La edad ya se comprobó en el esquema (MIN_ACCOUNT_AGE).
+    La cuenta nace con el registro a medias: después la app sube el borrador (persona y primer recuerdo)
+    y pide los datos personales, ya con sesión."""
     email = data.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Ya existe una cuenta con este correo.")
-    user = User(full_name=data.full_name.strip(), email=email, password_hash=hash_password(data.password),
-                birth_date=data.birth_date, username=username_from_email(email, db), onboarding_done=False)
+    username = username_from_email(email, db)
+    name = (data.full_name or "").strip()
+    user = User(full_name=name or name_from_email(email, username), email=email,
+                password_hash=hash_password(data.password), birth_date=data.birth_date, username=username,
+                onboarding_done=False)
     db.add(user)
     db.commit()
     later.add(send_email,
-        user.email, "Bienvenido a REHOMI", f"¡Hola, {first_name(user.full_name)}! Bienvenido a REHOMI",
+        user.email, "Bienvenido a REHOMI", f"¡Hola, {first_name(name)}! Bienvenido a REHOMI" if name else "¡Hola! Bienvenido a REHOMI",
         ["Ya tienes tu espacio privado para guardar los recuerdos con las personas que importan.",
          "Empieza añadiendo a tu primera persona y guarda una foto, un audio o una nota. "
          "Cuando esa persona se una a REHOMI y os conectéis, su cofre se abrirá."],

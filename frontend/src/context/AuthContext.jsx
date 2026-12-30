@@ -71,7 +71,7 @@ export function AuthProvider({ children }) {
       startSession(await api('/api/auth/login/2fa', { method: 'POST', body: { challenge, code } })),
     /** Tras cambiar la contraseña con un token antiguo, el servidor da uno nuevo para este dispositivo. */
     replaceToken: (token) => { if (token) tokenStore.set(token) },
-    // Paso 3 del registro: la cuenta nace con onboarding_done = false y la app sigue en /bienvenida
+    // "Configura tu cuenta" (registro): la cuenta nace con onboarding_done = false y la app sigue en /bienvenida
     register: async (data) => startSession(await api('/api/auth/register', { method: 'POST', body: data })),
     finishOnboarding: async () => setUser(await api('/api/me/onboarding', { method: 'POST' })),
     resetPassword: async (token, password) =>

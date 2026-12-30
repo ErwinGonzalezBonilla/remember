@@ -3,7 +3,6 @@ import { api } from '../../api/client'
 import BottomSheet from '../../components/BottomSheet'
 import Icon from '../../components/Icon'
 import { ErrorBox, Spinner } from '../../components/ui'
-import { formatMonthYear as monthYear } from '../../dates'
 
 /** Candado con un corazón (bloque del cofre de un menor). Decorativo. */
 function LockHeart() {
@@ -20,11 +19,10 @@ function LockHeart() {
 
 /**
  * Bloque del cofre de un menor (maqueta "El cofre de Allison"): explica que es un cofre de menor, cuándo
- * podrá abrirlo y deja preparar su invitación (enlace y código de un solo uso).
+ * podrá abrirlo (sin afirmar una edad: depende de su país; la interna es MINOR_ACCESS_AGE) y deja preparar su invitación (enlace y código de un solo uso).
  */
 export default function MinorChest({ person, name }) {
   const [open, setOpen] = useState(false)
-  const age = person.minor_access_age ?? 18
   return (
     <section className="minor-block" aria-labelledby="minor-title">
       <div className="minor-top">
@@ -32,27 +30,23 @@ export default function MinorChest({ person, name }) {
         <div className="minor-text">
           <h2 id="minor-title">El cofre de {name}</h2>
           <p>Es el cofre de un menor de edad.</p>
-          <p>Por seguridad y privacidad, {name} podrá abrir y administrar su cofre cuando cumpla la edad permitida en su país.</p>
+          <p>Por seguridad y privacidad, {name} podrá abrir y administrar su cofre cuando cumpla los requisitos de edad de su país.</p>
         </div>
       </div>
       <p className="minor-open">
         <Icon name="calendar" size={24} />
-        {person.minor_opens_at ? (
-          <span>Apertura estimada:<span className="minor-when"><strong>{age} años</strong> <small>({monthYear(person.minor_opens_at)})</small></span></span>
-        ) : (
-          <span>Apertura estimada:<span className="minor-when"><strong>Cuando cumpla {age} años</strong></span></span>
-        )}
+        <span>Apertura estimada:<span className="minor-when"><strong>Cuando cumpla los requisitos de edad de su país</strong></span></span>
       </p>
       <p className="minor-ask">¿Quieres que {name} se una a Rehomi cuando sea el momento?</p>
       <button type="button" className="btn btn-outline minor-invite" onClick={() => setOpen(true)} aria-haspopup="dialog">
         <Icon name="link" size={20} /> Preparar su invitación
       </button>
-      {open && <InviteSheet person={person} name={name} age={age} onClose={() => setOpen(false)} />}
+      {open && <InviteSheet person={person} name={name} onClose={() => setOpen(false)} />}
     </section>
   )
 }
 
-function InviteSheet({ person, name, age, onClose }) {
+function InviteSheet({ person, name, onClose }) {
   const [invite, setInvite] = useState(undefined)   // undefined: cargando · null: no hay ninguna
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -114,7 +108,7 @@ function InviteSheet({ person, name, age, onClose }) {
           </div>
           <p className="ob-info">
             <Icon name="shield" size={18} />
-            <span>Para usarla, {name} tendrá que crear su propia cuenta ({age} años o más). Solo sirve una vez y solo para este cofre.</span>
+            <span>Para usarla, {name} tendrá que crear su propia cuenta y cumplir los requisitos de edad de su país. Solo sirve una vez y solo para este cofre.</span>
           </p>
           <div className="invite-manage">
             {confirmNew ? (

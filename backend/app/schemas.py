@@ -37,7 +37,8 @@ def clean_milestone(v: str | None) -> str | None:
 
 # ---------- Auth ----------
 class RegisterIn(BaseModel):
-    full_name: str = Field(min_length=2, max_length=120)
+    # Se pide después de crear la cuenta ("Completa tus datos personales"): si no viene, sale del correo
+    full_name: str | None = Field(default=None, min_length=2, max_length=120)
     email: EmailStr
     password: Password
     accept_terms: bool
@@ -47,11 +48,10 @@ class RegisterIn(BaseModel):
     @classmethod
     def _old_enough(cls, v: date) -> date:
         from .ages import is_account_age
-        from .config import settings
         if v > date.today() or v.year < 1900:
             raise ValueError("Revisa tu fecha de nacimiento.")
         if not is_account_age(v):
-            raise ValueError(f"Para crear una cuenta en Rehomi necesitas tener {settings.min_account_age} años o más.")
+            raise ValueError("Para crear una cuenta en Rehomi tienes que cumplir los requisitos de edad de tu país.")
         return v
 
     @field_validator("accept_terms")
@@ -149,6 +149,7 @@ class UserOut(BaseModel):
     partner_person_id: int | None = None
     family: Family | None = None
     onboarding_done: bool = True       # False solo mientras el registro nuevo está a medias
+    onboarding_tour_pending: bool = False   # la guía del primer cofre está sin ver (Bloque B)
     last_name: str | None = None
     daily_questions: bool = True       # "Idea para hoy"
     date_format: str = "DD/MM/AAAA"
@@ -158,6 +159,11 @@ class UserOut(BaseModel):
     @classmethod
     def _default_true(cls, v):
         return True if v is None else v   # cuentas anteriores (onboarding) o sin preferencia guardada
+
+    @field_validator("onboarding_tour_pending", mode="before")
+    @classmethod
+    def _default_false(cls, v):
+        return bool(v)
 
     @field_validator("date_format", mode="before")
     @classmethod
@@ -180,12 +186,10 @@ def check_birthday(v: date | None) -> date | None:
     if v is None:
         return None
     from .ages import is_account_age
-    from .config import settings
     if v > date.today() or v.year < 1900:
         raise ValueError("Revisa la fecha de cumpleaños.")
     if not is_account_age(v):
-        raise ValueError(f"Con esa fecha tendrías menos de {settings.min_account_age} años, "
-                         f"la edad mínima para tener una cuenta en Rehomi.")
+        raise ValueError("Con esa fecha no cumplirías los requisitos de edad para tener una cuenta en Rehomi.")
     return v
 
 

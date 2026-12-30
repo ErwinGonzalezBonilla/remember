@@ -18,13 +18,13 @@ export function maskEmail(email = '') {
 }
 
 /** El último día en que se puede haber nacido para tener `years` años hoy (máximo del campo de cumpleaños). */
-function latestBirth(years) {
+export function latestBirth(years) {
   const t = new Date()
   return `${t.getFullYear() - years}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`
 }
 
 /** Hoja para cambiar el correo: correo nuevo + contraseña → código de 6 cifras enviado al correo nuevo. */
-function EmailSheet({ current, onClose, onChanged }) {
+export function EmailSheet({ current, onClose, onChanged }) {
   const [step, setStep] = useState('email')   // email | code
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -90,6 +90,20 @@ function EmailSheet({ current, onClose, onChanged }) {
   )
 }
 
+/** ¿Está libre el @usuario? { available, reason }. Se comprueba al dejar de escribir (el servidor lo vuelve a mirar al guardar). */
+export function useUsernameCheck(username, current) {
+  const [check, setCheck] = useState(null)
+  useEffect(() => {
+    if (!username || username === current) return setCheck(null)
+    if (!/^[a-z0-9_.]{3,30}$/.test(username)) return setCheck({ available: false, reason: 'De 3 a 30 caracteres: letras, números, punto o guion bajo.' })
+    const t = setTimeout(() => {
+      api(`/api/me/username-available?u=${encodeURIComponent(username)}`).then(setCheck).catch(() => setCheck(null))
+    }, 400)
+    return () => clearTimeout(t)
+  }, [username, current])
+  return check
+}
+
 /** Ajustes → Datos personales: foto, nombre, apellido, @usuario, correo y cumpleaños. */
 export default function PersonalData() {
   const { user, setUser } = useAuth()
@@ -104,7 +118,6 @@ export default function PersonalData() {
   const [saved, setSaved] = useState('')
   const [busy, setBusy] = useState(false)
   const [emailOpen, setEmailOpen] = useState(false)
-  const [nameCheck, setNameCheck] = useState(null)   // { available, reason }
   const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setSaved('') }
   const clear = (k) => () => { setForm((f) => ({ ...f, [k]: '' })); setSaved('') }
 
@@ -115,16 +128,7 @@ export default function PersonalData() {
     return () => URL.revokeObjectURL(url)
   }, [file])
 
-  // ¿Está libre el @usuario? Se comprueba al dejar de escribir (el servidor lo vuelve a mirar al guardar)
-  useEffect(() => {
-    const u = form.username
-    if (!u || u === user.username) return setNameCheck(null)
-    if (!/^[a-z0-9_.]{3,30}$/.test(u)) return setNameCheck({ available: false, reason: 'De 3 a 30 caracteres: letras, números, punto o guion bajo.' })
-    const t = setTimeout(() => {
-      api(`/api/me/username-available?u=${encodeURIComponent(u)}`).then(setNameCheck).catch(() => setNameCheck(null))
-    }, 400)
-    return () => clearTimeout(t)
-  }, [form.username, user.username])
+  const nameCheck = useUsernameCheck(form.username, user.username)
 
   async function pick(raw) {
     setError(''); setSaved('')
@@ -141,7 +145,7 @@ export default function PersonalData() {
     if (form.full_name.trim().length < 2) return setError('Escribe tu nombre (mínimo 2 caracteres).')
     if (!/^[a-z0-9_.]{3,30}$/.test(form.username)) return setError('El @usuario debe tener de 3 a 30 caracteres: letras, números, punto o guion bajo.')
     if (nameCheck && !nameCheck.available) return setError(nameCheck.reason || 'Ese @usuario no está disponible.')
-    if (form.birth_date && form.birth_date > latestBirth(minAge)) return setError(`Con esa fecha tendrías menos de ${minAge} años, la edad mínima para tener una cuenta.`)
+    if (form.birth_date && form.birth_date > latestBirth(minAge)) return setError('Con esa fecha no cumplirías los requisitos de edad para tener una cuenta.')
     setBusy(true); setError('')
     try {
       let updated = await api('/api/me/personal', {

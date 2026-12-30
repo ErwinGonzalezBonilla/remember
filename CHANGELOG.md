@@ -1,5 +1,18 @@
 # Rehomi · Registro de cambios
 
+## 30 de diciembre de 2026
+
+### Registro nuevo según el Manual Maestro
+- **Orden nuevo**: Bienvenida → ¿Con quién quieres compartir tu historia? (ninguna opción marcada) → Un espacio para cuidar su historia → ¿Cómo se llama? → Tu primera memoria → Conoce más de Rehomi → Rehomi Premium (dos pantallas) → Verificación de edad → Configura tu cuenta → Completa tus datos personales → **directo al cofre de esa persona**, no al inicio. Los cuatro primeros pasos llevan «Paso 1 de 4».
+- **Omitir** solo salta las pantallas informativas y el primer recuerdo; nunca borra el vínculo ni el nombre. La verificación de edad y la cuenta no se pueden omitir. Los datos personales también tienen «Omitir», como en la maqueta: se quedan el nombre y el @usuario sacados del correo.
+- **Primer recuerdo antes de tener cuenta**: una foto, un video, una nota de voz o una carta, que se revisa y se confirma. Se guarda en su cofre al crear la cuenta.
+- **Borrador en el dispositivo** (IndexedDB, nunca la contraseña): si se cierra la app, retoma en el mismo paso, con el archivo elegido. Al crear la cuenta se crean en orden la persona y el recuerdo, con progreso y reintentos; si falla, no se pierde nada y no se duplica al repetir.
+- **Premium es solo informativo**: precios marcados como provisionales, sin compra, sin prueba y sin nada que se active.
+- **Contraseña**: mínimo 8 caracteres, con letras y números (ya no exige mayúscula y minúscula). Vale también al cambiarla o restablecerla.
+- **Textos de edad**: la app ya no afirma una edad concreta; dice «cuando cumpla los requisitos de edad de su país» en el registro, el cofre de un menor, la invitación, los datos personales, la ayuda y los textos legales provisionales. `MIN_ACCOUNT_AGE` y `MINOR_ACCESS_AGE` siguen igual por dentro y el servidor lo sigue comprobando.
+- Servidor: el nombre es opcional al registrarse, y `onboarding_tour_pending` en el usuario queda en verdadero al terminar el registro, preparado para la guía del cofre (Bloque B).
+- `npm test` en `frontend` prueba el orden, lo que se puede omitir y la subida del borrador.
+
 ## 20 de diciembre de 2026
 
 ### Colección y Recomendaciones

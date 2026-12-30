@@ -32,7 +32,7 @@ rehomi/
         ├── context/AuthContext.jsx
         ├── components/         Logo, Icon, ui (botones, avatar, nav inferior…)
         ├── pages/auth/         Login, Recuperar, Restablecer
-        ├── pages/onboarding/   Registro en 7 pasos (/registro y /bienvenida) e invitación al cofre de un menor
+        ├── pages/onboarding/   Registro del Manual Maestro (/registro y /bienvenida; orden en flow.js, borrador en draft.js) e invitación al cofre de un menor
         ├── pages/legal/        Términos, Privacidad y Normas (textos provisionales en legalTexts.js)
         ├── pages/people/       Tus personas, Añadir/editar persona, Cofre (línea de tiempo)
         ├── pages/memories/     Galería con filtros, Nuevo recuerdo (con etiquetas y grabadora), Detalle
@@ -53,7 +53,7 @@ uvicorn app.main:app --reload
 ```
 API en http://localhost:8000 · documentación interactiva en http://localhost:8000/docs
 
-Tests: `pytest -q`
+Tests: `pytest -q` (backend) y `npm test` en `frontend` (registro)
 
 ### Frontend
 ```bash
@@ -98,7 +98,7 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 - Multimedia: lista blanca de formatos, límite de tamaño (`MAX_UPLOAD_MB`) y nombres aleatorios.
 - **Ideas privadas por defecto:** una idea solo sale del servidor para su autor; para la otra persona, solo si está compartida y estáis conectados (si no, *404*). Solo su autor puede cambiarla.
 - Eliminar cuenta borra sus recuerdos, ideas, personas, comentarios y reacciones.
-- **Edades en un solo sitio** (`backend/app/config.py`, provisionales hasta que el cliente las confirme): `MIN_ACCOUNT_AGE` (18) para crear una cuenta y `MINOR_ACCESS_AGE` (18) para que un hijo o hija abra su cofre. Se cambian ahí o con variables de entorno; el frontend las lee de `GET /api/auth/config`.
+- **Edades en un solo sitio** (`backend/app/config.py`, provisionales hasta que el cliente las confirme): `MIN_ACCOUNT_AGE` (18) para crear una cuenta y `MINOR_ACCESS_AGE` (18) para que un hijo o hija abra su cofre. Se cambian ahí o con variables de entorno; el frontend las lee de `GET /api/auth/config`. En pantalla no se afirma ninguna edad: «los requisitos de edad de su país».
 - **Cofre de un menor:** nadie se conecta con él por @usuario, QR o solicitud (el servidor responde *403*); solo con la invitación que prepara su padre o madre, que exige una cuenta propia y sirve una vez. Al aceptarla, el cofre se conecta y deja de ser de menor. Cada padre o madre tiene su propio cofre del menor.
 - Las cuentas anteriores al registro nuevo quedan marcadas como terminadas en la migración automática: no ven la bienvenida.
 

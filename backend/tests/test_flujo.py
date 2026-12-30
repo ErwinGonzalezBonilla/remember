@@ -1,4 +1,5 @@
 """Flujo del MVP: registro → perfil → personas → recuerdos etiquetados → cofre → reacciones/comentarios → privacidad."""
+import json
 import os
 import tempfile
 
@@ -30,7 +31,7 @@ def test_validaciones_de_registro_y_login():
 
     r = client.post("/api/auth/register", json={
         "full_name": "Ana", "email": "ana@x.com", "password": "corta", "birth_date": ADULT, "accept_terms": True})
-    assert r.status_code == 422 and "mayúscula" in r.json()["detail"]
+    assert r.status_code == 422 and "un número" in r.json()["detail"]
 
     r = client.post("/api/auth/register", json={
         "full_name": "Ana", "email": "ana@x.com", "password": PW, "birth_date": ADULT, "accept_terms": False})
@@ -2066,7 +2067,7 @@ def test_registro_menor_de_edad_rechazado_en_el_servidor():
     body = {"full_name": "Nico", "email": "nico.fase2@x.com", "password": PW, "accept_terms": True}
     # un día antes de cumplir la edad mínima
     r = client.post("/api/auth/register", json={**body, "birth_date": _years_ago(settings.min_account_age, days=1)})
-    assert r.status_code == 422 and f"{settings.min_account_age} años" in r.json()["detail"]
+    assert r.status_code == 422 and "requisitos de edad de tu país" in r.json()["detail"]
     assert client.post("/api/auth/register", json={**body, "birth_date": "2999-01-01"}).status_code == 422
     assert client.post("/api/auth/register", json=body).status_code == 422          # sin fecha
     # el día que la cumple, sí; la fecha queda guardada y el @usuario sale del correo
@@ -2184,3 +2185,63 @@ def test_invitacion_de_un_solo_uso_anulable_y_que_conecta():
     # un solo uso
     assert client.post(f"/api/invites/{inv2['code']}/accept", headers=extra).status_code == 404
     assert client.get(f"/api/invites/{inv2['code']}").status_code == 404
+
+
+# ---------- Bloque A: registro según el Manual Maestro ----------
+def test_registro_completo_en_el_orden_nuevo():
+    """Lo que envía la app: cuenta (sin nombre) → persona y primer recuerdo del borrador → datos personales → cofre."""
+    birth = _years_ago(30)
+    r = client.post("/api/auth/register", json={
+        "email": "Marta.Ruiz@x.com", "password": "clave1234", "birth_date": birth, "accept_terms": True})
+    assert r.status_code == 201, r.text
+    u = r.json()["user"]
+    # nombre provisional sacado del correo hasta los datos personales; todavía sin guía
+    assert u["full_name"] == "Marta" and u["username"] == "marta.ruiz"
+    assert u["onboarding_done"] is False and u["onboarding_tour_pending"] is False
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    kid = add_person(h, "Lía", "hijo/a", nickname="Lili", birth_date=_years_ago(3))
+    assert kid["is_minor"] is True
+    up = client.post("/api/uploads", headers=h, json={"kind": "photo", "content_type": "image/jpeg", "size": 9}).json()
+    put = client.put(up["upload_url"], headers=up.get("headers") or {}, content=b"\xff\xd8\xff fake")
+    assert put.status_code < 300, put.text
+    key = up.get("key") or put.json()["key"]
+    r = client.post("/api/memories", headers=h, data={
+        "kind": "photo", "title": "Nuestro primer recuerdo", "person_ids": str(kid["id"]),
+        "media_keys": json.dumps([{"key": key, "kind": "photo"}])})
+    assert r.status_code == 201, r.text
+
+    r = client.patch("/api/me", headers=h, json={
+        "full_name": "Marta Ruiz", "username": "martita", "birth_date": None, "bio": "Mamá de Lía"})
+    assert r.status_code == 200, r.text
+    assert r.json()["bio"] == "Mamá de Lía" and r.json()["birth_date"] is None
+    # al terminar queda pendiente la guía del cofre (Bloque B); repetirlo no cambia nada
+    for _ in range(2):
+        u = client.post("/api/me/onboarding", headers=h).json()
+        assert u["onboarding_done"] is True and u["onboarding_tour_pending"] is True
+    # el cofre al que se entra ya tiene el primer recuerdo
+    chest = client.get(f"/api/memories?person_id={kid['id']}", headers=h).json()
+    assert [m["title"] for m in chest] == ["Nuestro primer recuerdo"]
+
+
+def test_contrasena_con_letras_y_numeros():
+    body = {"birth_date": ADULT, "accept_terms": True}
+    for i, (pw, ok) in enumerate([("clave1234", True), ("ÑANDÚES12", True), ("solamenteletras", False),
+                                  ("1234567890", False), ("corta1", False)]):
+        r = client.post("/api/auth/register", json={**body, "email": f"pw{i}@x.com", "password": pw})
+        assert (r.status_code == 201) is ok, (pw, r.text)
+    # el correo sin letras seguidas usa el @usuario como nombre provisional
+    r = client.post("/api/auth/register", json={**body, "email": "a1@x.com", "password": PW})
+    assert r.json()["user"]["full_name"] == r.json()["user"]["username"]
+
+
+def test_las_cuentas_anteriores_no_tienen_la_guia_pendiente():
+    from sqlalchemy import text
+    from app.database import add_missing_columns, engine
+    h = register("Veterana", "veterana@x.com")
+    client.post("/api/me/onboarding", headers=h)
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE users DROP COLUMN onboarding_tour_pending"))
+    add_missing_columns()
+    me = client.get("/api/me", headers=h).json()
+    assert me["onboarding_done"] is True and me["onboarding_tour_pending"] is False

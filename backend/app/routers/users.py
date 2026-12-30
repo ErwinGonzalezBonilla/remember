@@ -57,9 +57,11 @@ def update_me(data: UserUpdate, user: User = Depends(get_current_user), db: Sess
 
 @router.post("/onboarding", response_model=UserOut)
 def finish_onboarding(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Último paso del registro (o "Omitir"): desde aquí la app ya no vuelve a la bienvenida."""
+    """Último paso del registro: desde aquí la app ya no vuelve a la bienvenida y entra al cofre recién creado,
+    con su guía pendiente (Bloque B)."""
     if not user.onboarding_done:
         user.onboarding_done = True
+        user.onboarding_tour_pending = True
         db.commit()
     return user
 

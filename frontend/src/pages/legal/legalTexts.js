@@ -6,7 +6,7 @@
  * No contienen cláusulas legales: solo describen, en llano, cómo funciona la app hoy.
  */
 
-export const LEGAL_UPDATED = '20 de diciembre de 2026'
+export const LEGAL_UPDATED = '30 de diciembre de 2026'
 
 export const LEGAL = {
   terminos: {
@@ -22,8 +22,8 @@ export const LEGAL = {
       {
         title: 'Quién puede crear una cuenta',
         body: [
-          'Para crear una cuenta hay que tener la edad mínima que indica la app al registrarse. Te pedimos tu fecha de nacimiento para comprobarlo.',
-          'Los hijos e hijas menores no tienen cuenta: su padre o su madre administra su cofre hasta que puedan abrirlo con su propia invitación.',
+          'Para crear una cuenta hay que cumplir los requisitos de edad de tu país. Te pedimos tu fecha de nacimiento para comprobarlo.',
+          'Los hijos e hijas menores no tienen cuenta: su padre o su madre administra su cofre hasta que cumplan los requisitos de edad de su país y puedan abrirlo con su propia invitación.',
         ],
       },
       {
@@ -58,7 +58,7 @@ export const LEGAL = {
       {
         title: 'Los recuerdos de tus hijos e hijas',
         body: [
-          'El cofre de un hijo o hija menor lo administras tú. Nadie puede conectarse con él salvo con la invitación que preparas desde su cofre, y solo con una cuenta propia.',
+          'El cofre de un hijo o hija menor lo administras tú. Nadie puede conectarse con él salvo con la invitación que preparas desde su cofre, y solo con una cuenta propia, cuando cumpla los requisitos de edad de su país.',
         ],
       },
       {

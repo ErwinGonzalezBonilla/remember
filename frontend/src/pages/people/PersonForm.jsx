@@ -169,8 +169,8 @@ export default function PersonForm() {
               <span className="push-text">
                 <strong id="minor-label">Cofre de un menor</strong>
                 <small id="minor-help">
-                  Solo se puede conectar con la invitación que preparas desde su cofre. Desactívalo si ya es mayor de edad
-                  y quieres conectaros como siempre.
+                  Solo se puede conectar con la invitación que preparas desde su cofre. Desactívalo si ya cumple los
+                  requisitos de edad de su país y quieres conectaros como siempre.
                 </small>
               </span>
               <button type="button" role="switch" aria-checked={Boolean(form.is_minor)} aria-labelledby="minor-label"
