@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from .. import linkpreview
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
+from ..i18n import tr
 from ..later import Later, get_later
 from ..models import CollectionItem, LinkPreviewLog, Notification, Person, Song, User
 from ..plan import requires
@@ -24,9 +25,7 @@ from ..schemas import CollectionIn, CollectionOut, CollectionUpdate, LinkPreview
 router = APIRouter(prefix="/api", tags=["colección"])
 
 PREVIEWS_PER_HOUR = 30   # vistas previas descargadas por usuario y hora (las de la caché no cuentan)
-TOO_MANY = "Espera un poco antes de añadir más enlaces: has añadido muchos en poco rato."
 
-CATEGORY_LABEL = {"musica": "Música y dedicatorias", "videos": "Videos", "aprendizaje": "Aprendizaje", "otros": "Otros"}
 
 
 def chest_items(person: Person, user: User):
@@ -52,7 +51,7 @@ def to_out(item: CollectionItem, user: User, names: dict[int, str]) -> Collectio
 def _own_item(item_id: int, user: User, db: Session) -> CollectionItem:
     item = db.get(CollectionItem, item_id)
     if not item or item.author_id != user.id:
-        raise HTTPException(404, "No encontrado.")
+        raise HTTPException(404, tr("errores.no-encontrado"))
     return item
 
 
@@ -66,7 +65,7 @@ def check_preview_limit(url: str, user: User, db: Session):
     recent = db.scalar(select(func.count(LinkPreviewLog.id)).where(LinkPreviewLog.user_id == user.id)) or 0
     if recent >= PREVIEWS_PER_HOUR:
         db.commit()
-        raise HTTPException(429, TOO_MANY)
+        raise HTTPException(429, tr("errores.muchos-enlaces"))
     db.add(LinkPreviewLog(user_id=user.id))
     db.commit()
 
@@ -118,9 +117,10 @@ def notify_added(item: CollectionItem, person: Person, user: User, db: Session, 
     db.add(Notification(user_id=person.linked_user_id, actor_id=user.id, kind="collection", collection_item_id=item.id))
     db.commit()
     first = user.full_name.split(" ")[0]
+    item_title, category = item.title, f"push.categoria-{item.category}"
     emoji = " 🎵" if item.category == "musica" else ""
-    send_push(db, [person.linked_user_id], f"{first} añadió algo a vuestra colección{emoji}",
-              " · ".join(x for x in (item.title, CATEGORY_LABEL[item.category]) if x), f"/personas/{theirs}/coleccion",
+    send_push(db, [person.linked_user_id], lambda lang: tr("push.coleccion", lang, name=first) + emoji,
+              lambda lang: " · ".join(x for x in (item_title, tr(category, lang)) if x), f"/personas/{theirs}/coleccion",
               tag=f"collection-{user.id}", later=later)
 
 

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api/client'
 import Icon from '../../components/Icon'
+import { t } from '../../i18n/index.js'
 
 /** Las seis reacciones de la app. (El servidor acepta también las antiguas 😀 y 😢, que se siguen contando.) */
 export const REACTIONS = [
-  { e: '❤️', label: 'Me encanta' }, { e: '😍', label: 'Qué bonito' }, { e: '😂', label: 'Me hace reír' },
-  { e: '🥰', label: 'Qué ternura' }, { e: '😮', label: 'Me sorprende' }, { e: '👏', label: 'Bravo' },
+  { e: '❤️', get label() { return t('recuerdos:me-encanta') } }, { e: '😍', get label() { return t('recuerdos:que-bonito') } }, { e: '😂', get label() { return t('recuerdos:me-hace-reir') } },
+  { e: '🥰', get label() { return t('recuerdos:que-ternura') } }, { e: '😮', get label() { return t('recuerdos:me-sorprende') } }, { e: '👏', get label() { return t('recuerdos:bravo') } },
 ]
 const HEART = '❤️'
 const LONG_PRESS_MS = 400
@@ -114,7 +115,7 @@ export function ReactionButton({ memory, onChange }) {
       {open && (
         <>
           <div className="react-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className="react-bar glass-dark" role="menu" aria-label="Elige una reacción">
+          <div className="react-bar glass-dark" role="menu" aria-label={t('recuerdos:elige-una-reaccion')}>
             {REACTIONS.map(({ e, label }) => (
               <button key={e} type="button" role="menuitemradio" aria-checked={mine === e} data-emoji={e}
                 className={`react-opt ${hover === e ? 'hover' : ''} ${mine === e ? 'on' : ''}`}
@@ -126,13 +127,13 @@ export function ReactionButton({ memory, onChange }) {
         </>
       )}
       <button type="button" className={`react-btn glass-dark ${mine ? 'on' : ''}`}
-        aria-label={mine ? `Tu reacción: ${mine}. Toca para quitarla; mantén pulsado para cambiarla` : 'Darle ❤️. Mantén pulsado para elegir otra reacción'}
+        aria-label={mine ? t('recuerdos:tu-reaccion-toca-para-quitarla-manten', { mine }) : t('recuerdos:darle-manten-pulsado-para-elegir-otra')}
         aria-haspopup="menu" aria-expanded={open}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}
         onContextMenu={(e) => e.preventDefault()} onKeyDown={onKeyDown}>
         {mine ? <span className="react-emoji">{mine}</span> : <Icon name="heart" size={26} />}
       </button>
-      {total > 0 && <span className="react-count" aria-label={`${total} ${total === 1 ? 'reacción' : 'reacciones'}`}>{total}</span>}
+      {total > 0 && <span className="react-count" aria-label={t('comun:n-reacciones', { count: total })}>{total}</span>}
     </div>
   )
 }
@@ -141,7 +142,7 @@ export function ReactionButton({ memory, onChange }) {
 export function ReactionRow({ memory, onChange }) {
   const react = useReaction(memory, onChange)
   return (
-    <div className="react-row" role="group" aria-label="Reacciones">
+    <div className="react-row" role="group" aria-label={t('recuerdos:reacciones')}>
       {REACTIONS.map(({ e, label }) => {
         const n = memory.reactions?.[e] || 0
         const on = memory.my_reaction === e

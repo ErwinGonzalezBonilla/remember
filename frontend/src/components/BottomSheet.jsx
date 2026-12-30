@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import Icon from './Icon'
 import { useSheetDrag } from '../pages/memories/CommentsSheet'
+import { t } from '../i18n/index.js'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -48,7 +49,7 @@ export default function BottomSheet({ title, onClose, children, className = '' }
         <div className="sheet-body">
           <header className="day-head">
             <h2 id={titleId} className="sheet-title" tabIndex={-1}>{title}</h2>
-            <button type="button" className="icon-btn day-close" onClick={onClose} aria-label="Cerrar"><Icon name="x" size={20} /></button>
+            <button type="button" className="icon-btn day-close" onClick={onClose} aria-label={t('comun:cerrar')}><Icon name="x" size={20} /></button>
           </header>
           {children}
         </div>

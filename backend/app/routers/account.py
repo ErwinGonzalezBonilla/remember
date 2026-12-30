@@ -12,6 +12,7 @@ from .. import twofactor
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user
+from ..i18n import lang_of, tr
 from ..later import Later, get_later
 from ..mailer import first_name, send_email
 from ..models import EmailChange, RecoveryCode, User, UserSession
@@ -20,7 +21,7 @@ from ..ratelimit import check_password
 from ..schemas import (EmailChangeIn, EmailConfirmIn, PasswordConfirmIn, PersonalIn, PreferencesIn, SessionOut,
                        TwoFactorCodeIn, UserOut)
 from ..security import (encrypt, decrypt, hash_email_code, hash_recovery_code, new_email_code, new_recovery_codes)
-from ..sessions import aware, revoke_sessions
+from ..sessions import aware, device_text, revoke_sessions
 from ..usage import measure_missing, usage
 
 router = APIRouter(prefix="/api/me", tags=["ajustes"])
@@ -37,7 +38,7 @@ def update_personal(data: PersonalIn, user: User = Depends(get_current_user), db
     El correo se cambia aparte, con código (POST /api/me/email)."""
     if data.username != user.username and db.scalar(
             select(User.id).where(User.username == data.username, User.id != user.id)):
-        raise HTTPException(409, f"El @{data.username} ya está en uso. Prueba con otro.")
+        raise HTTPException(409, tr("errores.usuario-en-uso", username=data.username))
     user.full_name = data.full_name.strip()
     user.last_name = (data.last_name or "").strip() or None
     user.username = data.username
@@ -55,7 +56,7 @@ def username_available(u: str, user: User = Depends(get_current_user), db: Sessi
     except ValueError as e:
         return {"available": False, "reason": str(e)}
     taken = db.scalar(select(User.id).where(User.username == name, User.id != user.id))
-    return {"available": not taken, "reason": f"El @{name} ya está en uso." if taken else None}
+    return {"available": not taken, "reason": tr("errores.usuario-ocupado", username=name) if taken else None}
 
 
 # ---------- Cambiar el correo (con código al correo nuevo) ----------
@@ -65,14 +66,14 @@ def request_email_change(data: EmailChangeIn, later: Later = Depends(get_later),
     check_password(user, data.password, db)
     new = data.new_email.lower()
     if new == user.email:
-        raise HTTPException(400, "Ese ya es tu correo.")
+        raise HTTPException(400, tr("errores.ese-ya-es-tu-correo"))
     if db.scalar(select(User.id).where(User.email == new)):
-        raise HTTPException(409, "Ya existe una cuenta con este correo.")
+        raise HTTPException(409, tr("errores.ya-existe-una-cuenta-con-este-correo"))
     hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
     recent = db.scalar(select(func.count(EmailChange.id))
                        .where(EmailChange.user_id == user.id, EmailChange.created_at >= hour_ago))
     if recent >= EMAIL_CODES_PER_HOUR:
-        raise HTTPException(429, "Has pedido muchos códigos. Espera un rato y vuelve a intentarlo.")
+        raise HTTPException(429, tr("errores.has-pedido-muchos-codigos-espera-un-rato-y"))
     # Solo vale el último código
     db.execute(update(EmailChange).where(EmailChange.user_id == user.id, EmailChange.done.is_(False)).values(done=True))
     change = EmailChange(user_id=user.id, new_email=new, code_hash="",
@@ -82,12 +83,13 @@ def request_email_change(data: EmailChangeIn, later: Later = Depends(get_later),
     code = new_email_code()
     change.code_hash = hash_email_code(change.id, code)
     db.commit()
-    later.add(send_email, new, f"{code} es tu código de Rehomi", "Confirma tu nuevo correo",
-              [f"Hola, {first_name(user.full_name)}. Para usar este correo en tu cuenta de Rehomi, escribe este código en la app:",
+    lang = lang_of(user)
+    later.add(send_email, new, tr("correo.codigo-asunto", lang, code=code), tr("correo.cambio-titulo", lang),
+              [tr("correo.cambio-texto", lang, name=first_name(user.full_name)),
                f'<span style="font-size:30px;font-weight:800;letter-spacing:6px">{code}</span>',
-               f"Caduca en <b>{EMAIL_CODE_MINUTES} minutos</b>."],
-              footer="Si no has pedido este cambio, ignora este correo: no cambiará nada.")
-    return {"message": f"Te hemos enviado un código a {new}.", "expires_minutes": EMAIL_CODE_MINUTES}
+               tr("correo.caduca", lang, minutes=EMAIL_CODE_MINUTES)],
+              footer=tr("correo.cambio-pie", lang), lang=lang)
+    return {"message": tr("errores.codigo-enviado", email=new), "expires_minutes": EMAIL_CODE_MINUTES}
 
 
 @router.post("/email/confirm", response_model=UserOut)
@@ -96,28 +98,29 @@ def confirm_email_change(data: EmailConfirmIn, later: Later = Depends(get_later)
     change = db.scalar(select(EmailChange).where(EmailChange.user_id == user.id, EmailChange.done.is_(False))
                        .order_by(EmailChange.id.desc()))
     if not change:
-        raise HTTPException(400, "No hay ningún cambio de correo pendiente. Pide un código nuevo.")
+        raise HTTPException(400, tr("errores.no-hay-ningun-cambio-de-correo-pendiente-pide-un"))
     if aware(change.expires_at) < datetime.now(timezone.utc):
-        raise HTTPException(400, "El código ha caducado. Pide uno nuevo.")
+        raise HTTPException(400, tr("errores.el-codigo-ha-caducado-pide-uno-nuevo"))
     if change.attempts >= EMAIL_CODE_ATTEMPTS:
-        raise HTTPException(400, "Has agotado los intentos. Pide un código nuevo.")
+        raise HTTPException(400, tr("errores.has-agotado-los-intentos-pide-un-codigo-nuevo"))
     if hash_email_code(change.id, data.code) != change.code_hash:
         change.attempts += 1
         db.commit()
         left = EMAIL_CODE_ATTEMPTS - change.attempts
-        raise HTTPException(400, f"El código no es correcto. Te quedan {left} intentos." if left
-                            else "El código no es correcto. Has agotado los intentos: pide un código nuevo.")
+        raise HTTPException(400, tr("errores.codigo-incorrecto", n=left) if left
+                            else tr("errores.el-codigo-no-es-correcto-has-agotado-los"))
     if db.scalar(select(User.id).where(User.email == change.new_email, User.id != user.id)):
-        raise HTTPException(409, "Ya existe una cuenta con este correo.")
+        raise HTTPException(409, tr("errores.ya-existe-una-cuenta-con-este-correo"))
     old = user.email
     user.email = change.new_email
     db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))   # los enviados al correo antiguo
     change.done = True
     db.commit()
-    later.add(send_email, old, "Has cambiado el correo de tu cuenta", "El correo de tu cuenta ha cambiado",
-              [f"Hola, {first_name(user.full_name)}. El correo de tu cuenta de Rehomi es ahora <b>{escape(user.email)}</b>.",
-               "Desde ahora, los avisos y la recuperación de la contraseña irán a ese correo."],
-              footer="Si no has sido tú, escríbenos cuanto antes respondiendo a este correo.")
+    lang = lang_of(user)
+    later.add(send_email, old, tr("correo.cambiado-asunto", lang), tr("correo.cambiado-titulo", lang),
+              [tr("correo.cambiado-texto", lang, name=first_name(user.full_name), email=escape(user.email)),
+               tr("correo.cambiado-desde-ahora", lang)],
+              footer=tr("correo.cambiado-pie", lang), lang=lang)
     return user
 
 
@@ -128,6 +131,8 @@ def update_preferences(data: PreferencesIn, user: User = Depends(get_current_use
         user.daily_questions = data.daily_questions
     if data.date_format is not None:
         user.date_format = data.date_format
+    if data.language is not None:
+        user.language = data.language
     db.commit()
     return user
 
@@ -158,7 +163,7 @@ def security_overview(user: User = Depends(get_current_user)):
 def two_factor_setup(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Paso 1: un secreto nuevo para el QR. Solo se devuelve aquí, ANTES de activarla."""
     if user.totp_enabled_at:
-        raise HTTPException(400, "La verificación en dos pasos ya está activada.")
+        raise HTTPException(400, tr("errores.la-verificacion-en-dos-pasos-ya-esta-activada"))
     secret = pyotp.random_base32()
     user.totp_pending = encrypt(secret)
     db.commit()
@@ -169,13 +174,13 @@ def two_factor_setup(user: User = Depends(get_current_user), db: Session = Depen
 def two_factor_enable(data: TwoFactorCodeIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Paso 2: con el primer código de la app queda activada. Devuelve los 8 códigos de recuperación (una sola vez)."""
     if user.totp_enabled_at:
-        raise HTTPException(400, "La verificación en dos pasos ya está activada.")
+        raise HTTPException(400, tr("errores.la-verificacion-en-dos-pasos-ya-esta-activada"))
     secret = decrypt(user.totp_pending) if user.totp_pending else None
     if not secret:
-        raise HTTPException(400, "Vuelve a empezar: escanea el código QR otra vez.")
+        raise HTTPException(400, tr("errores.vuelve-a-empezar-escanea-el-codigo-qr-otra-vez"))
     user.totp_last_timecode = None
     if not twofactor.verify_setup(db, user, secret, data.code):
-        raise HTTPException(400, "El código no es correcto. Comprueba que la hora del móvil esté bien y vuelve a intentarlo.")
+        raise HTTPException(400, tr("errores.el-codigo-no-es-correcto-comprueba-que-la-hora"))
     codes = new_recovery_codes()
     user.totp_secret = user.totp_pending
     user.totp_pending = None
@@ -202,7 +207,7 @@ def two_factor_new_codes(data: PasswordConfirmIn, user: User = Depends(get_curre
     """8 códigos nuevos; los anteriores dejan de valer."""
     check_password(user, data.password, db)
     if not user.totp_enabled_at:
-        raise HTTPException(400, "Primero activa la verificación en dos pasos.")
+        raise HTTPException(400, tr("errores.primero-activa-la-verificacion-en-dos-pasos"))
     codes = new_recovery_codes()
     user.totp_recovery = [hash_recovery_code(c) for c in codes]
     db.commit()
@@ -216,7 +221,7 @@ def list_sessions(request: Request, user: User = Depends(get_current_user), db: 
     rows = db.scalars(select(UserSession).where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
                       .order_by(UserSession.last_used_at.desc()))
     cutoff = datetime.now(timezone.utc) - timedelta(minutes=settings.access_token_minutes)
-    out = [SessionOut(id=s.id, device=s.device, city=s.city, created_at=aware(s.created_at),
+    out = [SessionOut(id=s.id, device=device_text(s.device), city=s.city, created_at=aware(s.created_at),
                       last_used_at=aware(s.last_used_at), current=s.id == current)
            for s in rows if s.id == current or aware(s.created_at) > cutoff]   # las caducadas ya no se muestran
     out.sort(key=lambda s: not s.current)
@@ -227,7 +232,7 @@ def list_sessions(request: Request, user: User = Depends(get_current_user), db: 
 def close_session(session_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     s = db.get(UserSession, session_id)
     if not s or s.user_id != user.id:
-        raise HTTPException(404, "Sesión no encontrada.")
+        raise HTTPException(404, tr("errores.sesion-no-encontrada"))
     if not s.revoked_at:
         s.revoked_at = datetime.now(timezone.utc)
         db.commit()
@@ -237,7 +242,7 @@ def close_session(session_id: int, user: User = Depends(get_current_user), db: S
 def close_other_sessions(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     current = request.state.session_id
     if current is None:
-        raise HTTPException(400, "Actualiza la app y vuelve a intentarlo.")
+        raise HTTPException(400, tr("errores.actualiza-la-app-y-vuelve-a-intentarlo"))
     revoke_sessions(db, user, keep=current)
     db.commit()
-    return {"message": "Hemos cerrado la sesión en tus otros dispositivos."}
+    return {"message": tr("errores.hemos-cerrado-la-sesion-en-tus-otros")}

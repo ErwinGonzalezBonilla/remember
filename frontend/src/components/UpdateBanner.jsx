@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { t } from '../i18n/index.js'
+import { useLanguage } from '../i18n/load'
 
 /* global __APP_VERSION__ */
 const CURRENT = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'
@@ -25,6 +27,7 @@ export async function updateNow() {
 /** Aviso "Hay una versión nueva de Rehomi": la app comprueba si se ha publicado otra versión. */
 export default function UpdateBanner() {
   const [available, setAvailable] = useState(false)
+  useLanguage()   // se repinta al cambiar de idioma
 
   useEffect(() => {
     if (import.meta.env.DEV) return
@@ -44,8 +47,8 @@ export default function UpdateBanner() {
   if (!available) return null
   return (
     <div className="update-banner glass glass-thick" role="status">
-      <span><strong>Hay una versión nueva de Rehomi</strong><small>Toca para ver los últimos cambios</small></span>
-      <button type="button" className="btn btn-sm" onClick={updateNow}>Actualizar</button>
+      <span><strong>{t('comun:hay-una-version-nueva-de-rehomi')}</strong><small>{t('comun:toca-para-ver-los-ultimos-cambios')}</small></span>
+      <button type="button" className="btn btn-sm" onClick={updateNow}>{t('comun:actualizar')}</button>
     </div>
   )
 }

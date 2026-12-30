@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
+import { formatNumber, t } from '../../i18n/index.js'
 
 /** Sección de Ajustes: título y tarjeta con sus filas (como en la maqueta). */
 export function SetSection({ title, children, id }) {
@@ -94,13 +95,13 @@ export function SetHero({ icon, title, text, tone = 'coral', children }) {
   )
 }
 
-/** "1,2 GB", "350 MB", "12 KB" (con coma decimal, como en español). */
+/** "1,2 GB", "350 MB", "12 KB" (con el decimal de cada idioma). */
 export function formatBytes(bytes = 0) {
   const units = [['GB', 1024 ** 3], ['MB', 1024 ** 2], ['KB', 1024]]
   for (const [unit, size] of units) {
     if (bytes >= size) {
       const n = bytes / size
-      return `${(n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString('es-ES')} ${unit}`
+      return `${formatNumber(n, n >= 100 ? 0 : 1)} ${unit}`
     }
   }
   return `${bytes} B`
@@ -111,7 +112,7 @@ export function StorageBar({ used, limit }) {
   const pct = limit ? Math.min(100, (used / limit) * 100) : 0
   return (
     <div className="storage-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}
-      aria-valuetext={`${formatBytes(used)} de ${formatBytes(limit)}`}>
+      aria-valuetext={t('ajustes:espacio-usado', { used: formatBytes(used), limit: formatBytes(limit) })}>
       <span style={{ width: `${Math.max(pct, used ? 2 : 0)}%` }} />
     </div>
   )

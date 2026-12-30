@@ -13,6 +13,7 @@ from fastapi import HTTPException, UploadFile
 
 from . import filecheck, r2
 from .config import settings
+from .i18n import tr
 from .plan import MAX_MINUTES
 
 ALLOWED = {
@@ -43,8 +44,6 @@ EXT = {
 # Máximo por archivo con la subida directa (R2, o disco en local)
 LIMITS_MB = {"photo": 25, "audio": 50, "video": 300}
 VERCEL_MAX_MB = 4  # sin R2, en Vercel cada petición admite como mucho 4,5 MB
-ONE = {"photo": "una foto", "audio": "un audio", "video": "un video"}
-LABEL = {"photo": "las fotos", "audio": "las notas de voz", "video": "los videos"}
 
 
 def upload_limit_mb(kind: str) -> int:
@@ -55,9 +54,10 @@ def upload_limit_mb(kind: str) -> int:
 
 def too_big_message(kind: str, size: int) -> str:
     limit = upload_limit_mb(kind)
+    mb = f"{size / 1024 / 1024:.1f}"
     if limit == VERCEL_MAX_MB and LIMITS_MB[kind] > VERCEL_MAX_MB:
-        return f"El archivo pesa {size / 1024 / 1024:.1f} MB. Por ahora el máximo es {limit} MB por archivo."
-    return f"El archivo pesa {size / 1024 / 1024:.1f} MB. El máximo para {LABEL[kind]} es {limit} MB."
+        return tr("errores.archivo-pesa-por-ahora", size=mb, max=limit)
+    return tr("errores.archivo-pesa", size=mb, what=tr("archivos.las-" + kind), max=limit)
 
 
 async def store_bytes(data: bytes, content_type: str, kind: str, path: str) -> str:
@@ -90,25 +90,25 @@ def check_content(kind: str, src: filecheck.Source):
     """El tipo real, por el contenido del archivo, y su duración si se puede leer. 422 si no es lo que dice ser."""
     head = src.read(0, filecheck.HEAD)
     if not filecheck.is_kind(head, kind):
-        raise HTTPException(422, f"Este archivo no es {ONE[kind]} que podamos guardar. Prueba con otro.")
+        raise HTTPException(422, tr("errores.archivo-no-es", what=tr("archivos.una-" + kind)))
     limit = MAX_MINUTES.get(kind)
     seconds = filecheck.duration_of(src, head) if limit else None
     if seconds and seconds > limit * 60 + 1:
-        raise HTTPException(422, f"Dura demasiado: el máximo para {LABEL[kind]} es {limit} minutos.")
+        raise HTTPException(422, tr("errores.dura-demasiado", what=tr("archivos.las-" + kind), max=limit))
 
 
 async def save_media(file: UploadFile, kind: str, folder: str) -> str:
     """Subida antigua por FormData (pasa por el servidor). Se mantiene para no romper nada."""
     ct = normalize_type(file.content_type)
     if ct not in ALLOWED.get(kind, set()):
-        raise HTTPException(422, f"Formato no permitido para {kind}: {file.content_type}.")
+        raise HTTPException(422, tr("errores.formato", kind=tr("archivos.tipo-" + kind), type=file.content_type or tr("errores.desconocido")))
 
     data = await file.read()
     max_bytes = settings.max_upload_mb * 1024 * 1024
     if len(data) > max_bytes:
-        raise HTTPException(413, f"El archivo supera el límite de {settings.max_upload_mb} MB.")
+        raise HTTPException(413, tr("errores.archivo-supera", max=settings.max_upload_mb))
     if not data:
-        raise HTTPException(422, "El archivo está vacío.")
+        raise HTTPException(422, tr("errores.el-archivo-esta-vacio"))
 
     check_content(kind, filecheck.from_bytes(data))
 
@@ -125,11 +125,11 @@ async def save_media(file: UploadFile, kind: str, folder: str) -> str:
 
 def _check(kind: str, size: int, content_type: str):
     if not size:
-        raise HTTPException(422, "El archivo subido está vacío.")
+        raise HTTPException(422, tr("errores.el-archivo-subido-esta-vacio"))
     if size > LIMITS_MB[kind] * 1024 * 1024:
         raise HTTPException(413, too_big_message(kind, size))
     if content_type not in ALLOWED[kind]:
-        raise HTTPException(422, f"Formato no permitido para {kind}: {content_type or 'desconocido'}.")
+        raise HTTPException(422, tr("errores.formato", kind=tr("archivos.tipo-" + kind), type=content_type or tr("errores.desconocido")))
 
 
 def _read_file(f: Path, at: int, n: int) -> bytes:
@@ -154,9 +154,9 @@ def _read_url(url: str, at: int, n: int) -> bytes:
 
 def _own_path(path: str, user_id: int) -> str:
     if ".." in path or "//" in path or "\\" in path:
-        raise HTTPException(422, "Archivo no válido.")
+        raise HTTPException(422, tr("errores.archivo-no-valido"))
     if not path.startswith(f"u{user_id}/"):
-        raise HTTPException(403, "Ese archivo no es tuyo.")
+        raise HTTPException(403, tr("errores.ese-archivo-no-es-tuyo"))
     return path
 
 
@@ -168,7 +168,7 @@ async def media_from(file: UploadFile | None, media_key: str | None, user_id: in
         return await run_in_threadpool(resolve_media_key, media_key, user_id, kind)
     if file:
         return await save_media(file, kind, folder)
-    raise HTTPException(422, "Adjunta el archivo.")
+    raise HTTPException(422, tr("errores.adjunta-el-archivo"))
 
 
 async def poster_from(poster_key: str | None, user_id: int) -> str | None:
@@ -192,15 +192,15 @@ def resolve_media_key(key: str, user_id: int, kind: str) -> str:
     Solo se aceptan archivos del propio usuario, que existan y con tamaño y tipo válidos."""
     key = (key or "").strip()
     if kind not in ALLOWED:
-        raise HTTPException(422, "Tipo de archivo no válido.")
+        raise HTTPException(422, tr("errores.tipo-de-archivo-no-valido"))
 
     if key.startswith(r2.PREFIX):
         path = _own_path(key[len(r2.PREFIX):], user_id)
         if not settings.uses_r2:
-            raise HTTPException(422, "El almacén de archivos no está configurado.")
+            raise HTTPException(422, tr("errores.el-almacen-de-archivos-no-esta-configurado"))
         info = r2.head(path)
         if not info:
-            raise HTTPException(422, "No encontramos el archivo subido. Vuelve a intentarlo.")
+            raise HTTPException(422, tr("errores.no-encontramos-el-archivo-subido-vuelve-a"))
         _check(kind, *info)
         check_content(kind, filecheck.Source(info[0], lambda at, n: r2.get_range(path, at, n)))
         _record(key, user_id, info[0])
@@ -211,7 +211,7 @@ def resolve_media_key(key: str, user_id: int, kind: str) -> str:
         root = Path(settings.upload_dir).resolve()
         f = (root / path).resolve()
         if root not in f.parents or not f.is_file():
-            raise HTTPException(422, "No encontramos el archivo subido. Vuelve a intentarlo.")
+            raise HTTPException(422, tr("errores.no-encontramos-el-archivo-subido-vuelve-a"))
         types = {ct for ct, ext in EXT.items() if ext == f.suffix.lower()}
         size = f.stat().st_size
         _check(kind, size, next(iter(types & ALLOWED[kind]), next(iter(types), "")))
@@ -226,7 +226,7 @@ def resolve_media_key(key: str, user_id: int, kind: str) -> str:
 
         r = httpx.head(key, timeout=10)
         if r.status_code != 200:
-            raise HTTPException(422, "No encontramos el archivo subido. Vuelve a intentarlo.")
+            raise HTTPException(422, tr("errores.no-encontramos-el-archivo-subido-vuelve-a"))
         size = int(r.headers.get("content-length", 0))
         _check(kind, size, r.headers.get("content-type", "").split(";")[0].strip())
         check_content(kind, filecheck.Source(size, lambda at, n: _read_url(key, at, n)))
@@ -238,4 +238,4 @@ def resolve_media_key(key: str, user_id: int, kind: str) -> str:
             and f"/rehomi/u{user_id}/" in u.path):
         return key  # Cloudinary (sin R2 ni Blob): la URL la acaba de devolver nuestra subida
 
-    raise HTTPException(403 if key else 422, "Ese archivo no es tuyo." if key else "Falta el archivo.")
+    raise HTTPException(403 if key else 422, tr("errores.ese-archivo-no-es-tuyo") if key else tr("errores.falta-el-archivo"))

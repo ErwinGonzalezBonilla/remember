@@ -1,4 +1,5 @@
 import { parseDay } from '../../components/ui'
+import { t } from '../../i18n/index.js'
 
 export const firstName = (name = '') => name.split(' ')[0]
 /** Día del recuerdo: cuándo ocurrió o, si no se sabe, cuándo se guardó. */
@@ -13,8 +14,8 @@ export function localDay(d = new Date()) {
 }
 
 const GENERAL = [
-  (n) => `¿Qué recuerdo con ${n} te saca una sonrisa?`, (n) => `¿Qué te gustaría decirle a ${n} hoy?`,
-  (n) => `¿Qué has aprendido de ${n}?`, (n) => `¿Qué momento con ${n} quieres guardar para siempre?`,
+  (n) => t('cofre:que-recuerdo-con-te-saca-una-sonrisa', { n }), (n) => t('cofre:que-te-gustaria-decirle-a-hoy', { n }),
+  (n) => t('cofre:que-has-aprendido-de', { n }), (n) => t('cofre:que-momento-con-quieres-guardar-para', { n }),
 ]
 /**
  * "Pregunta de hoy" del cofre: la que ya eligen las recomendaciones para vuestra relación (cambia cada día y no

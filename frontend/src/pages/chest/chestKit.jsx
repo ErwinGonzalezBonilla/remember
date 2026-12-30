@@ -1,12 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
+import { capital, monthShort, monthTitle } from '../../dates'
 import { TopBar } from '../../components/ui'
+import { t, tree } from '../../i18n/index.js'
 
-const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre',
-  'Octubre', 'Noviembre', 'Diciembre']
-const SHORT = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
-const WEEKDAY = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+const short = (i) => monthShort(i).toUpperCase()
 
 /**
  * Cabecera de las páginas del cofre: flecha atrás, título centrado, corazón de línea fina (decorativo)
@@ -32,8 +31,8 @@ export function usePeriod() {
 /** Selector Mes / Año (dos botones con aria-pressed). */
 export function PeriodSwitch({ value, onChange }) {
   return (
-    <div className="period-switch" role="group" aria-label="Agrupar por">
-      {[['month', 'Mes'], ['year', 'Año']].map(([k, label]) => (
+    <div className="period-switch" role="group" aria-label={t('cofre:agrupar-por')}>
+      {[['month', t('cofre:mes')], ['year', t('cofre:ano')]].map(([k, label]) => (
         <button key={k} type="button" aria-pressed={value === k} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>
           <Icon name="calendar" size={18} /> {label}
         </button>
@@ -55,7 +54,7 @@ export function groupByPeriod(items, dateOf, period, ascending = false) {
     const key = period === 'year' ? `${d.getFullYear()}` : `${d.getFullYear()}-${d.getMonth()}`
     const last = groups[groups.length - 1]
     if (last?.key === key) last.items.push(it)
-    else groups.push({ key, label: period === 'year' ? `${d.getFullYear()}` : `${MONTHS[d.getMonth()]} ${d.getFullYear()}`, items: [it] })
+    else groups.push({ key, label: period === 'year' ? `${d.getFullYear()}` : monthTitle(d), items: [it] })
   }
   return groups
 }
@@ -85,9 +84,9 @@ export function Fold({ title, count, icon, tone = 'period', defaultOpen = true, 
 export function DateBlock({ date }) {
   return (
     <span className="date-block" aria-hidden="true">
-      <small>{SHORT[date.getMonth()]}</small>
+      <small>{short(date.getMonth())}</small>
       <strong>{date.getDate()}</strong>
-      <small>{WEEKDAY[date.getDay()]}</small>
+      <small>{capital(tree('comun:dias-semana-cortos')[date.getDay()])}</small>
     </span>
   )
 }

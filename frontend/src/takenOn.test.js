@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { clearGps, exifDate, oldest, takenOn, validDay, withoutLocation } from './takenOn.js'
+import { useTestLanguage } from './i18n/testing.js'
+
+await useTestLanguage('es')
 
 const box = (name, ...data) => {
   const body = Buffer.concat(data.map((d) => Buffer.from(d)))

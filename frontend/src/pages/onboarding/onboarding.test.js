@@ -4,6 +4,9 @@ import { test } from 'node:test'
 import { ageOn, nextStep, orderFor, ownedBy, prevStep, skipStep, startStep } from './flow.js'
 import { clearDraft, loadDraft, saveFile, saveState } from './draft.js'
 import { MissingFileError, syncDraft } from './syncDraft.js'
+import { useTestLanguage } from '../../i18n/testing.js'
+
+await useTestLanguage('es')
 
 const lia = { choice: 'hijo', person: { name: 'Lía', birth: '2024-03-01' }, birth: '1990-05-17' }
 

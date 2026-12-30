@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .deps import get_current_user
+from .i18n import tr
 from .models import Person, User
 
 # ---------- Límites ----------
@@ -43,7 +44,7 @@ def has_feature(user: User, feature: str) -> bool:
 
 def check_feature(user: User, feature: str):
     if not has_feature(user, feature):
-        raise HTTPException(403, "Esta función es de Rehomi Premium.")
+        raise HTTPException(403, tr("errores.esta-funcion-es-de-rehomi-premium"))
 
 
 def requires(feature: str):
@@ -59,4 +60,4 @@ def check_can_add_person(user: User, db: Session):
         return
     count = db.scalar(select(func.count(Person.id)).where(Person.owner_id == user.id))
     if count >= limit:
-        raise HTTPException(403, f"Tu plan permite hasta {limit} {'persona' if limit == 1 else 'personas'}.")
+        raise HTTPException(403, tr("errores.limite-personas", n=limit))

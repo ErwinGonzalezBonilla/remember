@@ -1,5 +1,6 @@
 """Correos de REHOMI.
 Orden: Resend (RESEND_API_KEY) → SMTP (SMTP_HOST, SMTP_USER, SMTP_PASSWORD) → consola en desarrollo.
+Quien llama ya da los textos en el idioma de quien lo recibe (i18n.lang_of) y lo dice en `lang`.
 Un fallo al enviar nunca rompe la petición: se registra y la app sigue."""
 import json
 import logging
@@ -12,6 +13,7 @@ from email.utils import parseaddr
 from html import escape
 
 from .config import settings
+from .i18n import DEFAULT, tr
 from .logsafe import mask_email
 
 log = logging.getLogger("rehomi.mail")
@@ -22,7 +24,7 @@ SAND = "#FDF7F1"  # papel
 LOGO_BG = "#005A5E"  # mismo fondo que la imagen del logo
 
 
-def layout(title: str, paragraphs: list[str], button: tuple[str, str] | None = None, footer: str = "") -> str:
+def layout(title: str, paragraphs: list[str], button: tuple[str, str] | None = None, footer: str = "", lang: str = DEFAULT) -> str:
     """Plantilla HTML común. `paragraphs` ya vienen escapados o con HTML seguro."""
     logo_url = f"{settings.origins[0]}/brand/email.png" if settings.origins else ""
     body = "".join(f'<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#12343D">{p}</p>' for p in paragraphs)
@@ -31,16 +33,16 @@ def layout(title: str, paragraphs: list[str], button: tuple[str, str] | None = N
         label, url = button
         cta = (f'<p style="margin:24px 0"><a href="{escape(url)}" style="display:inline-block;background:{PETROL};'
                f'color:#fff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:999px">{escape(label)}</a></p>')
-    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+    return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;background:{SAND};font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{SAND};padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:18px;overflow:hidden">
 <tr><td style="background:{LOGO_BG};padding:16px 20px 18px;color:#fff;font-size:22px;font-weight:800">
 <img src="{escape(logo_url)}" width="240" height="80" alt="Rehomi" style="display:block;border:0;width:240px;height:auto;color:#fff;font-size:24px;font-weight:800">
-<div style="font-size:14px;font-style:italic;font-family:Georgia,serif;opacity:.85;margin:4px 0 0 12px">Tú y yo, unidos por siempre <span style="color:{CORAL}">&#9829;</span></div></td></tr>
+<div style="font-size:14px;font-style:italic;font-family:Georgia,serif;opacity:.85;margin:4px 0 0 12px">{escape(tr("correo.lema", lang))} <span style="color:{CORAL}">&#9829;</span></div></td></tr>
 <tr><td style="padding:28px">
 <h1 style="margin:0 0 16px;font-size:22px;line-height:1.25;color:{PETROL}">{escape(title)}</h1>{body}{cta}
-<p style="margin:20px 0 0;font-size:13px;color:#5B7179">{footer or "Recibes este correo porque tienes una cuenta en Rehomi."}</p>
+<p style="margin:20px 0 0;font-size:13px;color:#5B7179">{footer or tr("correo.pie", lang)}</p>
 </td></tr></table></td></tr></table></body></html>"""
 
 
@@ -62,8 +64,8 @@ def show_in_console(to: str, subject: str, text: str):
 
 
 def send_email(to: str, subject: str, title: str, paragraphs: list[str],
-               button: tuple[str, str] | None = None, footer: str = "") -> bool:
-    html = layout(title, paragraphs, button, footer)
+               button: tuple[str, str] | None = None, footer: str = "", lang: str = DEFAULT) -> bool:
+    html = layout(title, paragraphs, button, footer, lang)
     text = _text_version(title, paragraphs, button)
     try:
         if settings.resend_api_key:

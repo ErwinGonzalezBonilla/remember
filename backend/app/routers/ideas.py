@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
+from ..i18n import msg, tr
 from ..later import Later, get_later
 from ..database import get_db
 from ..deps import get_current_user, get_own_idea, get_own_person, get_visible_idea
@@ -52,7 +53,7 @@ def to_out(idea: Idea, user: User) -> IdeaOut:
 
 def _require_content(idea: Idea):
     if not idea.audio_url and not idea.text:
-        raise HTTPException(422, "Graba un audio o escribe algo para guardar la idea.")
+        raise HTTPException(422, tr("errores.graba-un-audio-o-escribe-algo-para-guardar-la"))
 
 
 async def _audio(key: str, user: User) -> str:
@@ -104,7 +105,7 @@ async def create_idea(data: IdeaIn, user: User = Depends(get_current_user), db: 
     # Sin cofre, o en una de tus propias personas (404 si no lo es)
     person_id = get_own_person(data.person_id, user, db).id if data.person_id is not None else None
     if not data.text and not data.audio_key:
-        raise HTTPException(422, "Graba un audio o escribe algo para guardar la idea.")
+        raise HTTPException(422, tr("errores.graba-un-audio-o-escribe-algo-para-guardar-la"))
     audio = await _audio(data.audio_key, user) if data.audio_key else None
     idea = Idea(author_id=user.id, person_id=person_id, text=data.text, references=data.references,
                 category=data.category, question=data.question, audio_url=audio, audio_duration=data.audio_duration if audio else None)
@@ -132,7 +133,7 @@ async def update_idea(idea_id: int, data: IdeaUpdate, user: User = Depends(get_c
     sent = data.model_fields_set
     if "person_id" in sent and data.person_id != idea.person_id:
         if idea.shared_at:
-            raise HTTPException(409, "Deja de compartir la idea antes de cambiarla de cofre.")
+            raise HTTPException(409, tr("errores.deja-de-compartir-la-idea-antes-de-cambiarla-de"))
         idea.person_id = get_own_person(data.person_id, user, db).id if data.person_id is not None else None
     for field in ("text", "references", "category", "question"):
         if field in sent:
@@ -165,7 +166,7 @@ def share(idea_id: int, later: Later = Depends(get_later), user: User = Depends(
     """Comparte la idea en vuestro cofre. Si la persona aún no tiene cuenta, queda compartida y la verá al conectaros."""
     idea = get_own_idea(idea_id, user, db)
     if idea.person_id is None:
-        raise HTTPException(409, "Esta idea es solo para ti. Elige en qué cofre va antes de compartirla.")
+        raise HTTPException(409, tr("errores.esta-idea-es-solo-para-ti-elige-en-que-cofre-va"))
     if idea.shared_at:
         return to_out(idea, user)
     idea.shared_at = utcnow()
@@ -182,8 +183,8 @@ def share(idea_id: int, later: Later = Depends(get_later), user: User = Depends(
         db.commit()
         first = user.full_name.split(" ")[0]
         preview = (idea.text or "").split("\n")[0]
-        body = (preview[:88] + "…" if len(preview) > 90 else preview) or "Una nota de voz para ti"
-        send_push(db, [to_id], f"{first} compartió una idea contigo 💡", body, f"/idea/{idea.id}", tag=f"idea-{idea.id}", later=later)
+        body = (preview[:88] + "…" if len(preview) > 90 else preview) or msg("push.idea-de-voz")
+        send_push(db, [to_id], msg("push.idea", name=first), body, f"/idea/{idea.id}", tag=f"idea-{idea.id}", later=later)
     return to_out(idea, user)
 
 
@@ -205,7 +206,7 @@ def mark_converted(idea_id: int, data: IdeaConvertedIn, user: User = Depends(get
     model = Memory if data.kind == "memory" else TimeCapsule
     target = db.get(model, data.id)
     if not target or target.author_id != user.id:
-        raise HTTPException(404, "Recuerdo no encontrado." if data.kind == "memory" else "Cápsula no encontrada.")
+        raise HTTPException(404, tr("errores.recuerdo-no-encontrado") if data.kind == "memory" else tr("errores.capsula-no-encontrada"))
     idea.converted_kind, idea.converted_id = data.kind, data.id
     db.commit()
     return to_out(idea, user)
@@ -216,7 +217,7 @@ def idea_audio_for(idea_id: int, user: User, db: Session) -> str:
     """La nota de voz de una idea tuya, para reutilizarla al convertirla en un recuerdo o una cápsula."""
     idea = get_own_idea(idea_id, user, db)
     if not idea.audio_url:
-        raise HTTPException(422, "Esa idea no tiene nota de voz.")
+        raise HTTPException(422, tr("errores.esa-idea-no-tiene-nota-de-voz"))
     return idea.audio_url
 
 

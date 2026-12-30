@@ -2584,6 +2584,8 @@ article.idea-detail { display: flex; flex-direction: column; gap: 14px; }
 .ob-claim:focus { outline: none; }
 .ob-illus { width: min(240px, 62vw); height: auto; }
 .ob-center { align-items: center; text-align: center; padding-top: 6vh; }
+.ob-lang { align-self: flex-end; display: flex; align-items: center; gap: 4px; margin: -4vh 0 -10px; color: var(--text-2); font-size: .88rem; }
+.ob-lang .set-select { background: transparent; color: inherit; padding: 8px 10px; font-size: inherit; min-height: 44px; }
 .ob-actions { width: 100%; margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 
 /* 2 · ¿Con quién? */

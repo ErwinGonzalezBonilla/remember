@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks'
 import FoundSheet from './FoundSheet'
 import QrScan from './QrScan'
+import { t } from '../../i18n/index.js'
 
 const PETROL = '#00777B' // = --petrol (el SVG del QR no admite variables CSS)
 
@@ -55,7 +56,7 @@ export default function ConnectPage() {
   function search(e) {
     e.preventDefault()
     const term = q.trim()
-    if (term.length < 3) return setError('Escribe su @usuario o su correo completo.')
+    if (term.length < 3) return setError(t('conectar:escribe-su-usuario-o-su-correo'))
     openProfile(term)
   }
 
@@ -94,7 +95,7 @@ export default function ConnectPage() {
   }
 
   async function shareMine() {
-    const text = 'Conecta conmigo en REHOMI para compartir nuestros recuerdos'
+    const text = t('conectar:conecta-conmigo-en-rehomi-para')
     if (navigator.share) {
       try {
         await navigator.share({ title: 'REHOMI', text, url: myLink })
@@ -105,7 +106,7 @@ export default function ConnectPage() {
     }
     try {
       await navigator.clipboard.writeText(myLink)
-      setShared('Enlace copiado')
+      setShared(t('conectar:enlace-copiado'))
     } catch {
       setShared(myLink) // sin portapapeles: al menos que pueda verlo y copiarlo a mano
     }
@@ -114,22 +115,22 @@ export default function ConnectPage() {
 
   return (
     <AppShell>
-      <TopBar title="Vincular por QR" />
+      <TopBar title={t('conectar:vincular-por-qr')} />
 
       <div className="qr-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'scan'} className={tab === 'scan' ? 'on' : ''}
           onClick={() => (tab === 'scan' ? null : startScan())}>
-          <Icon name="scan" size={20} /> Escanear QR
+          <Icon name="scan" size={20} /> {t('conectar:escanear-qr')}
         </button>
         <button type="button" role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''}
           onClick={() => setTab('mine')}>
-          <Icon name="qr" size={20} /> Mi código QR
+          <Icon name="qr" size={20} /> {t('conectar:mi-codigo-qr')}
         </button>
       </div>
 
       {sent && (
         <div className="alert alert-ok">
-          Solicitud enviada a {sent.to_user.full_name}. Cuando la acepte, os conectaréis y verás lo que haya guardado para ti.
+          {t('conectar:solicitud-enviada-a-cuando-la-acepte', { name: sent.to_user.full_name })}
         </div>
       )}
 
@@ -138,21 +139,21 @@ export default function ConnectPage() {
           <section className="my-qr">
             <div className="qr-code">
               <QRCodeSVG value={myLink} size={232} level="H" fgColor={PETROL} bgColor="transparent" marginSize={0}
-                title={`Código QR de @${user.username}`}
+                title={t('conectar:codigo-qr-de', { username: user.username })}
                 imageSettings={{ src: '/icon-192.png?v=20261230', height: 52, width: 52, excavate: true }} />
             </div>
-            <p className="muted center">Muestra este código o compártelo con tu persona especial</p>
+            <p className="muted center">{t('conectar:muestra-este-codigo-o-compartelo-con')}</p>
             <strong className="handle">@{user.username}</strong>
             <button type="button" className="btn btn-ghost" onClick={shareMine}>
-              <Icon name={shared ? 'check' : 'share'} size={18} /> {shared || 'Compartir mi código'}
+              <Icon name={shared ? 'check' : 'share'} size={18} /> {shared || t('conectar:compartir-mi-codigo')}
             </button>
           </section>
         ) : (
           <Link to="/perfil" className="card no-handle">
             <span className="create-icon"><Icon name="qr" size={22} /></span>
             <span className="row-text">
-              <strong>Elige tu @usuario para tener tu código</strong>
-              <small className="muted">Con él, tus personas podrán escanearte o encontrarte. Toca aquí.</small>
+              <strong>{t('conectar:elige-tu-usuario-para-tener-tu-codigo')}</strong>
+              <small className="muted">{t('conectar:con-el-tus-personas-podran-escanearte')}</small>
             </span>
             <Icon name="chevron" size={18} />
           </Link>
@@ -162,7 +163,7 @@ export default function ConnectPage() {
       )}
 
       <button type="button" className="btn btn-coral btn-big" onClick={startScan}>
-        <Icon name="scan" size={24} /> Escanear QR
+        <Icon name="scan" size={24} /> {t('conectar:escanear-qr')}
       </button>
 
       {!showSearch && <ErrorBox error={error} />}
@@ -171,21 +172,21 @@ export default function ConnectPage() {
 
       <button type="button" className="search-toggle" aria-expanded={showSearch} onClick={() => (showSearch ? setShowSearch(false) : openSearch())}>
         <Icon name="user" size={26} />
-        <span>Buscar por @usuario o correo electrónico</span>
+        <span>{t('conectar:buscar-por-usuario-o-correo')}</span>
         <Icon name="chevron" size={20} className={showSearch ? 'rot' : ''} />
       </button>
 
       {showSearch && (
         <>
           <form onSubmit={search} className="stack">
-            <Field label="Busca a alguien por su @usuario o su correo" htmlFor="q">
+            <Field label={t('conectar:busca-a-alguien-por-su-usuario-o-su')} htmlFor="q">
               <div className="search-row">
-                <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="@felixflores o correo@ejemplo.com"
+                <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('conectar:ejemplo-usuario-o-correo')}
                   autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-                <button className="btn btn-primary" disabled={busy}>Buscar</button>
+                <button className="btn btn-primary" disabled={busy}>{t('conectar:buscar')}</button>
               </div>
             </Field>
-            <small className="hint">Solo encontrarás a alguien si escribes su @usuario o su correo exacto: así nadie puede curiosear quién está en REHOMI.</small>
+            <small className="hint">{t('conectar:solo-encontraras-a-alguien-si-escribes')}</small>
           </form>
           <ErrorBox error={error} />
         </>
@@ -197,16 +198,16 @@ export default function ConnectPage() {
 
       {requests?.outgoing.length > 0 && (
         <>
-          <h2 className="small-title">Esperando respuesta</h2>
+          <h2 className="small-title">{t('conectar:esperando-respuesta')}</h2>
           <div className="card list">
             {requests.outgoing.map((r) => (
               <div key={r.id} className="member-row">
                 <Avatar name={r.to_user.full_name} src={r.to_user.avatar_url} size={40} />
                 <span className="row-text">
                   <strong>{r.to_user.full_name}</strong>
-                  <small>{RELATIONS[r.relation]} · pendiente</small>
+                  <small>{t('conectar:pendiente', { relation: RELATIONS[r.relation] })}</small>
                 </span>
-                <button className="btn-text danger" onClick={() => cancel(r.id)}>Cancelar</button>
+                <button className="btn-text danger" onClick={() => cancel(r.id)}>{t('conectar:cancelar')}</button>
               </div>
             ))}
           </div>

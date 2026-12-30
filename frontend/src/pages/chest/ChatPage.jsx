@@ -9,8 +9,10 @@ import { AUDIO_ACCEPT, compressImage, progressText, tooBig, uploadFile, withMime
 import VoiceRecorder, { canRecord } from '../memories/VoiceRecorder'
 import { buzz } from '../../vibration'
 import { useChestPerson } from './ChestPages'
-import { WEEKDAYS, formatLongDate } from '../../dates'
+import { capital, formatLongDate, todayOrYesterday, weekday } from '../../dates'
 import { firstName } from './chestUtils'
+import { timeText } from '../ideas/ideaUtils'
+import { t } from '../../i18n/index.js'
 
 /** Sondeo mientras el chat está abierto y visible (Vercel no tiene websockets): cada 2 s; si en 30 s no llega
  *  nada nuevo, cada 5 s. En segundo plano no pregunta. Cada pocos sondeos, la conversación entera (por si se borró algo). */
@@ -19,47 +21,45 @@ const SLOW_MS = 5000
 const QUIET_MS = 30000
 const FULL_EVERY = 15
 
-const hhmm = (iso) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 function dayLabel(iso) {
   const d = new Date(iso)
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const day = new Date(d); day.setHours(0, 0, 0, 0)
   const diff = Math.round((today - day) / 86400000)
-  if (diff === 0) return 'Hoy'
-  if (diff === 1) return 'Ayer'
-  if (diff < 7) return WEEKDAYS[d.getDay()].replace(/^./, (c) => c.toUpperCase())
+  if (diff < 2) return todayOrYesterday(d)
+  if (diff < 7) return capital(weekday(d.getDay()))
   return formatLongDate(d, { year: d.getFullYear() !== today.getFullYear() })
 }
 
 function Bubble({ m, from, selected, onSelect, onDelete, onRetry, seen }) {
-  const time = hhmm(m.created_at)
+  const time = timeText(m.created_at)
   const src = m.preview || mediaUrl(m.media_url)
   return (
     <li className={`msg ${m.mine ? 'mine' : 'theirs'} kind-${m.kind} ${selected ? 'selected' : ''} ${m.pending ? 'is-pending' : ''} ${m.failed ? 'is-failed' : ''}`}>
       <div className="msg-bubble" onClick={m.mine && !m.temp ? onSelect : undefined}>
         {m.kind === 'photo' && (m.temp
-          ? <span className="msg-photo"><img src={src} alt="Foto que estás enviando" decoding="async" /></span>
+          ? <span className="msg-photo"><img src={src} alt={t('chat:foto-que-estas-enviando')} decoding="async" /></span>
           : (
             <a href={src} target="_blank" rel="noopener noreferrer" className="msg-photo" onClick={(e) => e.stopPropagation()}>
-              <img src={thumb(m.media_url, 640)} alt={m.mine ? 'Foto que enviaste' : 'Foto recibida'} loading="lazy" decoding="async" />
+              <img src={thumb(m.media_url, 640)} alt={m.mine ? t('chat:foto-que-enviaste') : t('chat:foto-recibida')} loading="lazy" decoding="async" />
             </a>
           ))}
         {m.kind === 'audio' && <AudioClip src={m.preview || m.media_url} from={from} className="msg-audio" />}
         {m.body && <p>{m.body}</p>}
         <span className="msg-meta">
           <time dateTime={m.created_at}>{time}</time>
-          {m.pending && <span className="msg-sending"><Icon name="clock" size={12} stroke={2.4} /> <span className="sr-only">Enviando</span></span>}
-          {seen && <span className="msg-seen"><Icon name="check" size={12} stroke={2.6} /> Visto</span>}
+          {m.pending && <span className="msg-sending"><Icon name="clock" size={12} stroke={2.4} /> <span className="sr-only">{t('chat:enviando')}</span></span>}
+          {seen && <span className="msg-seen"><Icon name="check" size={12} stroke={2.6} /> {t('chat:visto')}</span>}
         </span>
       </div>
       {m.failed && (
         <span className="msg-failed" role="alert">
-          No enviado · <button type="button" className="btn-text" onClick={onRetry}>Reintentar</button>
-          <button type="button" className="btn-text" onClick={onDelete}>Descartar</button>
+          {t('chat:no-enviado')} <button type="button" className="btn-text" onClick={onRetry}>{t('chat:reintentar')}</button>
+          <button type="button" className="btn-text" onClick={onDelete}>{t('chat:descartar')}</button>
         </span>
       )}
       {m.mine && !m.temp && (
-        <button type="button" className="msg-del" onClick={onDelete} aria-label={`Borrar tu mensaje de las ${time}`}>
+        <button type="button" className="msg-del" onClick={onDelete} aria-label={t('chat:borrar-tu-mensaje-de-las', { time })}>
           <Icon name="trash" size={16} />
         </button>
       )}
@@ -226,7 +226,7 @@ export default function ChatPage() {
       setPending((all) => all.filter((x) => x.tempId !== m.id))
       return
     }
-    if (!confirm('¿Borrar este mensaje? Desaparecerá también para la otra persona.')) return
+    if (!confirm(t('chat:borrar-este-mensaje-desaparecera'))) return
     const before = chat
     setChat((c) => ({ ...c, messages: c.messages.filter((x) => x.id !== m.id) }))   // al momento
     setSelected(null)
@@ -249,14 +249,14 @@ export default function ChatPage() {
       <ErrorBox error={error} />
       {!chat && !error && <Spinner />}
       {chat && !chat.can_chat && (
-        <EmptyState icon="chat" title={`Podréis chatear cuando ${firstName(person.name)} se conecte`}
-          text={`Cuando ${name} cree su cuenta y os conectéis, aquí tendréis un chat solo para vosotros dos.`} />
+        <EmptyState icon="chat" title={t('chat:podreis-chatear-cuando-se-conecte', { name: firstName(person.name) })}
+          text={t('chat:cuando-cree-su-cuenta-y-os-conecteis', { name })} />
       )}
       {chat?.can_chat && (
         <>
-          <p className="chat-private"><Icon name="lock" size={13} /> Solo {name} y tú veis esta conversación</p>
-          {!shown.length && <p className="muted center chat-empty">Escribe el primer mensaje a {name} 💬</p>}
-          <ol className="chat-list" ref={list} aria-label={`Conversación con ${name}`}>
+          <p className="chat-private"><Icon name="lock" size={13} /> {t('chat:solo-y-tu-veis-esta-conversacion', { name })}</p>
+          {!shown.length && <p className="muted center chat-empty">{t('chat:escribe-el-primer-mensaje-a', { name })}</p>}
+          <ol className="chat-list" ref={list} aria-label={t('chat:conversacion-con', { name })}>
             {shown.map((m, i) => {
               const showDay = i === 0 || dayLabel(m.created_at) !== dayLabel(shown[i - 1].created_at)
               return [
@@ -271,32 +271,32 @@ export default function ChatPage() {
           <div className="chat-compose">
             {voice && (
               <div className="chat-voice">
-                <VoiceRecorder addLabel="Enviar" onRecorded={(f) => sendFile(f, 'audio')} onCancel={() => setVoice(false)} />
+                <VoiceRecorder addLabel={t('chat:enviar')} onRecorded={(f) => sendFile(f, 'audio')} onCancel={() => setVoice(false)} />
               </div>
             )}
             {progress && <p className="chat-busy" role="status">{progress}</p>}
             <form className="chat-form" onSubmit={sendText}>
-              <label className="chat-icon-btn" aria-label="Enviar una foto">
+              <label className="chat-icon-btn" aria-label={t('chat:enviar-una-foto')}>
                 <Icon name="camera" size={22} />
                 <input type="file" accept="image/*" className="sr-only"
                   onChange={(e) => { sendFile(e.target.files[0], 'photo'); e.target.value = '' }} />
               </label>
               <input className="chat-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000}
-                placeholder={`Mensaje para ${name}…`} aria-label={`Mensaje para ${name}`} />
+                placeholder={t('chat:mensaje-para', { name })} aria-label={t('chat:mensaje-para-2', { name })} />
               {text.trim() ? (
-                <button type="submit" className="chat-send" aria-label="Enviar mensaje"><Icon name="send" size={20} /></button>
+                <button type="submit" className="chat-send" aria-label={t('chat:enviar-mensaje')}><Icon name="send" size={20} /></button>
               ) : voice ? (
-                <button type="button" className="chat-send on" onClick={() => setVoice(false)} aria-label="Cerrar la grabadora">
+                <button type="button" className="chat-send on" onClick={() => setVoice(false)} aria-label={t('chat:cerrar-la-grabadora')}>
                   <Icon name="x" size={20} />
                 </button>
               ) : (
                 // Notas de voz: el mismo menú (estilo iOS) que en Nueva cápsula
-                <IOSMenu label="Enviar una nota de voz" align="right" items={[
-                  { label: 'Grabar nota de voz', icon: 'mic', disabled: !canRecord(), onSelect: () => setVoice(true) },
-                  { label: 'Seleccionar archivos', icon: 'folder', onSelect: () => audioInput.current?.click() },
+                <IOSMenu label={t('chat:enviar-una-nota-de-voz')} align="right" items={[
+                  { label: t('chat:grabar-nota-de-voz'), icon: 'mic', disabled: !canRecord(), onSelect: () => setVoice(true) },
+                  { label: t('chat:seleccionar-archivos'), icon: 'folder', onSelect: () => audioInput.current?.click() },
                 ]}>
                   {(props) => (
-                    <button type="button" {...props} className="chat-send" aria-label="Nota de voz">
+                    <button type="button" {...props} className="chat-send" aria-label={t('chat:nota-de-voz')}>
                       <Icon name="mic" size={20} />
                     </button>
                   )}

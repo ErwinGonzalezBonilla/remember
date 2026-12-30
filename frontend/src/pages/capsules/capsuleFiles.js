@@ -1,5 +1,6 @@
 import { mediaUrl } from '../../api/client'
 import { fetchFile, isIOS, slugify } from '../memories/share'
+import { t } from '../../i18n/index.js'
 
 /**
  * Descargar y compartir lo que se está viendo en una cápsula abierta.
@@ -11,8 +12,8 @@ const isAbort = (e) => e?.name === 'AbortError'
 /** El elemento del carrusel como File: la carta como .txt; foto, video o audio tal cual se subió. */
 export async function slideFile(slide, capsule) {
   if (slide.kind === 'letter') {
-    const text = `${capsule.title}\n\n${capsule.message}\n\nCon cariño, ${capsule.author_name}\n`
-    return new File([text], `rehomi-${slugify(capsule.title)}-carta.txt`, { type: 'text/plain' })
+    const text = t('capsulas:con-carino-2', { title: capsule.title, message: capsule.message, name: capsule.author_name })
+    return new File([text], `rehomi-${slugify(capsule.title)}-${t('capsulas:archivo-carta')}.txt`, { type: 'text/plain' })
   }
   return fetchFile({ url: slide.media_url, kind: slide.kind }, { title: capsule.title }, slide.n - 1)
 }

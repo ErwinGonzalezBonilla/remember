@@ -9,6 +9,7 @@ import CapsulesPage from '../capsules/CapsulesPage'
 import { KIND_LABEL, MemoryThumb } from '../memories/MemoryCard'
 import { MilestoneBadge } from '../memories/Milestone'
 import { firstName } from './chestUtils'
+import { t } from '../../i18n/index.js'
 
 /** La persona del cofre (para el título). Devuelve { person, id, name, gate } — `gate` es la pantalla de carga o error. */
 export function useChestPerson() {
@@ -16,7 +17,7 @@ export function useChestPerson() {
   const { data: person, loading, error } = useApi(`/api/people/${id}`)
   let gate = null
   if (loading && !person) gate = <AppShell><Spinner /></AppShell>
-  else if (error) gate = <AppShell><TopBar title="Cofre" /><ErrorBox error={error} /></AppShell>
+  else if (error) gate = <AppShell><TopBar title={t('cofre:cofre')} /><ErrorBox error={error} /></AppShell>
   return { person, id, name: person ? firstName(person.name) : '', gate }
 }
 
@@ -35,21 +36,21 @@ export function ChestMemories() {
 
   return (
     <AppShell>
-      <TopBar title={`Recuerdos con ${name}`}
-        right={<Link to={`/recuerdos/nuevo?persona=${id}`} className="icon-btn" aria-label="Guardar un recuerdo"><Icon name="plus" /></Link>} />
+      <TopBar title={t('cofre:recuerdos-con-2', { name })}
+        right={<Link to={`/recuerdos/nuevo?persona=${id}`} className="icon-btn" aria-label={t('cofre:guardar-un-recuerdo')}><Icon name="plus" /></Link>} />
       <ErrorBox error={error} />
       {!memories && !error && <Spinner />}
       {memories?.length > 0 && (
         <div className="chips chest-filter">
           <button type="button" className={`chip chip-coral ${onlySpecial ? 'active' : ''}`} aria-pressed={onlySpecial}
-            onClick={() => setOnlySpecial((v) => !v)}>⭐ Solo momentos destacados</button>
+            onClick={() => setOnlySpecial((v) => !v)}>{t('cofre:solo-momentos-destacados')}</button>
         </div>
       )}
       {memories && !memories.length && (
-        <EmptyState icon="gift" title="Aún no hay recuerdos" text={`Guarda una foto, un audio o una carta para ${name}.`}
-          action={<Link to={`/recuerdos/nuevo?persona=${id}`} className="btn btn-primary">Guardar un recuerdo</Link>} />
+        <EmptyState icon="gift" title={t('cofre:aun-no-hay-recuerdos')} text={t('cofre:guarda-una-foto-un-audio-o-una-carta', { name })}
+          action={<Link to={`/recuerdos/nuevo?persona=${id}`} className="btn btn-primary">{t('cofre:guardar-un-recuerdo')}</Link>} />
       )}
-      {onlySpecial && !shown.length && <p className="muted center">Aún no hay momentos destacados con {name}.</p>}
+      {onlySpecial && !shown.length && <p className="muted center">{t('cofre:aun-no-hay-momentos-destacados-con', { name })}</p>}
       {years.map((y) => (
         <section key={y} className="timeline">
           <h2 className="year">{y}</h2>
@@ -61,8 +62,8 @@ export function ChestMemories() {
                   <div className="tl-thumb"><MemoryThumb memory={m} asDiv /></div>
                   <span className="row-text">
                     <MilestoneBadge milestone={m.milestone} />
-                    <strong>{m.starred && <Icon name="star" size={14} filled className="tl-star" title="Destacado" />} {m.title}</strong>
-                    <small>{formatDate(m.happened_on || m.created_at)}{age && <span className="tl-age"> · {age}</span>} · {KIND_LABEL[m.kind]}{m.author_id !== user.id && ` · de ${firstName(m.author_name)}`}</small>
+                    <strong>{m.starred && <Icon name="star" size={14} filled className="tl-star" title={t('cofre:destacado')} />} {m.title}</strong>
+                    <small>{formatDate(m.happened_on || m.created_at)}{age && <span className="tl-age"> · {age}</span>} · {KIND_LABEL[m.kind]}{m.author_id !== user.id && ` · ${t('cofre:de', { name: firstName(m.author_name) })}`}</small>
                   </span>
                 </Link>
               )

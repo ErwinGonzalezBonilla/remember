@@ -7,6 +7,7 @@ import { useApi } from '../../hooks'
 import { firstName } from '../chest/chestUtils'
 import { InviteSheet, LockHeart } from '../people/MinorChest'
 import { END, START, STEPS, activeStep, endingFor, nextKey, prevKey, replay, stepNumber, stepOf, targetOf, tourUrl } from './tour'
+import { t } from '../../i18n/index.js'
 
 /** La guía del cofre, encima de la pantalla en la que estés. Va fuera de las rutas: no se desmonta entre pasos. */
 export default function ChestTour() {
@@ -22,20 +23,20 @@ function CapsuleExample({ name }) {
   const day = new Date()
   const before = new Date(day); before.setFullYear(day.getFullYear() - 1)
   return (
-    <figure className="tour-example" aria-label={`Ejemplo de una cápsula abierta para ${name}: un video, una foto, una nota de voz y una carta, con reacciones y comentarios`}>
+    <figure className="tour-example" aria-label={t('guia:ejemplo-de-una-capsula-abierta-para-un', { name })}>
       <div aria-hidden="true">
         <div className="tour-ex-head">
-          <span className="tour-ex-tag">Ejemplo</span>
-          <strong>Para un día especial</strong>
-          <small>Enviada {formatDate(before)} · Abierta {formatDate(day)}</small>
+          <span className="tour-ex-tag">{t('guia:ejemplo')}</span>
+          <strong>{t('guia:para-un-dia-especial')}</strong>
+          <small>{t('guia:enviada-abierta', { date: formatDate(before), opened: formatDate(day) })}</small>
         </div>
         <ul className="tour-ex-items">
-          <li className="is-video"><Icon name="play" size={18} filled /><small>Video</small></li>
-          <li className="is-photo"><Icon name="image" size={18} /><small>Foto</small></li>
-          <li className="is-audio"><Icon name="wave" size={18} /><small>Nota de voz</small></li>
-          <li className="is-letter"><span>Querida {name}…</span><small>Carta</small></li>
+          <li className="is-video"><Icon name="play" size={18} filled /><small>{t('guia:video')}</small></li>
+          <li className="is-photo"><Icon name="image" size={18} /><small>{t('guia:foto')}</small></li>
+          <li className="is-audio"><Icon name="wave" size={18} /><small>{t('guia:nota-de-voz')}</small></li>
+          <li className="is-letter"><span>{t('guia:querida', { name })}</span><small>{t('guia:carta')}</small></li>
         </ul>
-        <div className="tour-ex-foot"><span><Icon name="heart" size={14} filled /> Reaccionar</span><span><Icon name="chat" size={14} /> Comentarios (1)</span></div>
+        <div className="tour-ex-foot"><span><Icon name="heart" size={14} filled /> {t('guia:reaccionar')}</span><span><Icon name="chat" size={14} /> {t('guia:comentarios-1')}</span></div>
       </div>
     </figure>
   )
@@ -112,16 +113,16 @@ function Card({ id, step, person }) {
   const section = stepOf(step)
   const n = stepNumber(step)
   const ending = step === END ? endingFor(person, name) : null
-  const title = section?.title || ending?.title || `Este es el cofre de ${name}`
-  const text = section?.text(name) || ending?.text || 'Te enseñamos en un minuto dónde está cada cosa. Puedes saltarla y volver a verla cuando quieras en Ajustes.'
-  const next = <button type="button" className="btn btn-primary" onClick={() => go(nextKey(step))} disabled={busy}>{step === START ? 'Empezar la guía' : 'Siguiente'}</button>
-  const skip = <button type="button" className="btn-text tour-skip" onClick={leave} disabled={busy}>Saltar guía</button>
+  const title = section?.title || ending?.title || t('guia:este-es-el-cofre-de', { name })
+  const text = section?.text(name) || ending?.text || t('guia:te-ensenamos-en-un-minuto-donde-esta')
+  const next = <button type="button" className="btn btn-primary" onClick={() => go(nextKey(step))} disabled={busy}>{step === START ? t('guia:empezar-la-guia') : t('guia:siguiente')}</button>
+  const skip = <button type="button" className="btn-text tour-skip" onClick={leave} disabled={busy}>{t('guia:saltar-guia')}</button>
 
   return (
     <>
       <section className={`tour-card ${ending?.minor ? 'is-minor' : ''}`} ref={card} aria-labelledby="tour-title" aria-describedby="tour-text">
         <div className="tour-top">
-          <span className="tour-count">{n ? `Paso ${n} de ${STEPS.length}` : 'Guía del cofre'}</span>
+          <span className="tour-count">{n ? t('guia:paso-de', { n, total: STEPS.length }) : t('guia:guia-del-cofre')}</span>
           {step !== END && skip}
         </div>
         {n > 0 && <div className="tour-progress" aria-hidden="true"><span style={{ width: `${(n / STEPS.length) * 100}%` }} /></div>}
@@ -136,16 +137,16 @@ function Card({ id, step, person }) {
         <ErrorBox error={error} />
         <div className="tour-actions">
           {step === START && next}
-          {n > 0 && <button type="button" className="btn btn-ghost" onClick={() => go(prevKey(step))} disabled={busy}>Atrás</button>}
+          {n > 0 && <button type="button" className="btn btn-ghost" onClick={() => go(prevKey(step))} disabled={busy}>{t('guia:atras')}</button>}
           {n > 0 && next}
           {ending?.minor && (
             <button type="button" className="btn btn-outline" onClick={() => setInvite(true)} aria-haspopup="dialog" disabled={busy}>
-              <Icon name="link" size={18} /> Preparar su invitación
+              <Icon name="link" size={18} /> {t('guia:preparar-su-invitacion')}
             </button>
           )}
-          {ending && <button type="button" className="btn btn-primary" onClick={leave} disabled={busy}>Ir al inicio</button>}
+          {ending && <button type="button" className="btn btn-primary" onClick={leave} disabled={busy}>{t('guia:ir-al-inicio')}</button>}
         </div>
-        {ending && <button type="button" className="btn-text tour-back" onClick={() => go(prevKey(step))} disabled={busy}>Atrás</button>}
+        {ending && <button type="button" className="btn-text tour-back" onClick={() => go(prevKey(step))} disabled={busy}>{t('guia:atras')}</button>}
       </section>
       {invite && <InviteSheet person={person} name={name} onClose={() => setInvite(false)} />}
     </>

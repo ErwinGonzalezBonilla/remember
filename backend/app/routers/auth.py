@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from ..i18n import lang_of, tr
 from ..later import Later, get_later
 from ..config import settings
 from ..mailer import first_name, send_email
@@ -73,21 +74,21 @@ def register(data: RegisterIn, request: Request, later: Later = Depends(get_late
     email = data.email.lower()
     tried = attempt(db, "register", client_ip(request), REGISTER_IP)
     if db.scalar(select(User).where(User.email == email)):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Ya existe una cuenta con este correo.")
+        raise HTTPException(status.HTTP_409_CONFLICT, tr("errores.ya-existe-una-cuenta-con-este-correo"))
     forget(db, tried)   # solo cuentan los intentos con un correo que ya existe
     username = username_from_email(email, db)
     name = (data.full_name or "").strip()
     user = User(full_name=name or name_from_email(email, username), email=email,
                 password_hash=hash_password(data.password), birth_date=data.birth_date, username=username,
-                onboarding_done=False)
+                onboarding_done=False, language=data.language)
     db.add(user)
     db.commit()
+    lang = lang_of(user)
     later.add(send_email,
-        user.email, "Bienvenido a REHOMI", f"¡Hola, {first_name(name)}! Bienvenido a REHOMI" if name else "¡Hola! Bienvenido a REHOMI",
-        ["Ya tienes tu espacio privado para guardar los recuerdos con las personas que importan.",
-         "Empieza añadiendo a tu primera persona y guarda una foto, un audio o una nota. "
-         "Cuando esa persona se una a REHOMI y os conectéis, su cofre se abrirá."],
-        button=("Guardar mi primer recuerdo", settings.public_url),
+        user.email, tr("correo.bienvenida-asunto", lang),
+        tr("correo.bienvenida-titulo", lang, name=first_name(name)) if name else tr("correo.bienvenida-titulo-sin-nombre", lang),
+        [tr("correo.bienvenida-texto", lang), tr("correo.bienvenida-empieza", lang)],
+        button=(tr("correo.bienvenida-boton", lang), settings.public_url), lang=lang,
     )
     return _token_response(user, db, request)
 
@@ -97,11 +98,11 @@ def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
     """Mensaje genérico a propósito: ni el texto, ni la espera por intentos, ni lo que tarda dicen si el correo existe."""
     email = data.email.lower()
     _, by_ip = attempts(db, ("login", email, LOGIN_EMAIL), ("login-ip", client_ip(request), LOGIN_IP),
-                        message="Demasiados intentos de inicio de sesión.")
+                        message=tr("errores.demasiados-intentos-de-inicio-de-sesion"))
     user = db.scalar(select(User).where(User.email == email))
     ok = verify_password(data.password, user.password_hash if user else DUMMY_HASH)
     if not user or not ok:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Correo o contraseña incorrectos.")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, tr("errores.correo-o-contrasena-incorrectos"))
     clear(db, "login", email)
     forget(db, by_ip)
     return _login_response(user, db, request)
@@ -113,9 +114,9 @@ def login_two_factor(data: TwoFactorLoginIn, request: Request, db: Session = Dep
     user_id = decode_two_factor_token(data.challenge)
     user = db.get(User, user_id) if user_id else None
     if not user or not user.totp_enabled_at:
-        raise HTTPException(401, "Han pasado más de 5 minutos. Vuelve a escribir tu contraseña.")
+        raise HTTPException(401, tr("errores.han-pasado-mas-de-5-minutos-vuelve-a-escribir-tu"))
     if not twofactor.verify(db, user, data.code):
-        raise HTTPException(400, "El código no es correcto. Revisa tu app de autenticación e inténtalo de nuevo.")
+        raise HTTPException(400, tr("errores.el-codigo-no-es-correcto-revisa-tu-app-de"))
     return _token_response(user, db, request)
 
 
@@ -124,7 +125,7 @@ def upgrade_session(request: Request, user: User = Depends(get_current_user), db
     """Los tokens anteriores a las sesiones (sin "sid") se cambian por uno con sesión sin volver a entrar,
     para que este dispositivo aparezca en Dispositivos y sesiones y se pueda cerrar."""
     if request.state.session_id is not None:
-        raise HTTPException(400, "Esta sesión ya está al día.")
+        raise HTTPException(400, tr("errores.esta-sesion-ya-esta-al-dia"))
     return _token_response(user, db, request)
 
 
@@ -145,11 +146,12 @@ def send_recovery_code(email: str):
         code = new_email_code()
         row.code_hash = hash_recovery_login_code(row.id, code)
         db.commit()
-        send_email(user.email, f"{code} es tu código de Rehomi", "Crea una nueva contraseña",
-                   [f"Hola, {first_name(user.full_name)}. Para crear una nueva contraseña, escribe este código en la app:",
+        lang = lang_of(user)
+        send_email(user.email, tr("correo.codigo-asunto", lang, code=code), tr("correo.recuperar-titulo", lang),
+                   [tr("correo.recuperar-texto", lang, name=first_name(user.full_name)),
                     f'<span style="font-size:30px;font-weight:800;letter-spacing:6px">{code}</span>',
-                    f"Caduca en <b>{RECOVERY_MINUTES} minutos</b> y solo se puede usar una vez. No se lo des a nadie."],
-                   footer="Si no fuiste tú, ignora este correo: tu contraseña no cambiará.")
+                    tr("correo.recuperar-caduca", lang, minutes=RECOVERY_MINUTES)],
+                   footer=tr("correo.recuperar-pie", lang), lang=lang)
 
 
 @router.post("/forgot-password")
@@ -157,10 +159,10 @@ def forgot_password(data: ForgotIn, request: Request, later: Later = Depends(get
     """Envía un código de 6 dígitos. La respuesta (también la del límite) es la misma exista o no el correo."""
     email = data.email.lower()
     attempts(db, ("recovery", email, CODES_EMAIL), ("recovery-ip", client_ip(request), CODES_IP),
-             message="Has pedido muchos códigos.")
+             message=tr("errores.has-pedido-muchos-codigos"))
     later.add(send_recovery_code, email)
     later.hold()
-    return {"message": "Si el correo está registrado, recibirás un código para crear una nueva contraseña.",
+    return {"message": tr("errores.si-el-correo-esta-registrado-recibiras-un-codigo"),
             "expires_minutes": RECOVERY_MINUTES}
 
 
@@ -186,7 +188,7 @@ def check_recovery_code(data: RecoveryCodeIn, request: Request, db: Session = De
             done=True, ticket_hash=token_hash, expires_at=now + timedelta(minutes=RECOVERY_MINUTES))).rowcount)
     db.commit()
     if not good:
-        raise HTTPException(400, "El código no es correcto o ha caducado. Revísalo o pide uno nuevo.")
+        raise HTTPException(400, tr("errores.el-codigo-no-es-correcto-o-ha-caducado-revisalo"))
     forget(db, by_ip)
     return {"token": token}
 
@@ -203,7 +205,7 @@ def reset_password(data: ResetIn, request: Request, db: Session = Depends(get_db
             .values(used=True).returning(PasswordReset.user_id))
     user = db.get(User, user_id) if user_id else None
     if not user:
-        raise HTTPException(400, "El permiso para cambiar la contraseña ha caducado. Pide un código nuevo.")
+        raise HTTPException(400, tr("errores.el-permiso-para-cambiar-la-contrasena-ha"))
     user.password_hash = hash_password(data.password)
     db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
     revoke_sessions(db, user)   # con la contraseña nueva se cierran todas las sesiones abiertas

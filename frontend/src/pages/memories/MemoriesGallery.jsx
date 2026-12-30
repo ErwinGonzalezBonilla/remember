@@ -4,10 +4,11 @@ import Icon from '../../components/Icon'
 import { AppShell, Avatar, EmptyState, ErrorBox, Spinner, TopBar } from '../../components/ui'
 import { useApi } from '../../hooks'
 import { MemoryCard, MemoryRow } from './MemoryCard'
+import { t } from '../../i18n/index.js'
 
 const KINDS = [
-  { value: '', label: 'Todos' }, { value: 'photo', label: 'Fotos' }, { value: 'video', label: 'Videos' },
-  { value: 'audio', label: 'Notas de voz' },   // las notas escritas salen en "Todos"
+  { value: '', get label() { return t('recuerdos:todos') } }, { value: 'photo', get label() { return t('recuerdos:fotos') } }, { value: 'video', get label() { return t('recuerdos:videos') } },
+  { value: 'audio', get label() { return t('recuerdos:notas-de-voz') } },   // las notas escritas salen en "Todos"
 ]
 
 /** true cuando el elemento (sticky bajo la barra de arriba) ya está pegado arriba. */
@@ -56,28 +57,28 @@ export default function MemoriesGallery() {
   return (
     <AppShell>
       <TopBar
-        title="Tus recuerdos"
+        title={t('recuerdos:tus-recuerdos')}
         right={
           <button className="icon-btn" onClick={() => update({ modo: view === 'grid' ? 'lista' : '' })}
-            aria-label={view === 'grid' ? 'Ver en lista' : 'Ver en cuadrícula'}>
+            aria-label={view === 'grid' ? t('recuerdos:ver-en-lista') : t('recuerdos:ver-en-cuadricula')}>
             <Icon name={view === 'grid' ? 'list' : 'grid'} />
           </button>
         }
       />
 
-      <div className="gallery-tabs" role="tablist" aria-label="Qué recuerdos ver">
+      <div className="gallery-tabs" role="tablist" aria-label={t('recuerdos:que-recuerdos-ver')}>
         <button type="button" role="tab" aria-selected={connections} className={connections ? 'on' : ''}
           onClick={() => update({ vista: 'conexiones' })}>
-          <Icon name="users" size={22} /> Tus conexiones
+          <Icon name="users" size={22} /> {t('recuerdos:tus-conexiones')}
         </button>
         <button type="button" role="tab" aria-selected={!connections} className={!connections ? 'on' : ''}
           onClick={() => update({ vista: '', persona: '' })}>
-          <Icon name="image" size={22} /> Fotos, Videos y Notas
+          <Icon name="image" size={22} /> {t('recuerdos:fotos-videos-y-notas')}
         </button>
       </div>
 
       {connections && (
-        <div className="conn-strip" aria-label="Filtrar por persona">
+        <div className="conn-strip" aria-label={t('recuerdos:filtrar-por-persona')}>
           {people?.map((p) => {
             const on = who === String(p.id)
             return (
@@ -91,12 +92,12 @@ export default function MemoriesGallery() {
           <button type="button" className={`conn-item ${who === 'none' ? 'on' : ''}`} aria-pressed={who === 'none'}
             onClick={() => update({ persona: who === 'none' ? '' : 'none' })}>
             <span className="conn-me"><Icon name="lock" size={24} /></span>
-            <span>Solo para mí</span>
+            <span>{t('recuerdos:solo-para-mi')}</span>
           </button>
         </div>
       )}
 
-      <div ref={kindsRef} className={`chips scroll gallery-kinds ${kindsStuck ? 'glass' : ''}`} role="tablist" aria-label="Filtrar por tipo">
+      <div ref={kindsRef} className={`chips scroll gallery-kinds ${kindsStuck ? 'glass' : ''}`} role="tablist" aria-label={t('recuerdos:filtrar-por-tipo')}>
         {KINDS.map((k) => (
           <button key={k.value} role="tab" aria-selected={kind === k.value}
             className={`chip ${kind === k.value ? 'active' : ''}`} onClick={() => update({ tipo: k.value })}>{k.label}</button>
@@ -106,9 +107,9 @@ export default function MemoriesGallery() {
       <ErrorBox error={error} />
       {loading && !memories && <Spinner />}
       {memories && !memories.length && (
-        <EmptyState icon="archive" title="Nada por aquí todavía"
-          text={who === 'none' ? 'Los recuerdos que guardas sin elegir a nadie solo los ves tú, y salen aquí.' : undefined}
-          action={<Link to={`/recuerdos/nuevo${who && who !== 'none' ? `?persona=${who}` : ''}`} className="btn btn-primary">Guardar un recuerdo</Link>} />
+        <EmptyState icon="archive" title={t('recuerdos:nada-por-aqui-todavia')}
+          text={who === 'none' ? t('recuerdos:los-recuerdos-que-guardas-sin-elegir-a') : undefined}
+          action={<Link to={`/recuerdos/nuevo${who && who !== 'none' ? `?persona=${who}` : ''}`} className="btn btn-primary">{t('recuerdos:guardar-un-recuerdo')}</Link>} />
       )}
       {memories?.length > 0 && (view === 'grid'
         ? <div className="gallery">{memories.map((m) => <MemoryCard key={m.id} memory={m} onChange={replace} />)}</div>

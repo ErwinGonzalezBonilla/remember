@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../components/Icon'
 import { buzz } from '../../vibration'
+import { t } from '../../i18n/index.js'
 
 /*
  * Animaciones "mágicas" de la cápsula, con CSS y SVG (sin librerías):
@@ -46,7 +47,7 @@ function Stage({ label, phase, mode, onSkip, children, live }) {
   }, [onSkip])
   return (
     <div className={`magic magic-${mode} phase-${phase} ${reduced() ? 'is-reduced' : ''}`} role="dialog" aria-modal="true" aria-label={label}>
-      <button ref={skipRef} type="button" className="magic-skip" onClick={onSkip}>Saltar <Icon name="chevron" size={16} /></button>
+      <button ref={skipRef} type="button" className="magic-skip" onClick={onSkip}>{t('capsulas:saltar')} <Icon name="chevron" size={16} /></button>
       {children}
       <p className="sr-only" aria-live="assertive" aria-atomic="true">{live}</p>
     </div>
@@ -109,16 +110,16 @@ export function OpeningAnimation({ title, from, since, onDone }) {
   const calm = reduced()
   const steps = calm ? [[0, 1], [800, 4], [2100, 5]] : [[50, 1], [700, 2], [1150, 3], [1700, 4], [2650, 5]]
   const [phase, skip] = useTimeline(steps, calm ? 2550 : 3150, onDone, { 3: () => { if (!calm) buzz([35]) } })
-  const waiting = `Esta cápsula te esperaba desde el ${since}`
+  const waiting = t('capsulas:esta-capsula-te-esperaba-desde-el', { since })
   return (
-    <Stage label={`Abriendo la cápsula «${title}»`} mode="open" phase={phase} onSkip={skip}
-      live={phase >= 3 ? `Se rompe el sello. ${waiting}.` : `Abriendo la cápsula «${title}», de ${from}.`}>
+    <Stage label={t('capsulas:abriendo-la-capsula', { title })} mode="open" phase={phase} onSkip={skip}
+      live={phase >= 3 ? t('capsulas:se-rompe-el-sello', { waiting }) : t('capsulas:abriendo-la-capsula-de', { title, from })}>
       {phase >= 4 && !calm && <Petals />}
       <div className="magic-center">
         <Envelope />
         <div className="magic-text">
           <h2 className="magic-title">{title}</h2>
-          <p className="magic-from">De {from}</p>
+          <p className="magic-from">{t('capsulas:de-3', { from })}</p>
           <p className="magic-wait">{waiting}</p>
         </div>
       </div>
@@ -134,10 +135,10 @@ export function SealingAnimation({ until, onDone }) {
   const calm = reduced()
   const steps = calm ? [[0, 1], [700, 4]] : [[50, 1], [650, 2], [1200, 3], [1650, 4]]
   const [phase, skip] = useTimeline(steps, calm ? 2300 : 3000, onDone, { 3: () => { if (!calm) setTimeout(() => buzz([25, 40, 25]), 260) } })
-  const text = `Sellada hasta el ${until}`
+  const text = t('capsulas:sellada-hasta-el', { until })
   return (
-    <Stage label="Sellando la cápsula" mode="seal" phase={phase} onSkip={skip}
-      live={phase >= 4 ? `${text}.` : 'Sellando la cápsula…'}>
+    <Stage label={t('capsulas:sellando-la-capsula')} mode="seal" phase={phase} onSkip={skip}
+      live={phase >= 4 ? `${text}.` : t('capsulas:sellando-la-capsula-2')}>
       <div className="magic-center">
         <Envelope />
         <div className="magic-text">

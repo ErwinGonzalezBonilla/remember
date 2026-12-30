@@ -8,20 +8,21 @@ import bcrypt
 import jwt
 
 from .config import settings
+from .i18n import tr
 
 ALGORITHM = "HS256"
 # Sin caracteres ambiguos (0/O, 1/I/L) para que el código se pueda dictar
 INVITE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 PASSWORD_RULES = [
-    (r".{8,}", "mínimo 8 caracteres"),
-    (r"[^\W\d_]", "una letra"),
-    (r"\d", "un número"),
+    (r".{8,}", "errores.minimo-8-caracteres"),
+    (r"[^\W\d_]", "errores.una-letra"),
+    (r"\d", "errores.un-numero"),
 ]
 
 
 def password_problems(password: str) -> list[str]:
-    return [msg for pattern, msg in PASSWORD_RULES if not re.search(pattern, password)]
+    return [tr(key) for pattern, key in PASSWORD_RULES if not re.search(pattern, password)]
 
 
 def hash_password(password: str) -> str:

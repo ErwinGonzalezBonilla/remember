@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useToast } from '../../components/Toast'
+import Texts from '../../i18n/Texts'
 import { useQuickIdea } from './QuickIdea'
 
 /**
@@ -7,7 +8,11 @@ import { useQuickIdea } from './QuickIdea'
  * `personId`: el cofre desde el que se abre, ya elegido. Cada vez que cambia `request` se abre la hoja. Sigue montada después de cerrarla para enseñar el aviso
  * "Idea guardada" y, si falla, volver a abrirse con lo grabado.
  */
-export default function IdeaLauncher({ request, personId }) {
+export default function IdeaLauncher(props) {
+  return <Texts ns="ideas recuerdos"><Launcher {...props} /></Texts>
+}
+
+function Launcher({ request, personId }) {
   const [toast, showToast] = useToast()
   const [sheet, open] = useQuickIdea(showToast, { personId })
   useEffect(() => { if (request) open() }, [request]) // eslint-disable-line react-hooks/exhaustive-deps

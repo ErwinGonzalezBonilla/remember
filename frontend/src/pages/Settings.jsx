@@ -6,9 +6,11 @@ import PushToggle from '../components/PushToggle'
 import VibrateToggle from '../components/VibrateToggle'
 import { AppShell, Avatar, ErrorBox, PageHead } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
-import { DATE_FORMATS, formatExample } from '../dates'
+import { DATE_FORMATS, formatExample, formatLabel } from '../dates'
 import { useApi } from '../hooks'
 import { SetRow, SetSection, StorageBar, SwitchRow, formatBytes } from './settings/settingsKit'
+import LanguageSelect from '../components/LanguageSelect'
+import { t } from '../i18n/index.js'
 
 /** Ajustes, en secciones como la maqueta: Mi cuenta · Plan y almacenamiento · Preferencias · Privacidad · Ayuda.
  * Lo que la maqueta no dibuja (personas, notificaciones recibidas, exportar) va al final, en "Más". */
@@ -28,7 +30,7 @@ export default function Settings() {
   }
 
   const deleteAccount = async () => {
-    if (!confirm('Se eliminará tu cuenta y todo lo que has publicado. Esta acción no se puede deshacer. ¿Continuar?')) return
+    if (!confirm(t('ajustes:se-eliminara-tu-cuenta-y-todo-lo-que'))) return
     setErr('')
     try {
       await api('/api/me', { method: 'DELETE' })
@@ -42,7 +44,7 @@ export default function Settings() {
 
   return (
     <AppShell>
-      <PageHead title="Ajustes" back />
+      <PageHead title={t('ajustes:ajustes')} back />
 
       <Link to="/ajustes/datos" className="card profile-card">
         <Avatar name={user.full_name} src={user.avatar_url} size={56} />
@@ -50,77 +52,78 @@ export default function Settings() {
           <strong>{fullName}</strong>
           <small className="muted">{user.username ? `@${user.username}` : user.email}</small>
         </span>
-        <span className="link-small">Editar</span>
+        <span className="link-small">{t('ajustes:editar')}</span>
       </Link>
 
       <ErrorBox error={err} />
 
-      <SetSection title="Mi cuenta">
-        <SetRow to="/ajustes/datos" icon="user" title="Datos personales" />
-        <SetRow to="/ajustes/seguridad" icon="shield" title="Seguridad de la cuenta"
-          subtitle={user.two_factor_enabled ? 'Verificación en dos pasos activada' : undefined} />
-        <SetRow to="/perfil" icon="heart" title="Mi perfil" subtitle="Algo sobre ti y tu familia" />
+      <SetSection title={t('ajustes:mi-cuenta')}>
+        <SetRow to="/ajustes/datos" icon="user" title={t('ajustes:datos-personales')} />
+        <SetRow to="/ajustes/seguridad" icon="shield" title={t('ajustes:seguridad-de-la-cuenta')}
+          subtitle={user.two_factor_enabled ? t('ajustes:verificacion-en-dos-pasos-activada') : undefined} />
+        <SetRow to="/perfil" icon="heart" title={t('ajustes:mi-perfil')} subtitle={t('ajustes:algo-sobre-ti-y-tu-familia')} />
       </SetSection>
 
-      <SetSection title="Plan y almacenamiento">
-        <SetRow to="/ajustes/premium" icon="crown" title="Rehomi Premium" subtitle="Conoce los beneficios y los planes." tone="premium" />
-        <SetRow to="/ajustes/plan" icon="database" title="Plan actual" badge="Gratis" />
-        <SetRow to="/ajustes/plan" icon="database" title="Almacenamiento"
-          right={storage && <span className="set-value">{storage.approximate ? '≈ ' : ''}{formatBytes(storage.used_bytes)} de {formatBytes(storage.limit_bytes)}</span>}>
+      <SetSection title={t('ajustes:plan-y-almacenamiento')}>
+        <SetRow to="/ajustes/premium" icon="crown" title="Rehomi Premium" subtitle={t('ajustes:conoce-los-beneficios-y-los-planes')} tone="premium" />
+        <SetRow to="/ajustes/plan" icon="database" title={t('ajustes:plan-actual')} badge={t('ajustes:gratis')} />
+        <SetRow to="/ajustes/plan" icon="database" title={t('ajustes:almacenamiento')}
+          right={storage && <span className="set-value">{t(storage.approximate ? 'ajustes:espacio-usado-aprox' : 'ajustes:espacio-usado',
+            { used: formatBytes(storage.used_bytes), limit: formatBytes(storage.limit_bytes) })}</span>}>
           {storage && <StorageBar used={storage.used_bytes} limit={storage.limit_bytes} />}
         </SetRow>
       </SetSection>
 
-      <SetSection title="Preferencias">
-        <SwitchRow icon="bulb" title="Preguntas diarias" subtitle="Recibe una pregunta cada día."
+      <SetSection title={t('ajustes:preferencias')}>
+        <SwitchRow icon="bulb" title={t('ajustes:preguntas-diarias')} subtitle={t('ajustes:recibe-una-pregunta-cada-dia')}
           checked={user.daily_questions !== false} onChange={(v) => savePref({ daily_questions: v })} />
         <PushToggle row />
         <VibrateToggle row />
         <div className="set-row">
           <span className="set-icon" aria-hidden="true"><Icon name="globe" size={22} /></span>
-          <span className="set-text"><strong id="lang-label">Idioma</strong></span>
-          <span className="set-pill" aria-labelledby="lang-label">Español</span>
+          <label className="set-text" htmlFor="language"><strong>{t('ajustes:idioma')}</strong></label>
+          <LanguageSelect id="language" onError={setErr} />
         </div>
         <div className="set-row">
           <span className="set-icon" aria-hidden="true"><Icon name="calendar" size={22} /></span>
-          <label className="set-text" htmlFor="date-format"><strong>Formato de fecha</strong></label>
+          <label className="set-text" htmlFor="date-format"><strong>{t('ajustes:formato-de-fecha')}</strong></label>
           <span className="set-select">
             <select id="date-format" value={user.date_format || 'DD/MM/AAAA'} onChange={(e) => savePref({ date_format: e.target.value })}>
-              {DATE_FORMATS.map((f) => <option key={f} value={f} title={`Hoy: ${formatExample(f)}`}>{f}</option>)}
+              {DATE_FORMATS.map((f) => <option key={f} value={f} title={t('ajustes:hoy', { example: formatExample(f) })}>{formatLabel(f)}</option>)}
             </select>
             <Icon name="down" size={18} />
           </span>
         </div>
       </SetSection>
 
-      <SetSection title="Privacidad">
-        <SetRow to="/privacidad" icon="doc" title="Política de privacidad" />
-        <SetRow to="/normas" icon="shield" title="Normas de contenido" />
-        <SetRow to="/ajustes/permisos" icon="sliders" title="Permisos y privacidad" />
+      <SetSection title={t('ajustes:privacidad')}>
+        <SetRow to="/privacidad" icon="doc" title={t('ajustes:politica-de-privacidad')} />
+        <SetRow to="/normas" icon="shield" title={t('ajustes:normas-de-contenido')} />
+        <SetRow to="/ajustes/permisos" icon="sliders" title={t('ajustes:permisos-y-privacidad')} />
       </SetSection>
 
-      <SetSection title="Ayuda y soporte">
-        <SetRow to="/ajustes/ayuda" icon="help" title="Centro de ayuda" />
-        <SetRow to="/ajustes/guia" icon="sparkle" title="Ver la guía del cofre" subtitle="Un recorrido por sus secciones" />
-        {support && <SetRow href={`mailto:${support}?subject=${encodeURIComponent('Ayuda con Rehomi')}`} icon="chat" title="Contactar con Rehomi" subtitle={support} />}
+      <SetSection title={t('ajustes:ayuda-y-soporte')}>
+        <SetRow to="/ajustes/ayuda" icon="help" title={t('ajustes:centro-de-ayuda')} />
+        <SetRow to="/ajustes/guia" icon="sparkle" title={t('ajustes:ver-la-guia-del-cofre')} subtitle={t('ajustes:un-recorrido-por-sus-secciones')} />
+        {support && <SetRow href={`mailto:${support}?subject=${encodeURIComponent(t('ayuda:asunto-correo'))}`} icon="chat" title={t('ajustes:contactar-con-rehomi')} subtitle={support} />}
       </SetSection>
 
-      <SetSection title="Más">
-        <SetRow to="/personas" icon="users" title="Tus personas" subtitle="Sus cofres, fechas y fotos" />
-        <SetRow to="/avisos" icon="inbox" title="Notificaciones recibidas" subtitle="También te avisamos por correo cuando te etiquetan" />
-        <SetRow icon="archive" title="Exportar mis datos" subtitle="Próximamente: descarga todos tus recuerdos" disabled />
+      <SetSection title={t('ajustes:mas')}>
+        <SetRow to="/personas" icon="users" title={t('ajustes:tus-personas')} subtitle={t('ajustes:sus-cofres-fechas-y-fotos')} />
+        <SetRow to="/avisos" icon="inbox" title={t('ajustes:notificaciones-recibidas')} subtitle={t('ajustes:tambien-te-avisamos-por-correo-cuando')} />
+        <SetRow icon="archive" title={t('ajustes:exportar-mis-datos')} subtitle={t('ajustes:proximamente-descarga-todos-tus')} disabled />
       </SetSection>
 
       <div className="card set-list">
-        <SetRow icon="logout" title="Cerrar sesión" tone="logout"
+        <SetRow icon="logout" title={t('ajustes:cerrar-sesion')} tone="logout"
           onClick={() => { logout(); navigate('/login', { replace: true }) }} />
       </div>
-      <button type="button" className="btn-text danger set-delete" onClick={deleteAccount}>Eliminar cuenta</button>
+      <button type="button" className="btn-text danger set-delete" onClick={deleteAccount}>{t('ajustes:eliminar-cuenta')}</button>
 
       <footer className="about-brand">
         <img src="/brand/about.png" alt="Rehomi" width="64" height="64" />
-        <small>Conecta · Guarda · Siempre</small>
-        <p className="handwritten">Simple. Seguro. Tuyo. ♡</p>
+        <small>{t('ajustes:conecta-guarda-siempre')}</small>
+        <p className="handwritten">{t('ajustes:simple-seguro-tuyo')}</p>
       </footer>
     </AppShell>
   )

@@ -24,6 +24,7 @@ from starlette.responses import JSONResponse, Response
 
 from .database import SessionLocal
 from .deps import get_current_user
+from .i18n import tr
 from .models import AuthAttempt, IdempotencyKey, UserSession
 from .sessions import aware
 
@@ -33,7 +34,6 @@ STALE = timedelta(minutes=5)          # más que la vida de una función: quien 
 WAIT = 10.0                           # segundos esperando a la primera petición con la misma clave
 VALID = re.compile(r"[\w-]{8,80}")
 UPLOADS = "/api/uploads"
-ALREADY = "Esto ya se guardó. Vuelve a abrir la pantalla para verlo."
 
 # Lo que crea algo. Fuera quedan el acceso, la seguridad y las invitaciones: sus respuestas llevan secretos
 CREATES = {
@@ -81,7 +81,7 @@ def _claim(user_id: int, key: str, route: str):
         if row is None:        # la primera acaba de fallar y soltó la clave
             return "wait", None
         if row.route != route:
-            return "reply", JSONResponse({"detail": "Esa clave ya se usó para otra acción."}, 422)
+            return "reply", JSONResponse({"detail": tr("errores.esa-clave-ya-se-uso-para-otra-accion")}, 422)
         age = now - aware(row.created_at)
         if row.status is not None and not (route == f"POST {UPLOADS}" and age > UPLOAD_KEEP):
             return "reply", Response(row.body or None, row.status, {"Idempotent-Replayed": "true"},
@@ -89,7 +89,7 @@ def _claim(user_id: int, key: str, route: str):
         if row.status is None and age < STALE:
             return "wait", None
         if row.status is None and row.committed:
-            return "reply", JSONResponse({"detail": ALREADY}, 409)
+            return "reply", JSONResponse({"detail": tr("errores.ya-se-guardo")}, 409)
         # Se quedó a medias sin guardar nada (o es un permiso de subida caducado): la toma una sola petición
         taken = db.execute(update(IdempotencyKey).where(IdempotencyKey.id == row.id, IdempotencyKey.created_at == row.created_at)
                            .values(created_at=now, status=None, body=None, committed=False))
@@ -106,7 +106,7 @@ def _finish(row_id: int, status: int, body: bytes):
             db.execute(delete(IdempotencyKey).where(this))
         else:                  # un fallo después de guardar: la clave se queda, para no guardarlo otra vez
             db.execute(delete(IdempotencyKey).where(this, IdempotencyKey.committed.is_(False)))
-            db.execute(update(IdempotencyKey).where(this).values(status=409, body=json.dumps({"detail": ALREADY})))
+            db.execute(update(IdempotencyKey).where(this).values(status=409, body=json.dumps({"detail": tr("errores.ya-se-guardo")})))
         db.commit()
 
 
@@ -120,7 +120,7 @@ class IdempotencyMiddleware:
         if not key:
             return await self.app(scope, receive, send)
         if not VALID.fullmatch(key):
-            return await JSONResponse({"detail": "Idempotency-Key no válida."}, 422)(scope, receive, send)
+            return await JSONResponse({"detail": tr("errores.idempotency-key-no-valida")}, 422)(scope, receive, send)
         user_id = await run_in_threadpool(_user_id, scope)
         if user_id is None:
             return await self.app(scope, receive, send)
@@ -131,7 +131,7 @@ class IdempotencyMiddleware:
             if what != "wait":
                 break
             if time.monotonic() > limit:
-                value = JSONResponse({"detail": "Todavía se está guardando. Espera un momento y vuelve a intentarlo."},
+                value = JSONResponse({"detail": tr("errores.todavia-se-esta-guardando-espera-un-momento-y")},
                                      503, {"Retry-After": "5"})
                 break
             await anyio.sleep(0.25)

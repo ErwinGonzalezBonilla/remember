@@ -1,11 +1,14 @@
 import { useEffect } from 'react'
 import Icon from '../../components/Icon'
 import { TopBar } from '../../components/ui'
-import { LEGAL, LEGAL_UPDATED } from './legalTexts'
+import { formatLongDate } from '../../dates'
+import { LEGAL_UPDATED, legalDoc } from './legalTexts'
+import Rich from '../../i18n/Rich'
+import { t } from '../../i18n/index.js'
 
 /** /terminos, /privacidad y /normas. Se pueden abrir sin sesión (desde el registro). */
 export default function LegalPage({ doc }) {
-  const page = LEGAL[doc]
+  const page = legalDoc(doc)
   useEffect(() => { window.scrollTo(0, 0) }, [doc])
   return (
     <div className="app-shell">
@@ -14,7 +17,7 @@ export default function LegalPage({ doc }) {
         {page.pending && (
           <p className="legal-pending" role="note">
             <Icon name="clock" size={20} />
-            <span><strong>Texto pendiente de revisión legal.</strong> Es un borrador provisional y puede cambiar.</span>
+            <span><Rich k="legal:texto-pendiente-de-revision-legal-es" c={[<strong />]} /></span>
           </p>
         )}
         {page.sections.map((s) => (
@@ -23,7 +26,7 @@ export default function LegalPage({ doc }) {
             {s.body.map((p) => <p key={p}>{p}</p>)}
           </section>
         ))}
-        <p className="muted small legal-date">Última actualización: {LEGAL_UPDATED}</p>
+        <p className="muted small legal-date">{t('legal:actualizacion', { date: formatLongDate(LEGAL_UPDATED) })}</p>
       </main>
     </div>
   )

@@ -1,7 +1,15 @@
-import { formatDate } from '../../components/ui'
+import { formatDate, todayOrYesterday } from '../../dates'
+import { t } from '../../i18n/index.js'
 
-/** Categorías sugeridas (opcionales). El servidor acepta cualquier texto corto. */
-export const CATEGORIES = ['Pensamiento', 'Experiencia', 'Aprendizaje', 'Enseñanza', 'Consejo', 'Otra']
+/** Categorías sugeridas (opcionales). Se guarda la clave, en español; `categoryLabel` la enseña en el idioma elegido.
+ * El servidor acepta cualquier texto corto. */
+const CATEGORY_LABELS = {
+  Pensamiento: () => t('ideas:categoria-pensamiento'), Experiencia: () => t('ideas:categoria-experiencia'),
+  Aprendizaje: () => t('ideas:categoria-aprendizaje'), Enseñanza: () => t('ideas:categoria-ensenanza'),
+  Consejo: () => t('ideas:categoria-consejo'), Otra: () => t('ideas:categoria-otra'),
+}
+export const CATEGORIES = Object.keys(CATEGORY_LABELS)
+export const categoryLabel = (c) => (Object.hasOwn(CATEGORY_LABELS, c) ? CATEGORY_LABELS[c]() : c)
 
 /** "Solo para mí": la idea no va en ningún cofre (person_id vacío) y es siempre privada. */
 export const NO_CHEST = 'none'
@@ -14,7 +22,6 @@ export const lastPerson = {
 }
 
 const pad = (n) => String(n).padStart(2, '0')
-const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
 /** "14:05" en la hora del móvil. */
 export const timeText = (iso) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
@@ -23,9 +30,8 @@ export const timeText = (iso) => { const d = new Date(iso); return `${pad(d.getH
 export function dayLabel(iso) {
   const d = new Date(iso)
   const today = new Date()
-  const yesterday = new Date(); yesterday.setDate(today.getDate() - 1)
-  if (dayKey(d) === dayKey(today)) return 'Hoy'
-  if (dayKey(d) === dayKey(yesterday)) return 'Ayer'
+  const near = todayOrYesterday(d)
+  if (near) return near
   return formatDate(d, { year: d.getFullYear() !== today.getFullYear() })
 }
 
@@ -45,24 +51,24 @@ export function referenceLines(text) {
 /** Título sugerido al convertir una idea: su primera línea, corta. */
 export function titleFrom(idea) {
   const first = (idea?.text || '').split('\n')[0].trim()
-  if (!first) return idea?.category || ''
+  if (!first) return idea?.category ? categoryLabel(idea.category) : ''
   return first.length > 60 ? `${first.slice(0, 57).trimEnd()}…` : first
 }
 
 /** Convertir en… → adónde lleva cada opción. */
 export const CONVERT = [
-  { key: 'text', icon: 'note', label: 'Nota', to: (id) => `/recuerdos/nuevo?tipo=text&idea=${id}` },
-  { key: 'letter', icon: 'edit', label: 'Carta', to: (id) => `/capsulas/nueva?idea=${id}` },
-  { key: 'photo', icon: 'camera', label: 'Foto', to: (id) => `/recuerdos/nuevo?tipo=photo&idea=${id}` },
-  { key: 'video', icon: 'video', label: 'Video', to: (id) => `/recuerdos/nuevo?tipo=video&idea=${id}` },
-  { key: 'audio', icon: 'mic', label: 'Audio', to: (id) => `/recuerdos/nuevo?tipo=audio&idea=${id}` },
-  { key: 'capsule', icon: 'hourglass', label: 'Cápsula del tiempo', to: (id) => `/capsulas/nueva?idea=${id}` },
+  { key: 'text', icon: 'note', get label() { return t('ideas:nota') }, to: (id) => `/recuerdos/nuevo?tipo=text&idea=${id}` },
+  { key: 'letter', icon: 'edit', get label() { return t('ideas:carta') }, to: (id) => `/capsulas/nueva?idea=${id}` },
+  { key: 'photo', icon: 'camera', get label() { return t('ideas:foto') }, to: (id) => `/recuerdos/nuevo?tipo=photo&idea=${id}` },
+  { key: 'video', icon: 'video', get label() { return t('ideas:video') }, to: (id) => `/recuerdos/nuevo?tipo=video&idea=${id}` },
+  { key: 'audio', icon: 'mic', get label() { return t('ideas:audio') }, to: (id) => `/recuerdos/nuevo?tipo=audio&idea=${id}` },
+  { key: 'capsule', icon: 'hourglass', get label() { return t('ideas:capsula-del-tiempo') }, to: (id) => `/capsulas/nueva?idea=${id}` },
 ]
 
 /** "Convertida en recuerdo" → enlace. */
 export function convertedLink(idea) {
   if (!idea.converted_kind) return null
   return idea.converted_kind === 'memory'
-    ? { to: `/recuerdo/${idea.converted_id}`, text: 'Convertida en recuerdo' }
-    : { to: `/capsula/${idea.converted_id}`, text: 'Convertida en cápsula' }
+    ? { to: `/recuerdo/${idea.converted_id}`, text: t('ideas:convertida-en-recuerdo') }
+    : { to: `/capsula/${idea.converted_id}`, text: t('ideas:convertida-en-capsula') }
 }

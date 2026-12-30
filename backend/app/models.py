@@ -49,6 +49,8 @@ class User(Base):
     # Preferencias (vacío = valor por defecto: preguntas diarias activadas y DD/MM/AAAA)
     daily_questions: Mapped[bool | None] = mapped_column()
     date_format: Mapped[str | None] = mapped_column(String(10))           # DD/MM/AAAA · MM/DD/AAAA · AAAA-MM-DD
+    # Idioma de la app y de sus correos y avisos (es, en…). Vacío: cuenta anterior que no ha vuelto a entrar (español)
+    language: Mapped[str | None] = mapped_column(String(5))
     # Verificación en dos pasos (TOTP). Los secretos van cifrados (security.encrypt) y nunca salen del servidor
     # una vez activada. totp_pending: el secreto del QR mientras se activa.
     totp_secret: Mapped[str | None] = mapped_column(Text)

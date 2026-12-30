@@ -1,4 +1,5 @@
-import { FAMILY_GROUPS, FamilyName, relationshipBase } from './ui'
+import { FamilyName, familyGroups, relationshipBase } from './ui'
+import { t } from '../i18n/index.js'
 
 const ICONS = { parents: '👪', siblings: '🤝', children: '🧒' }
 
@@ -12,9 +13,9 @@ export function FamilyList({ about }) {
       {about.relationship_status && (
         <li><span aria-hidden="true">💞</span>
           <span>{relationshipBase(about.relationship_status)}
-            {about.partner && <> con <FamilyName member={about.partner} /></>}</span></li>
+            {about.partner && <> {t('comun:con')} <FamilyName member={about.partner} /></>}</span></li>
       )}
-      {FAMILY_GROUPS.map(([key, label]) => about.family?.[key]?.length > 0 && (
+      {familyGroups().map(([key, label]) => about.family?.[key]?.length > 0 && (
         <li key={key}><span aria-hidden="true">{ICONS[key]}</span>
           <span><b>{label}:</b> {about.family[key].map((m, i) => (
             <span key={i}>{i > 0 && ', '}<FamilyName member={m} /></span>

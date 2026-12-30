@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { openingText, yourTimeText, zoneName, zonedInstant, zonedParts } from './timezones.js'
+import { useTestLanguage } from './i18n/testing.js'
+
+await useTestLanguage('es')
 
 const iso = (...a) => zonedInstant(...a).toISOString()
 

@@ -3,6 +3,7 @@ import { api } from '../../api/client'
 import BottomSheet from '../../components/BottomSheet'
 import Icon from '../../components/Icon'
 import { ErrorBox, Spinner } from '../../components/ui'
+import { t } from '../../i18n/index.js'
 
 /** Candado con un corazón (bloque del cofre de un menor). Decorativo. */
 export function LockHeart() {
@@ -28,18 +29,18 @@ export default function MinorChest({ person, name }) {
       <div className="minor-top">
         <LockHeart />
         <div className="minor-text">
-          <h2 id="minor-title">El cofre de {name}</h2>
-          <p>Es el cofre de un menor de edad.</p>
-          <p>Por seguridad y privacidad, {name} podrá abrir y administrar su cofre cuando cumpla los requisitos de edad de su país.</p>
+          <h2 id="minor-title">{t('cofre:el-cofre-de', { name })}</h2>
+          <p>{t('cofre:es-el-cofre-de-un-menor-de-edad')}</p>
+          <p>{t('cofre:por-seguridad-y-privacidad-podra-abrir', { name })}</p>
         </div>
       </div>
       <p className="minor-open">
         <Icon name="calendar" size={24} />
-        <span>Apertura estimada:<span className="minor-when"><strong>Cuando cumpla los requisitos de edad de su país</strong></span></span>
+        <span>{t('cofre:apertura-estimada')}<span className="minor-when"><strong>{t('cofre:cuando-cumpla-los-requisitos-de-edad')}</strong></span></span>
       </p>
-      <p className="minor-ask">¿Quieres que {name} se una a Rehomi cuando sea el momento?</p>
+      <p className="minor-ask">{t('cofre:quieres-que-se-una-a-rehomi-cuando-sea', { name })}</p>
       <button type="button" className="btn btn-outline minor-invite" onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <Icon name="link" size={20} /> Preparar su invitación
+        <Icon name="link" size={20} /> {t('cofre:preparar-su-invitacion')}
       </button>
       {open && <InviteSheet person={person} name={name} onClose={() => setOpen(false)} />}
     </section>
@@ -64,66 +65,66 @@ export function InviteSheet({ person, name, onClose }) {
   }
   const generate = () => run(async () => { setInvite(await api(base, { method: 'POST' })); setConfirmNew(false) })
   const revoke = () => run(async () => { await api(base, { method: 'DELETE' }); setInvite(null) })
-  const message = invite && `Te he guardado recuerdos en Rehomi 💛 Abre tu cofre con este enlace: ${invite.url} (o con el código ${invite.code})`
+  const message = invite && t('cofre:te-he-guardado-recuerdos-en-rehomi', { url: invite.url, code: invite.code })
 
   async function copy(what, text) {
-    try { await navigator.clipboard.writeText(text); setCopied(what) } catch { setError('No se ha podido copiar. Selecciona el texto y cópialo a mano.') }
+    try { await navigator.clipboard.writeText(text); setCopied(what) } catch { setError(t('cofre:no-se-ha-podido-copiar-selecciona-el')) }
   }
   async function share() {
-    try { await navigator.share({ title: `El cofre de ${name}`, text: message }) } catch { /* cancelado */ }
+    try { await navigator.share({ title: t('cofre:el-cofre-de', { name }), text: message }) } catch { /* cancelado */ }
   }
 
   return (
-    <BottomSheet title="Su invitación" onClose={onClose} className="invite-sheet">
+    <BottomSheet title={t('cofre:su-invitacion')} onClose={onClose} className="invite-sheet">
       <ErrorBox error={error} />
       {invite === undefined && <Spinner />}
       {invite === null && (
         <div className="stack">
           <p className="muted">
-            Prepara un enlace y un código para que {name} abra su cofre. Guárdalo y compártelo cuando quieras: no se envía nada hasta que tú lo hagas.
+            {t('cofre:prepara-un-enlace-y-un-codigo-para-que', { name })}
           </p>
           <button type="button" className="btn btn-primary" onClick={generate} disabled={busy}>
-            <Icon name="link" size={18} /> {busy ? 'Preparando…' : 'Preparar la invitación'}
+            <Icon name="link" size={18} /> {busy ? t('cofre:preparando') : t('cofre:preparar-la-invitacion')}
           </button>
         </div>
       )}
       {invite && (
         <div className="stack">
-          <div className="invite-code" aria-label={`Código de invitación ${invite.code.split('').join(' ')}`}>
-            <small>Código</small>
+          <div className="invite-code" aria-label={t('cofre:codigo-de-invitacion', { code: invite.code.split('').join(' ') })}>
+            <small>{t('cofre:codigo')}</small>
             <strong>{invite.code}</strong>
           </div>
-          <label className="sr-only" htmlFor="invite-url">Enlace de la invitación</label>
+          <label className="sr-only" htmlFor="invite-url">{t('cofre:enlace-de-la-invitacion')}</label>
           <input id="invite-url" className="invite-url" readOnly value={invite.url} onFocus={(e) => e.target.select()} />
           <div className="invite-actions">
             <button type="button" className="btn btn-primary" onClick={() => copy('link', message)}>
-              <Icon name={copied === 'link' ? 'check' : 'copy'} size={18} /> {copied === 'link' ? 'Copiada' : 'Copiar invitación'}
+              <Icon name={copied === 'link' ? 'check' : 'copy'} size={18} /> {copied === 'link' ? t('cofre:copiada') : t('cofre:copiar-invitacion')}
             </button>
             {typeof navigator.share === 'function' && (
-              <button type="button" className="btn btn-ghost" onClick={share}><Icon name="share" size={18} /> Compartir</button>
+              <button type="button" className="btn btn-ghost" onClick={share}><Icon name="share" size={18} /> {t('cofre:compartir')}</button>
             )}
             <button type="button" className="btn btn-ghost" onClick={() => copy('code', invite.code)}>
-              <Icon name={copied === 'code' ? 'check' : 'copy'} size={18} /> {copied === 'code' ? 'Código copiado' : 'Copiar código'}
+              <Icon name={copied === 'code' ? 'check' : 'copy'} size={18} /> {copied === 'code' ? t('cofre:codigo-copiado') : t('cofre:copiar-codigo')}
             </button>
           </div>
           <p className="ob-info">
             <Icon name="shield" size={18} />
-            <span>Para usarla, {name} tendrá que crear su propia cuenta y cumplir los requisitos de edad de su país. Solo sirve una vez y solo para este cofre.</span>
+            <span>{t('cofre:para-usarla-tendra-que-crear-su-propia', { name })}</span>
           </p>
           <div className="invite-manage">
             {confirmNew ? (
               <>
-                <p className="small">El enlace y el código de ahora dejarán de funcionar.</p>
-                <button type="button" className="btn btn-ghost" onClick={generate} disabled={busy}>Sí, generar otra</button>
-                <button type="button" className="btn btn-ghost" onClick={() => setConfirmNew(false)}>Cancelar</button>
+                <p className="small">{t('cofre:el-enlace-y-el-codigo-de-ahora-dejaran')}</p>
+                <button type="button" className="btn btn-ghost" onClick={generate} disabled={busy}>{t('cofre:si-generar-otra')}</button>
+                <button type="button" className="btn btn-ghost" onClick={() => setConfirmNew(false)}>{t('cofre:cancelar')}</button>
               </>
             ) : (
               <>
                 <button type="button" className="btn btn-ghost" onClick={() => setConfirmNew(true)} disabled={busy}>
-                  <Icon name="refresh" size={18} /> Generar otra
+                  <Icon name="refresh" size={18} /> {t('cofre:generar-otra')}
                 </button>
                 <button type="button" className="btn btn-ghost danger" onClick={revoke} disabled={busy}>
-                  <Icon name="x" size={18} /> Anular invitación
+                  <Icon name="x" size={18} /> {t('cofre:anular-invitacion')}
                 </button>
               </>
             )}

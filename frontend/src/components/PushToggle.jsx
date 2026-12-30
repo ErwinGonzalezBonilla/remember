@@ -1,23 +1,16 @@
 import { useEffect, useId, useState } from 'react'
 import { disablePush, enablePush, pushStatus } from '../push'
 import Icon from './Icon'
+import { t } from '../i18n/index.js'
 
-const TEXT = {
-  on: ['Notificaciones activadas en este móvil', 'Te avisaremos cuando guarden un recuerdo contigo, comenten o te escriban.'],
-  off: ['Activa las notificaciones en este móvil', 'Te avisaremos cuando guarden un recuerdo contigo, comenten o te escriban.'],
-  denied: ['Las notificaciones están bloqueadas', 'Actívalos en los ajustes del navegador o del móvil para Rehomi, y vuelve aquí.'],
-  'ios-install': ['Notificaciones en el iPhone', 'Primero añade Rehomi a tu pantalla de inicio: en Safari toca Compartir → "Añadir a pantalla de inicio" y ábrela desde el icono.'],
-  unsupported: ['Este navegador no admite notificaciones', 'Prueba con Chrome en Android o con la app añadida a la pantalla de inicio en el iPhone.'],
-}
-
-// Ajustes → Preferencias → Notificaciones (fila con interruptor)
-const ROW_TEXT = {
-  on: 'Activadas en este móvil.',
-  off: 'Recibe avisos de tus personas en este móvil.',
-  denied: TEXT.denied[1],
-  'ios-install': TEXT['ios-install'][1],
-  unsupported: TEXT.unsupported[0] + '.',
-}
+/** Título y explicación de cada estado (tarjeta), y el texto de la fila de Ajustes. */
+const textOf = (status) => ({
+  on: { title: t('avisos:notificaciones-activadas-en-este-movil'), text: t('avisos:te-avisaremos-cuando-guarden-un'), row: t('avisos:activadas-en-este-movil') },
+  off: { title: t('avisos:activa-las-notificaciones-en-este'), text: t('avisos:te-avisaremos-cuando-guarden-un'), row: t('avisos:recibe-avisos-de-tus-personas-en-este') },
+  denied: { title: t('avisos:las-notificaciones-estan-bloqueadas'), text: t('avisos:activalas-en-los-ajustes-del-navegador') },
+  'ios-install': { title: t('avisos:notificaciones-en-el-iphone'), text: t('avisos:primero-anade-rehomi-a-tu-pantalla-de') },
+  unsupported: { title: t('avisos:este-navegador-no-admite'), text: t('avisos:prueba-con-chrome-en-android-o-con-la'), row: t('avisos:este-navegador-no-admite-2') },
+})[status]
 
 /**
  * Tarjeta para activar o desactivar los avisos en el móvil. `compact` la oculta si ya están activados.
@@ -37,8 +30,8 @@ export default function PushToggle({ compact = false, row = false }) {
       <div className="set-row">
         <span className="set-icon" aria-hidden="true"><Icon name="bell" size={22} /></span>
         <span className="set-text">
-          <strong id={labelId}>Notificaciones</strong>
-          <small id={helpId}>{status ? ROW_TEXT[status] : 'Comprobando…'}</small>
+          <strong id={labelId}>{t('avisos:notificaciones')}</strong>
+          <small id={helpId}>{status ? textOf(status).row || textOf(status).text : t('avisos:comprobando')}</small>
           {error && <small className="danger" role="alert">{error}</small>}
         </span>
         <button type="button" role="switch" aria-checked={status === 'on'} aria-labelledby={labelId} aria-describedby={helpId}
@@ -53,17 +46,17 @@ export default function PushToggle({ compact = false, row = false }) {
   async function toggle() {
     setBusy(true); setError('')
     try { setStatus(status === 'on' ? await disablePush() : await enablePush()) }
-    catch { setError('No se pudieron cambiar las notificaciones. Inténtalo de nuevo.') }
+    catch { setError(t('avisos:no-se-pudieron-cambiar-las')) }
     finally { setBusy(false) }
   }
 
-  const [title, text] = TEXT[status]
+  const { title, text } = textOf(status)
   return (
     <div className={`push-card ${status}`}>
       <span className="hl-icon"><Icon name="bell" size={20} /></span>
       <span className="push-text"><strong>{title}</strong><small>{text}</small>{error && <small className="danger">{error}</small>}</span>
       {(status === 'off' || status === 'on') && (
-        <button type="button" role="switch" aria-checked={status === 'on'} aria-label="Notificaciones en este móvil" disabled={busy}
+        <button type="button" role="switch" aria-checked={status === 'on'} aria-label={t('avisos:notificaciones-en-este-movil')} disabled={busy}
           className={`switch ${status === 'on' ? 'on' : ''}`} onClick={toggle}>
           <span className="switch-knob" aria-hidden="true" />
         </button>

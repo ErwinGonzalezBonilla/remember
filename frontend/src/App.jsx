@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-do
 import { Splash } from './components/Logo'
 import { AppShell, Spinner } from './components/ui'
 import { useAuth } from './context/AuthContext'
+import Texts from './i18n/Texts'
+import { useLanguage } from './i18n/load'
 import CalendarPage from './pages/CalendarPage'
 import Home from './pages/Home'
 import Profile from './pages/Profile'
@@ -50,7 +52,8 @@ const ConnectPage = lazy(() => import('./pages/connect/ConnectPage'))   // lleva
 const AccountSecurity = lazy(() => import('./pages/settings/AccountSecurity'))   // lleva el generador de QR (dos pasos)
 const lazyPage = (el) => <Suspense fallback={<AppShell><Spinner /></AppShell>}>{el}</Suspense>
 
-function Private({ children, onboarding = false }) {
+/** `ns`: los archivos de textos (src/locales) que usa la pantalla; npm test comprueba que no falta ninguno. */
+function Private({ ns, children, onboarding = false }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return <Splash />
@@ -58,14 +61,14 @@ function Private({ children, onboarding = false }) {
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   // Registro a medias (la cuenta ya existe): primero se termina. Las cuentas anteriores nunca pasan por aquí.
   if (!onboarding && user.onboarding_done === false) return <Navigate to="/bienvenida" replace />
-  return children
+  return ns ? <Texts ns={ns} fallback={<Splash />}>{children}</Texts> : children
 }
 
-function PublicOnly({ children }) {
+function PublicOnly({ ns, children }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return <Splash />
-  if (!user) return children
+  if (!user) return <Texts ns={ns} fallback={<Splash />}>{children}</Texts>
   if (user.onboarding_done === false) return <Navigate to="/bienvenida" replace />
   return <Navigate to={location.state?.from || '/'} replace />
 }
@@ -83,71 +86,72 @@ function QrLink() {
 }
 
 export default function App() {
+  useLanguage()   // al cambiar de idioma se repinta todo, sin perder lo que haya a medias
   return (
     <>
     <Routes>
-      <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
-      <Route path="/registro" element={<PublicOnly><Onboarding /></PublicOnly>} />
-      <Route path="/invitacion/:code" element={<InvitePage />} />
-      <Route path="/terminos" element={<LegalPage doc="terminos" />} />
-      <Route path="/privacidad" element={<LegalPage doc="privacidad" />} />
-      <Route path="/normas" element={<LegalPage doc="normas" />} />
-      <Route path="/recuperar" element={<PublicOnly><ForgotPassword /></PublicOnly>} />
-      <Route path="/restablecer/:token" element={<ResetPassword />} />
+      <Route path="/login" element={<PublicOnly ns="acceso"><Login /></PublicOnly>} />
+      <Route path="/registro" element={<PublicOnly ns="registro acceso ajustes premium recuerdos"><Onboarding /></PublicOnly>} />
+      <Route path="/invitacion/:code" element={<Texts ns="registro" fallback={<Splash />}><InvitePage /></Texts>} />
+      <Route path="/terminos" element={<Texts ns="legal" fallback={<Splash />}><LegalPage doc="terminos" /></Texts>} />
+      <Route path="/privacidad" element={<Texts ns="legal" fallback={<Splash />}><LegalPage doc="privacidad" /></Texts>} />
+      <Route path="/normas" element={<Texts ns="legal" fallback={<Splash />}><LegalPage doc="normas" /></Texts>} />
+      <Route path="/recuperar" element={<PublicOnly ns="acceso"><ForgotPassword /></PublicOnly>} />
+      <Route path="/restablecer/:token" element={<Texts ns="acceso" fallback={<Splash />}><ResetPassword /></Texts>} />
 
-      <Route path="/" element={<Private><Home /></Private>} />
-      <Route path="/calendario" element={<Private><CalendarPage /></Private>} />
-      <Route path="/ajustes" element={<Private><Settings /></Private>} />
-      <Route path="/ajustes/datos" element={<Private><PersonalData /></Private>} />
-      <Route path="/ajustes/seguridad" element={<Private>{lazyPage(<AccountSecurity />)}</Private>} />
-      <Route path="/ajustes/plan" element={<Private><PlanStorage /></Private>} />
-      <Route path="/ajustes/premium" element={<Private><Premium /></Private>} />
-      <Route path="/ajustes/permisos" element={<Private><Permissions /></Private>} />
-      <Route path="/ajustes/ayuda" element={<Private><HelpCenter /></Private>} />
-      <Route path="/ajustes/guia" element={<Private><TourPicker /></Private>} />
-      <Route path="/perfil" element={<Private><Profile /></Private>} />
-      <Route path="/avisos" element={<Private><Notifications /></Private>} />
-      <Route path="/bienvenida" element={<Private onboarding><Onboarding /></Private>} />
+      <Route path="/" element={<Private ns="inicio capsulas ideas preguntas recuerdos"><Home /></Private>} />
+      <Route path="/calendario" element={<Private ns="calendario capsulas recuerdos"><CalendarPage /></Private>} />
+      <Route path="/ajustes" element={<Private ns="ajustes avisos ayuda"><Settings /></Private>} />
+      <Route path="/ajustes/datos" element={<Private ns="ajustes recuerdos"><PersonalData /></Private>} />
+      <Route path="/ajustes/seguridad" element={<Private ns="ajustes acceso recuerdos">{lazyPage(<AccountSecurity />)}</Private>} />
+      <Route path="/ajustes/plan" element={<Private ns="ajustes"><PlanStorage /></Private>} />
+      <Route path="/ajustes/premium" element={<Private ns="premium"><Premium /></Private>} />
+      <Route path="/ajustes/permisos" element={<Private ns="ajustes"><Permissions /></Private>} />
+      <Route path="/ajustes/ayuda" element={<Private ns="ayuda"><HelpCenter /></Private>} />
+      <Route path="/ajustes/guia" element={<Private ns="guia cofre"><TourPicker /></Private>} />
+      <Route path="/perfil" element={<Private ns="ajustes"><Profile /></Private>} />
+      <Route path="/avisos" element={<Private ns="avisos"><Notifications /></Private>} />
+      <Route path="/bienvenida" element={<Private ns="registro acceso ajustes premium recuerdos" onboarding><Onboarding /></Private>} />
 
-      <Route path="/personas" element={<Private><PeopleList /></Private>} />
-      <Route path="/personas/nueva" element={<Private><PersonForm /></Private>} />
-      <Route path="/personas/:id" element={<Private><PersonChest /></Private>} />
-      <Route path="/personas/:id/perfil" element={<Private><PersonProfile /></Private>} />
-      <Route path="/personas/:id/editar" element={<Private><PersonForm /></Private>} />
-      <Route path="/personas/:id/recuerdos" element={<Private><ChestMemories /></Private>} />
-      <Route path="/personas/:id/fotos" element={<Private><ChestGallery key="photo" kind="photo" /></Private>} />
-      <Route path="/personas/:id/videos" element={<Private><ChestGallery key="video" kind="video" /></Private>} />
-      <Route path="/personas/:id/audios" element={<Private><ChestAudios /></Private>} />
-      <Route path="/personas/:id/notas" element={<Private>{lazyPage(<ChestNotes />)}</Private>} />
-      <Route path="/personas/:id/capsulas" element={<Private><ChestCapsules /></Private>} />
-      <Route path="/personas/:id/calendario" element={<Private><ChestCalendar /></Private>} />
-      <Route path="/personas/:id/coleccion" element={<Private>{lazyPage(<CollectionPage />)}</Private>} />
+      <Route path="/personas" element={<Private ns="cofre avisos"><PeopleList /></Private>} />
+      <Route path="/personas/nueva" element={<Private ns="cofre"><PersonForm /></Private>} />
+      <Route path="/personas/:id" element={<Private ns="cofre ideas recuerdos"><PersonChest /></Private>} />
+      <Route path="/personas/:id/perfil" element={<Private ns="cofre"><PersonProfile /></Private>} />
+      <Route path="/personas/:id/editar" element={<Private ns="cofre"><PersonForm /></Private>} />
+      <Route path="/personas/:id/recuerdos" element={<Private ns="cofre calendario capsulas recuerdos"><ChestMemories /></Private>} />
+      <Route path="/personas/:id/fotos" element={<Private ns="cofre calendario capsulas recuerdos"><ChestGallery key="photo" kind="photo" /></Private>} />
+      <Route path="/personas/:id/videos" element={<Private ns="cofre calendario capsulas recuerdos"><ChestGallery key="video" kind="video" /></Private>} />
+      <Route path="/personas/:id/audios" element={<Private ns="cofre calendario capsulas recuerdos"><ChestAudios /></Private>} />
+      <Route path="/personas/:id/notas" element={<Private ns="cofre calendario capsulas recuerdos">{lazyPage(<ChestNotes />)}</Private>} />
+      <Route path="/personas/:id/capsulas" element={<Private ns="cofre calendario capsulas recuerdos"><ChestCapsules /></Private>} />
+      <Route path="/personas/:id/calendario" element={<Private ns="cofre calendario capsulas recuerdos"><ChestCalendar /></Private>} />
+      <Route path="/personas/:id/coleccion" element={<Private ns="coleccion cofre calendario capsulas recuerdos">{lazyPage(<CollectionPage />)}</Private>} />
       <Route path="/personas/:id/canciones" element={<OldSongs />} />
-      <Route path="/personas/:id/recomendaciones" element={<Private>{lazyPage(<RecommendationsPage />)}</Private>} />
-      <Route path="/personas/:id/chat" element={<Private>{lazyPage(<ChatPage />)}</Private>} />
-      <Route path="/personas/:id/ideas" element={<Private>{lazyPage(<ChestIdeas />)}</Private>} />
-      <Route path="/personas/:id/mapa" element={<Private>{lazyPage(<MapPage />)}</Private>} />
+      <Route path="/personas/:id/recomendaciones" element={<Private ns="recomendaciones cofre calendario capsulas ideas recuerdos">{lazyPage(<RecommendationsPage />)}</Private>} />
+      <Route path="/personas/:id/chat" element={<Private ns="chat cofre calendario capsulas ideas recuerdos">{lazyPage(<ChatPage />)}</Private>} />
+      <Route path="/personas/:id/ideas" element={<Private ns="ideas preguntas cofre calendario capsulas recuerdos">{lazyPage(<ChestIdeas />)}</Private>} />
+      <Route path="/personas/:id/mapa" element={<Private ns="cofre calendario capsulas recuerdos">{lazyPage(<MapPage />)}</Private>} />
 
       <Route path="/c/:username" element={<Private><QrLink /></Private>} />
-      <Route path="/conectar" element={<Private>{lazyPage(<ConnectPage />)}</Private>} />
-      <Route path="/conectar/solicitud/:id" element={<Private><RequestReview /></Private>} />
-      <Route path="/cofre-abierto/:id" element={<Private><ChestOpened /></Private>} />
+      <Route path="/conectar" element={<Private ns="conectar">{lazyPage(<ConnectPage />)}</Private>} />
+      <Route path="/conectar/solicitud/:id" element={<Private ns="conectar"><RequestReview /></Private>} />
+      <Route path="/cofre-abierto/:id" element={<Private ns="conectar recuerdos"><ChestOpened /></Private>} />
 
-      <Route path="/recuerdos" element={<Private><MemoriesGallery /></Private>} />
-      <Route path="/recuerdos/nuevo" element={<Private><NewMemory /></Private>} />
-      <Route path="/recuerdo/:id" element={<Private><MemoryDetail /></Private>} />
+      <Route path="/recuerdos" element={<Private ns="recuerdos"><MemoriesGallery /></Private>} />
+      <Route path="/recuerdos/nuevo" element={<Private ns="recuerdos ideas"><NewMemory /></Private>} />
+      <Route path="/recuerdo/:id" element={<Private ns="recuerdos avisos"><MemoryDetail /></Private>} />
 
-      <Route path="/ideas" element={<Private>{lazyPage(<IdeasPage />)}</Private>} />
-      <Route path="/idea/:id" element={<Private>{lazyPage(<IdeaDetail />)}</Private>} />
+      <Route path="/ideas" element={<Private ns="ideas preguntas cofre calendario capsulas recuerdos">{lazyPage(<IdeasPage />)}</Private>} />
+      <Route path="/idea/:id" element={<Private ns="ideas avisos recuerdos">{lazyPage(<IdeaDetail />)}</Private>} />
 
-      <Route path="/capsulas" element={<Private><CapsulesPage /></Private>} />
-      <Route path="/capsulas/nueva" element={<Private><CapsuleForm /></Private>} />
-      <Route path="/capsulas/:id/editar" element={<Private><CapsuleForm key="edit" /></Private>} />
-      <Route path="/capsula/:id" element={<Private><CapsuleDetail /></Private>} />
+      <Route path="/capsulas" element={<Private ns="capsulas cofre"><CapsulesPage /></Private>} />
+      <Route path="/capsulas/nueva" element={<Private ns="capsulas ideas recuerdos"><CapsuleForm /></Private>} />
+      <Route path="/capsulas/:id/editar" element={<Private ns="capsulas ideas recuerdos"><CapsuleForm key="edit" /></Private>} />
+      <Route path="/capsula/:id" element={<Private ns="capsulas recuerdos"><CapsuleDetail /></Private>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    <ChestTour />
+    <Texts ns="guia cofre recuerdos"><ChestTour /></Texts>
     </>
   )
 }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api, mediaUrl } from '../api/client'
 import Icon from '../components/Icon'
-import { AppShell, ErrorBox, FAMILY_GROUPS, FAMILY_RELATION, Field, NameList, PeopleSuggest, RELATIONSHIP, TopBar, matchPerson } from '../components/ui'
+import { AppShell, ErrorBox, FAMILY_RELATION, Field, NameList, PeopleSuggest, TopBar, familyGroups, matchPerson, relationshipOptions } from '../components/ui'
 import { useApi } from '../hooks'
 import { useAuth } from '../context/AuthContext'
 import { compressImage, tooBig, uploadFile } from '../media'
+import { t } from '../i18n/index.js'
 
 /** Sugerencia de @usuario a partir del nombre: "Félix Flores" → "felixflores". */
 export function suggestUsername(name) {
@@ -43,7 +44,7 @@ export default function Profile() {
   async function pick(raw) {
     setError(''); setSaved(false)
     if (!raw) return
-    if (!raw.type.startsWith('image/')) return setError('Elige una imagen (JPG, PNG, WEBP…).')
+    if (!raw.type.startsWith('image/')) return setError(t('ajustes:elige-una-imagen-jpg-png-webp'))
     const f = await compressImage(raw, 800)
     const big = tooBig(f, 'photo')
     if (big) return setError(big)
@@ -53,9 +54,9 @@ export default function Profile() {
 
   async function submit(e) {
     e.preventDefault()
-    if (form.full_name.trim().length < 2) return setError('Escribe tu nombre (mínimo 2 caracteres).')
+    if (form.full_name.trim().length < 2) return setError(t('ajustes:escribe-tu-nombre-minimo-2-caracteres'))
     const username = form.username.trim().replace(/^@/, '').toLowerCase()
-    if (username && !/^[a-z0-9_.]{3,30}$/.test(username)) return setError('El @usuario debe tener de 3 a 30 caracteres: letras, números, punto o guion bajo.')
+    if (username && !/^[a-z0-9_.]{3,30}$/.test(username)) return setError(t('ajustes:el-usuario-debe-tener-de-3-a-30'))
     setBusy(true); setError('')
     try {
       let updated = await api('/api/me', {
@@ -91,36 +92,36 @@ export default function Profile() {
 
   return (
     <AppShell>
-      <TopBar title="Mi perfil" />
+      <TopBar title={t('ajustes:mi-perfil')} />
 
       <form onSubmit={submit} className="stack">
         <div className="profile-photo">
-          <label className="avatar-picker" aria-label="Cambiar foto de perfil">
-            {current ? <img src={current} alt="Tu foto de perfil" /> : <span className="avatar-initial">{initial}</span>}
+          <label className="avatar-picker" aria-label={t('ajustes:cambiar-foto-de-perfil')}>
+            {current ? <img src={current} alt={t('ajustes:tu-foto-de-perfil')} /> : <span className="avatar-initial">{initial}</span>}
             <span className="avatar-cam"><Icon name="camera" size={18} /></span>
             <input type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files[0])} />
           </label>
           <div className="photo-actions">
             <label className="btn-text">
-              {current ? 'Cambiar foto' : 'Añadir foto'}
+              {current ? t('ajustes:cambiar-foto') : t('ajustes:anadir-foto')}
               <input type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files[0])} />
             </label>
             {current && (
               <button type="button" className="btn-text danger" onClick={() => { setFile(null); setRemovePhoto(true); setSaved(false) }}>
-                Quitar
+                {t('ajustes:quitar')}
               </button>
             )}
           </div>
         </div>
 
         <ErrorBox error={error} />
-        {saved && <div className="alert alert-ok">Perfil guardado.</div>}
+        {saved && <div className="alert alert-ok">{t('ajustes:perfil-guardado')}</div>}
 
         <div className="card stack">
-          <Field label="Nombre" htmlFor="pn">
+          <Field label={t('ajustes:nombre')} htmlFor="pn">
             <input id="pn" value={form.full_name} onChange={set('full_name')} maxLength={120} autoComplete="name" required />
           </Field>
-          <Field label="Tu @usuario" htmlFor="pu" hint="Así te encontrarán tus personas para conectar contigo y abrir sus cofres.">
+          <Field label={t('ajustes:tu-usuario')} htmlFor="pu" hint={t('ajustes:asi-te-encontraran-tus-personas-para')}>
             <div className="input-prefix">
               <span>@</span>
               <input id="pu" value={form.username} maxLength={30} autoCapitalize="none" autoCorrect="off" spellCheck={false}
@@ -128,26 +129,26 @@ export default function Profile() {
                 placeholder="felixflores" />
             </div>
           </Field>
-          <Field label="Algo sobre ti (opcional)" htmlFor="pb" hint={`${form.bio.length}/160`}>
+          <Field label={t('ajustes:algo-sobre-ti-opcional')} htmlFor="pb" hint={`${form.bio.length}/160`}>
             <textarea id="pb" rows={3} maxLength={160} value={form.bio} onChange={set('bio')}
-              placeholder="Amante de los viajes, el café y las fotos de atardeceres." />
+              placeholder={t('ajustes:amante-de-los-viajes-el-cafe-y-las')} />
           </Field>
-          <Field label="Cumpleaños (opcional)" htmlFor="pd" hint="Para recordárselo a tus personas en el calendario.">
+          <Field label={t('ajustes:cumpleanos-opcional')} htmlFor="pd" hint={t('ajustes:para-recordarselo-a-tus-personas-en-el')}>
             <input id="pd" type="date" value={form.birth_date} onChange={set('birth_date')} />
           </Field>
-          <Field label="Correo electrónico" htmlFor="pe">
+          <Field label={t('ajustes:correo-electronico')} htmlFor="pe">
             <input id="pe" value={user.email} disabled />
           </Field>
         </div>
 
         <div className="card stack">
             <div>
-              <h2 className="card-title">Tu familia <small className="muted">(todo opcional)</small></h2>
-              <p className="muted small">Rellena solo lo que quieras contar. Lo verán las personas con las que te conectes.</p>
+              <h2 className="card-title">{t('ajustes:tu-familia')} <small className="muted">{t('ajustes:todo-opcional')}</small></h2>
+              <p className="muted small">{t('ajustes:rellena-solo-lo-que-quieras-contar-lo')}</p>
             </div>
-            <Field label="Pareja" htmlFor="rs">
+            <Field label={t('ajustes:pareja')} htmlFor="rs">
               <div className="chips" id="rs" role="radiogroup">
-                {[['', 'Prefiero no decirlo'], ...RELATIONSHIP].map(([value, label]) => (
+                {[['', t('ajustes:prefiero-no-decirlo')], ...relationshipOptions()].map(([value, label]) => (
                   <button type="button" key={value || 'none'} role="radio" aria-checked={form.relationship_status === value}
                     className={`chip ${form.relationship_status === value ? 'active' : ''}`}
                     onClick={() => { setForm((f) => ({ ...f, relationship_status: value })); setSaved(false) }}>{label}</button>
@@ -155,8 +156,8 @@ export default function Profile() {
               </div>
             </Field>
             {form.relationship_status && form.relationship_status !== 'soltero' && (
-              <Field label="¿Con quién?" htmlFor="pp" hint={form.partner_person_id ? '🔗 Enlazado a su cofre' : undefined}>
-                <input id="pp" value={form.partner_name} maxLength={80} placeholder="Anabel"
+              <Field label={t('ajustes:con-quien')} htmlFor="pp" hint={form.partner_person_id ? t('ajustes:enlazado-a-su-cofre') : undefined}>
+                <input id="pp" value={form.partner_name} maxLength={80} placeholder={t('ajustes:anabel')}
                   onChange={(e) => {
                     const partner_name = e.target.value
                     setForm((f) => ({ ...f, partner_name, partner_person_id: matchPerson(partner_name, people)?.id ?? null }))
@@ -168,7 +169,7 @@ export default function Profile() {
                 )}
               </Field>
             )}
-            {FAMILY_GROUPS.map(([key, label, placeholder, max]) => (
+            {familyGroups().map(([key, label, placeholder, max]) => (
               <Field key={key} label={label} htmlFor={`fam-${key}`}>
                 <NameList id={`fam-${key}`} value={form.family[key]} onChange={setFamily(key)} placeholder={placeholder} max={max}
                   people={people || []} relations={FAMILY_RELATION[key]} />
@@ -178,11 +179,11 @@ export default function Profile() {
 
         <div className="private-note">
           <Icon name="shield" size={20} />
-          <span><strong>Tu perfil es privado.</strong><small>Solo lo verán las personas con las que te conectes.</small></span>
+          <span><strong>{t('ajustes:tu-perfil-es-privado')}</strong><small>{t('ajustes:solo-lo-veran-las-personas-con-las-que')}</small></span>
         </div>
 
         <button className="btn btn-primary" disabled={busy}>
-          {busy ? 'Guardando…' : 'Guardar cambios'}
+          {busy ? t('ajustes:guardando') : t('ajustes:guardar-cambios')}
         </button>
       </form>
     </AppShell>

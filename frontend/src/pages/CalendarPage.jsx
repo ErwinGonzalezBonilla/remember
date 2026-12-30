@@ -2,21 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { AppShell, Avatar, EmptyState, ErrorBox, PageHead, Spinner, TopBar, formatDate, nextOccurrence } from '../components/ui'
-import { formatDayMonth } from '../dates'
+import { capital, formatDayMonth, monthLong, monthTitle, weekday } from '../dates'
+import { tree, t } from '../i18n/index.js'
 import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks'
 import { EventIcon, TYPE_ORDER, buildDated, buildYearly, inYear, title } from './calendarEvents'
 import DaySheet from './DaySheet'
 import OnThisDay from './memories/OnThisDay'
 
-const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
-const WEEKDAYS = [['D', 'Domingo'], ['L', 'Lunes'], ['M', 'Martes'], ['X', 'Miércoles'], ['J', 'Jueves'], ['V', 'Viernes'], ['S', 'Sábado']]
 const FILTERS = [
-  { id: 'all', label: 'Todo' },
-  { id: 'birthday', label: 'Solo cumpleaños' },
-  { id: 'special', label: 'Solo aniversarios y fechas especiales' },
-  { id: 'capsule', label: 'Solo cápsulas' },
-  { id: 'memory', label: 'Solo recuerdos' },
+  { id: 'all', get label() { return t('calendario:todo') } },
+  { id: 'birthday', get label() { return t('calendario:solo-cumpleanos') } },
+  { id: 'special', get label() { return t('calendario:solo-aniversarios-y-fechas-especiales') } },
+  { id: 'capsule', get label() { return t('calendario:solo-capsulas') } },
+  { id: 'memory', get label() { return t('calendario:solo-recuerdos') } },
 ]
 const UPCOMING = 3
 const SWIPE_PX = 50
@@ -48,7 +47,7 @@ function EventRow({ e }) {
       <Avatar name={e.who || e.name} src={e.photo} size={36} />
       <span className="row-text">
         <strong>{title(e)}</strong>
-        <small className="muted">{e.days === 0 ? '¡Es hoy!' : e.days === 1 ? 'Mañana' : `En ${e.days} días`}</small>
+        <small className="muted">{e.days === 0 ? t('calendario:es-hoy') : e.days === 1 ? t('calendario:manana') : t('calendario:en-dias', { days: e.days })}</small>
       </span>
       <EventIcon e={e} />
     </Link>
@@ -69,12 +68,12 @@ function FilterMenu({ value, onChange }) {
   return (
     <div className="cal-filter" ref={ref}>
       <button type="button" className={`icon-btn ${value !== 'all' ? 'on' : ''}`} onClick={() => setOpen((o) => !o)}
-        aria-label="Filtrar fechas" aria-haspopup="menu" aria-expanded={open}>
+        aria-label={t('calendario:filtrar-fechas')} aria-haspopup="menu" aria-expanded={open}>
         <Icon name="sliders" />
         {value !== 'all' && <span className="cal-filter-dot" aria-hidden="true" />}
       </button>
       {open && (
-        <div className="cal-filter-menu glass glass-thick" role="menu" aria-label="Qué fechas ver">
+        <div className="cal-filter-menu glass glass-thick" role="menu" aria-label={t('calendario:que-fechas-ver')}>
           {FILTERS.map((f) => (
             <button key={f.id} type="button" role="menuitemradio" aria-checked={value === f.id}
               onClick={() => { onChange(f.id); setOpen(false) }}>
@@ -189,10 +188,10 @@ export default function CalendarPage({ person = null }) {
     listTitle = short(selected)
     list = byDay[selected.getDate()] || []
   } else if (isCurrentMonth) {
-    listTitle = 'Próximos eventos'
+    listTitle = t('calendario:proximos-eventos')
     list = upcoming.slice(0, UPCOMING)
   } else {
-    listTitle = `Eventos de ${MONTHS[m].toLowerCase()}`
+    listTitle = t('calendario:eventos-de', { month: monthLong(m) })
     list = Object.keys(byDay).map(Number).sort((a, b) => a - b).flatMap((d) => byDay[d])
   }
 
@@ -201,29 +200,29 @@ export default function CalendarPage({ person = null }) {
   return (
     <AppShell>
       {person ? (
-        <TopBar title={`Calendario con ${person.name.split(' ')[0]}`}
+        <TopBar title={t('calendario:calendario-con', { name: person.name.split(' ')[0] })}
           right={!noDates && <FilterMenu value={filter} onChange={changeFilter} />} />
       ) : (
-        <PageHead title="Calendario" className={people ? 'page-head-hero' : ''}
+        <PageHead title={t('calendario:calendario')} className={people ? 'page-head-hero' : ''}
           action={!noDates && people && <FilterMenu value={filter} onChange={changeFilter} />}>
-          <p className="muted">Tus fechas importantes, en un solo lugar.</p>
+          <p className="muted">{t('calendario:tus-fechas-importantes-en-un-solo')}</p>
         </PageHead>
       )}
       <ErrorBox error={error || capsulesError || memoriesError} />
       {loading && <Spinner />}
 
       {people && (
-        <section className="card cal-card" aria-label="Calendario del mes">
+        <section className="card cal-card" aria-label={t('calendario:calendario-del-mes')}>
           <div className="cal-head">
-            <button type="button" className="icon-btn" onClick={() => goMonth(-1)} aria-label="Mes anterior"><Icon name="back" size={20} /></button>
+            <button type="button" className="icon-btn" onClick={() => goMonth(-1)} aria-label={t('calendario:mes-anterior')}><Icon name="back" size={20} /></button>
             <button type="button" className="cal-month" onClick={goToday}
-              aria-label={isCurrentMonth ? `${MONTHS[m]} ${y}` : `${MONTHS[m]} ${y}. Volver al mes actual`}>
-              <span aria-live="polite">{MONTHS[m]} {y}</span>
+              aria-label={isCurrentMonth ? monthTitle(new Date(y, m)) : t('calendario:volver-al-mes-actual', { month: monthTitle(new Date(y, m)) })}>
+              <span aria-live="polite">{monthTitle(new Date(y, m))}</span>
             </button>
-            <button type="button" className="icon-btn" onClick={() => goMonth(1)} aria-label="Mes siguiente"><Icon name="chevron" size={20} /></button>
+            <button type="button" className="icon-btn" onClick={() => goMonth(1)} aria-label={t('calendario:mes-siguiente')}><Icon name="chevron" size={20} /></button>
           </div>
           <div className="cal-grid" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-            {WEEKDAYS.map(([d, full]) => <abbr key={full} title={full} className="cal-wd">{d}</abbr>)}
+            {tree('comun:dias-semana-letra').map((d, i) => <abbr key={i} title={capital(weekday(i))} className="cal-wd">{d}</abbr>)}
             {cells.map((d, i) => {
               if (!d) return <span key={`x${i}`} aria-hidden="true" />
               const date = new Date(y, m, d)
@@ -255,9 +254,9 @@ export default function CalendarPage({ person = null }) {
       {!person && people && <OnThisDay />}
 
       {noDates && (
-        <EmptyState icon="calendar" title="Sin fechas todavía"
-          text={person ? 'Toca un día para anotar su cumpleaños o una fecha especial.' : 'Añade el cumpleaños o un aniversario a tus personas y aparecerán aquí.'}
-          action={!person && <Link to="/personas" className="btn btn-primary">Ir a tus personas</Link>} />
+        <EmptyState icon="calendar" title={t('calendario:sin-fechas-todavia')}
+          text={person ? t('calendario:toca-un-dia-para-anotar-su-cumpleanos') : t('calendario:anade-el-cumpleanos-o-un-aniversario-a')}
+          action={!person && <Link to="/personas" className="btn btn-primary">{t('calendario:ir-a-tus-personas')}</Link>} />
       )}
 
       {people && !noDates && (
@@ -266,22 +265,22 @@ export default function CalendarPage({ person = null }) {
             <h2 className="cal-list-title">{listTitle}</h2>
             {selected ? (
               <button type="button" className="btn-text cal-see" onClick={() => setSelected(null)}>
-                <Icon name="x" size={14} /> Ver todos
+                <Icon name="x" size={14} /> {t('calendario:ver-todos')}
               </button>
             ) : (
               <button type="button" className="btn-text cal-see" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
-                {showAll ? 'Ver menos' : 'Ver todos'} <Icon name={showAll ? 'up' : 'chevron'} size={14} />
+                {showAll ? t('calendario:ver-menos') : t('calendario:ver-todos')} <Icon name={showAll ? 'up' : 'chevron'} size={14} />
               </button>
             )}
           </div>
           {!showAll && (list.length
             ? <div className="card cal-events">{list.map((e) => <EventLine key={`${e.key}-${e.date.getFullYear()}`} e={e} />)}</div>
             : <p className="muted small cal-none">
-              {filter !== 'all' ? 'No hay fechas con este filtro.' : selected ? 'Nada anotado este día.' : 'No hay fechas este mes.'}
+              {filter !== 'all' ? t('calendario:no-hay-fechas-con-este-filtro') : selected ? t('calendario:nada-anotado-este-dia') : t('calendario:no-hay-fechas-este-mes')}
             </p>)}
           {showAll && !selected && (upcoming.length
             ? <div className="stack-sm">{upcoming.map((e) => <EventRow key={e.key} e={e} />)}</div>
-            : <p className="muted small cal-none">No hay fechas con este filtro.</p>)}
+            : <p className="muted small cal-none">{t('calendario:no-hay-fechas-con-este-filtro')}</p>)}
         </section>
       )}
 
@@ -293,7 +292,7 @@ export default function CalendarPage({ person = null }) {
 
       {!person && (
         <div className="soon-card">
-          <Icon name="sparkle" size={18} /> Pronto: eventos, citas, viajes y recordatorios.
+          <Icon name="sparkle" size={18} /> {t('calendario:pronto-eventos-citas-viajes-y')}
         </div>
       )}
     </AppShell>

@@ -1,10 +1,11 @@
 import { api, ApiError, BASE } from './api/client'
 import { withoutLocation } from './takenOn'
+import { formatNumber, t } from './i18n/index.js'
 
 /** Máximo por archivo. El móvil sube directamente al almacén, sin pasar por el servidor. */
 export const LIMITS_MB = { photo: 25, audio: 50, video: 300 }
-const LABEL = { photo: 'las fotos', audio: 'las notas de voz', video: 'los videos' }
-const VERB = { photo: 'Subiendo foto…', audio: 'Subiendo nota de voz…', video: 'Subiendo video…' }
+const LABEL = { get photo() { return t('errores:las-fotos') }, get audio() { return t('errores:las-notas-de-voz') }, get video() { return t('errores:los-videos') } }
+const VERB = { get photo() { return t('errores:subiendo-foto') }, get audio() { return t('errores:subiendo-nota-de-voz') }, get video() { return t('errores:subiendo-video') } }
 
 /**
  * Formatos de audio por extensión. iPhone (app Archivos / iCloud Drive) a veces entrega el archivo
@@ -81,7 +82,7 @@ export async function compressImage(file, maxSide = 1920, quality = 0.85) {
 export function tooBig(file, kind = kindOf(file)) {
   const max = LIMITS_MB[kind]
   if (file.size <= max * 1024 * 1024) return null
-  return `El archivo pesa ${(file.size / 1024 / 1024).toFixed(1)} MB. El máximo para ${LABEL[kind]} es ${max} MB.`
+  return t('errores:el-archivo-pesa-mb-el-maximo-para-es', { size: formatNumber(file.size / 1024 / 1024, 1), what: LABEL[kind], max })
 }
 
 /** "Subiendo video… 45 %" */
@@ -111,7 +112,7 @@ async function send(file, kind, onProgress, signal) {
   const url = up.upload_url.startsWith('/') ? `${BASE}${up.upload_url}` : up.upload_url
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    const cancelled = () => reject(new ApiError('Subida cancelada.', 0))
+    const cancelled = () => reject(new ApiError(t('errores:subida-cancelada'), 0))
     if (signal?.aborted) { cancelled(); return }
     signal?.addEventListener('abort', () => { xhr.abort(); cancelled() }, { once: true })
     xhr.open('PUT', url)
@@ -124,13 +125,13 @@ async function send(file, kind, onProgress, signal) {
         let key = up.key
         try { key = JSON.parse(xhr.responseText).key || key } catch { /* R2 no devuelve JSON */ }
         onProgress?.(100)
-        return key ? resolve(key) : reject(new ApiError('No se pudo guardar el archivo. Inténtalo de nuevo.', xhr.status))
+        return key ? resolve(key) : reject(new ApiError(t('errores:no-se-pudo-guardar-el-archivo'), xhr.status))
       }
       let detail = ''
       try { detail = JSON.parse(xhr.responseText).detail } catch { /* sin detalle */ }
-      reject(new ApiError(typeof detail === 'string' && detail ? detail : 'No se pudo subir el archivo. Inténtalo de nuevo.', xhr.status))
+      reject(new ApiError(typeof detail === 'string' && detail ? detail : t('errores:no-se-pudo-subir-el-archivo-intentalo'), xhr.status))
     }
-    xhr.onerror = () => reject(new ApiError('Se cortó la conexión al subir el archivo. Inténtalo de nuevo.', 0))
+    xhr.onerror = () => reject(new ApiError(t('errores:se-corto-la-conexion-al-subir-el'), 0))
     xhr.send(file)
   })
 }

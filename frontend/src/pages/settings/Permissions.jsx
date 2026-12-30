@@ -3,38 +3,40 @@ import Icon from '../../components/Icon'
 import { AppShell, TopBar } from '../../components/ui'
 import { disablePush, enablePush, isIOS, isStandalone, pushStatus, pushSupport } from '../../push'
 import { Fold, SetHero, Switch } from './settingsKit'
+import { t } from '../../i18n/index.js'
+import Rich from '../../i18n/Rich'
 
 // Estado → texto de la etiqueta. "unknown": el navegador no deja consultarlo (se pedirá al usarlo).
-const LABEL = { granted: 'Permitido', prompt: 'Pedir', denied: 'Bloqueado', unknown: 'Se pedirá al usarlo' }
+const LABEL = { get granted() { return t('ajustes:permitido') }, get prompt() { return t('ajustes:pedir') }, get denied() { return t('ajustes:bloqueado') }, get unknown() { return t('ajustes:se-pedira-al-usarlo') } }
 
 const PERMS = [
-  { key: 'photos', icon: 'image', title: 'Fotos y vídeos', text: 'Permite guardar recuerdos desde tu galería. Tú eliges qué archivos compartir cada vez.' },
-  { key: 'camera', icon: 'camera', title: 'Cámara', text: 'Permite tomar fotografías y vídeos en Rehomi, y escanear códigos QR.' },
-  { key: 'microphone', icon: 'mic', title: 'Micrófono', text: 'Permite grabar notas de voz y vídeos con audio.' },
-  { key: 'notifications', icon: 'bell', title: 'Notificaciones', text: 'Permite recibir avisos y recordatorios.' },
+  { key: 'photos', icon: 'image', get title() { return t('ajustes:fotos-y-videos') }, get text() { return t('ajustes:permite-guardar-recuerdos-desde-tu') } },
+  { key: 'camera', icon: 'camera', get title() { return t('ajustes:camara') }, get text() { return t('ajustes:permite-tomar-fotografias-y-videos-en') } },
+  { key: 'microphone', icon: 'mic', get title() { return t('ajustes:microfono') }, get text() { return t('ajustes:permite-grabar-notas-de-voz-y-videos') } },
+  { key: 'notifications', icon: 'bell', get title() { return t('ajustes:notificaciones') }, get text() { return t('ajustes:permite-recibir-avisos-y-recordatorios') } },
 ]
 
 // Cómo cambiarlo en el móvil si está bloqueado (por permiso)
-const HOW_TO = {
+const howTo = (key) => ({
   camera: {
-    ios: ['Abre Ajustes en el iPhone → Safari → Cámara y elige «Preguntar» o «Permitir».',
-      'O, en Safari, toca «aA» junto a la dirección → Ajustes del sitio web → Cámara.'],
-    android: ['En Chrome, toca el icono a la izquierda de la dirección → Permisos → Cámara → Permitir.',
-      'Si usas Rehomi desde la pantalla de inicio: mantén pulsado su icono → Información de la app → Permisos.'],
+    ios: [t('ajustes:abre-ajustes-en-el-iphone-safari'),
+      t('ajustes:o-en-safari-toca-aa-junto-a-la')],
+    android: [t('ajustes:en-chrome-toca-el-icono-a-la-izquierda'),
+      t('ajustes:si-usas-rehomi-desde-la-pantalla-de')],
   },
   microphone: {
-    ios: ['Abre Ajustes en el iPhone → Safari → Micrófono y elige «Preguntar» o «Permitir».',
-      'O, en Safari, toca «aA» junto a la dirección → Ajustes del sitio web → Micrófono.'],
-    android: ['En Chrome, toca el icono a la izquierda de la dirección → Permisos → Micrófono → Permitir.',
-      'Si usas Rehomi desde la pantalla de inicio: mantén pulsado su icono → Información de la app → Permisos.'],
+    ios: [t('ajustes:abre-ajustes-en-el-iphone-safari-2'),
+      t('ajustes:o-en-safari-toca-aa-junto-a-la-2')],
+    android: [t('ajustes:en-chrome-toca-el-icono-a-la-izquierda-2'),
+      t('ajustes:si-usas-rehomi-desde-la-pantalla-de')],
   },
   notifications: {
-    ios: ['Los avisos en iPhone funcionan con Rehomi añadida a la pantalla de inicio (iOS 16.4 o posterior).',
-      'Abre Ajustes en el iPhone → Notificaciones → Rehomi y activa «Permitir notificaciones».'],
-    android: ['En Chrome, toca el icono a la izquierda de la dirección → Permisos → Notificaciones → Permitir.',
-      'O en Ajustes del móvil → Aplicaciones → Chrome (o Rehomi) → Notificaciones.'],
+    ios: [t('ajustes:los-avisos-en-iphone-funcionan-con'),
+      t('ajustes:abre-ajustes-en-el-iphone')],
+    android: [t('ajustes:en-chrome-toca-el-icono-a-la-izquierda-3'),
+      t('ajustes:o-en-ajustes-del-movil-aplicaciones')],
   },
-}
+})[key]
 
 async function queryPermission(key) {
   if (key === 'photos') return 'unknown'      // la galería se abre con el selector del sistema: no hay permiso que consultar
@@ -89,7 +91,7 @@ function PermissionRow({ perm }) {
     const s = await queryPermission(perm.key)
     setState(s)
     if (s === 'denied') setHelp(true)
-    if (s === 'unknown') setNote('Listo. Si el navegador te lo ha preguntado, ya está guardado.')
+    if (s === 'unknown') setNote(t('ajustes:listo-si-el-navegador-te-lo-ha'))
     setBusy(false)
   }
 
@@ -100,14 +102,14 @@ function PermissionRow({ perm }) {
       setPush(s)
       if (s === 'denied') setHelp(true)
       setState(await queryPermission(perm.key))
-    } catch { setNote('No se pudo cambiar. Inténtalo de nuevo.') }
+    } catch { setNote(t('ajustes:no-se-pudo-cambiar-intentalo-de-nuevo')) }
     setBusy(false)
   }
 
   const hasSwitch = isPush && (push === 'on' || push === 'off')
   const canAsk = !isPush && perm.key !== 'photos' && state !== 'granted' && state !== 'denied' && state !== null
     && !(!navigator.mediaDevices?.getUserMedia)
-  const how = HOW_TO[perm.key]
+  const how = howTo(perm.key)
   const iosInstall = perm.key === 'notifications' && isIOS() && !isStandalone()
 
   return (
@@ -120,10 +122,10 @@ function PermissionRow({ perm }) {
       </div>
       {(canAsk || state === 'denied' || iosInstall) && (
         <div className="perm-actions">
-          {canAsk && <button type="button" className="btn btn-ghost btn-sm" onClick={ask} disabled={busy}>{busy ? 'Pidiendo…' : 'Pedir permiso'}</button>}
+          {canAsk && <button type="button" className="btn btn-ghost btn-sm" onClick={ask} disabled={busy}>{busy ? t('ajustes:pidiendo') : t('ajustes:pedir-permiso')}</button>}
           {how && (state === 'denied' || iosInstall) && (
             <button type="button" className="btn-text" aria-expanded={help} onClick={() => setHelp(!help)}>
-              {help ? 'Ocultar' : 'Cómo cambiarlo en el móvil'}
+              {help ? t('ajustes:ocultar') : t('ajustes:como-cambiarlo-en-el-movil')}
             </button>
           )}
         </div>
@@ -131,11 +133,11 @@ function PermissionRow({ perm }) {
       {note && <p className="muted small perm-note" role="status">{note}</p>}
       {help && how && (
         <div className="perm-help">
-          <p><strong>iPhone</strong></p>
+          <p><strong>{t('ajustes:iphone')}</strong></p>
           <ul>{how.ios.map((t) => <li key={t}>{t}</li>)}</ul>
-          <p><strong>Android</strong></p>
+          <p><strong>{t('ajustes:android')}</strong></p>
           <ul>{how.android.map((t) => <li key={t}>{t}</li>)}</ul>
-          <p className="muted small">Después, vuelve a Rehomi: el estado se actualizará solo.</p>
+          <p className="muted small">{t('ajustes:despues-vuelve-a-rehomi-el-estado-se')}</p>
         </div>
       )}
     </li>
@@ -146,36 +148,36 @@ function PermissionRow({ perm }) {
 export default function Permissions() {
   return (
     <AppShell>
-      <TopBar title="Permisos y privacidad" deco />
-      <SetHero icon="lock" title="Tu privacidad es importante" text="Tú controlas los permisos de la aplicación y la privacidad de tus recuerdos." />
+      <TopBar title={t('ajustes:permisos-y-privacidad')} deco />
+      <SetHero icon="lock" title={t('ajustes:tu-privacidad-es-importante')} text={t('ajustes:tu-controlas-los-permisos-de-la')} />
 
       <section aria-labelledby="perm-title" className="set-section">
-        <h2 id="perm-title" className="set-title">Permisos de la aplicación</h2>
-        <p className="muted small set-lead">Permisos que usa Rehomi para que puedas guardar y compartir tus recuerdos. Solo se piden al usarlos.</p>
+        <h2 id="perm-title" className="set-title">{t('ajustes:permisos-de-la-aplicacion')}</h2>
+        <p className="muted small set-lead">{t('ajustes:permisos-que-usa-rehomi-para-que')}</p>
         <ul className="card set-list perm-list">
           {PERMS.map((p) => <PermissionRow key={p.key} perm={p} />)}
         </ul>
       </section>
 
       <section aria-labelledby="priv-title" className="set-section">
-        <h2 id="priv-title" className="set-title">Privacidad de tus recuerdos</h2>
+        <h2 id="priv-title" className="set-title">{t('ajustes:privacidad-de-tus-recuerdos')}</h2>
         <div className="card set-list">
-          <Fold icon="users" title="Quién puede ver mis recuerdos" subtitle="Cada conexión es privada y solo la ven las dos personas que la forman.">
+          <Fold icon="users" title={t('ajustes:quien-puede-ver-mis-recuerdos')} subtitle={t('ajustes:cada-conexion-es-privada-y-solo-la-ven')}>
             <ul className="priv-list">
-              <li>Un recuerdo lo ves tú, que lo guardaste, y las personas que etiquetas en él, <b>solo cuando están conectadas contigo</b>.</li>
-              <li>Lo que guardas con una persona no lo ve ninguna otra. Si no lo etiquetas con nadie, es solo para ti.</li>
-              <li>Las ideas son privadas hasta que decides compartirlas, y puedes dejar de compartirlas.</li>
-              <li>Una cápsula del tiempo solo muestra una cuenta atrás hasta su día: antes, el servidor no envía su contenido.</li>
-              <li>El cofre de un hijo o hija menor solo se abre con la invitación que preparas tú.</li>
-              <li>Si os desconectáis, el acceso se cierra en los dos sentidos.</li>
+              <li><Rich k="ajustes:un-recuerdo-lo-ves-tu-que-lo-guardaste" c={[<b />]} /></li>
+              <li>{t('ajustes:lo-que-guardas-con-una-persona-no-lo')}</li>
+              <li>{t('ajustes:las-ideas-son-privadas-hasta-que')}</li>
+              <li>{t('ajustes:una-capsula-del-tiempo-solo-muestra')}</li>
+              <li>{t('ajustes:el-cofre-de-un-hijo-o-hija-menor-solo')}</li>
+              <li>{t('ajustes:si-os-desconectais-el-acceso-se-cierra')}</li>
             </ul>
           </Fold>
-          <Fold icon="lock" title="Cómo protegemos tus datos" subtitle="Tus recuerdos se guardan de forma segura y con acceso solo a tu cuenta.">
+          <Fold icon="lock" title={t('ajustes:como-protegemos-tus-datos')} subtitle={t('ajustes:tus-recuerdos-se-guardan-de-forma')}>
             <ul className="priv-list">
-              <li>Tu contraseña se guarda cifrada (nunca tal cual) y la conexión con Rehomi va cifrada.</li>
-              <li>Tus archivos se guardan con nombres aleatorios y la app solo los muestra a quien puede verlos.</li>
-              <li>Puedes activar la verificación en dos pasos y cerrar la sesión en los dispositivos que no reconozcas.</li>
-              <li>Si eliminas tu cuenta, se borran tus recuerdos, ideas, personas, comentarios y reacciones.</li>
+              <li>{t('ajustes:tu-contrasena-se-guarda-cifrada-nunca')}</li>
+              <li>{t('ajustes:tus-archivos-se-guardan-con-nombres')}</li>
+              <li>{t('ajustes:puedes-activar-la-verificacion-en-dos')}</li>
+              <li>{t('ajustes:si-eliminas-tu-cuenta-se-borran-tus')}</li>
             </ul>
           </Fold>
         </div>
@@ -183,7 +185,7 @@ export default function Permissions() {
 
       <div className="private-note info-note">
         <Icon name="info" size={20} />
-        <span><strong>Importante</strong><small>Puedes modificar los permisos en cualquier momento desde los ajustes de tu dispositivo (iOS o Android).</small></span>
+        <span><strong>{t('ajustes:importante')}</strong><small>{t('ajustes:puedes-modificar-los-permisos-en')}</small></span>
       </div>
     </AppShell>
   )

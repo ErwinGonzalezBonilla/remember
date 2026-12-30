@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, joinedload
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, idea_visible_to, visible_to
+from ..i18n import lang_of, msg, tr
 from ..later import Later
 from ..mailer import first_name, send_email
 from ..push import send_push
@@ -17,8 +18,6 @@ from ..models import CollectionItem, Comment, Idea, Memory, Notification, Person
 from ..schemas import NotificationOut, NotificationsOut
 
 router = APIRouter(prefix="/api/notifications", tags=["avisos"])
-
-KIND_TEXT = {"photo": "una foto", "video": "un video", "audio": "un audio", "text": "una nota"}
 
 
 def notify_tagged(memory: Memory, person_ids: set[int], author: User, db: Session, later=None):
@@ -36,14 +35,15 @@ def notify_tagged(memory: Memory, person_ids: set[int], author: User, db: Sessio
             continue
         db.add(Notification(user_id=to.id, actor_id=author.id, kind="memory_tag", memory_id=memory.id))
         db.commit()
-        send_push(db, [to.id], f"{author.full_name.split(' ')[0]} guardó {KIND_TEXT.get(memory.kind, 'un recuerdo')} contigo",
-                  f"«{memory.title}»", f"/recuerdo/{memory.id}", tag=f"memory-{memory.id}", later=later)
+        send_push(db, [to.id], msg(f"push.guardo-{memory.kind}", name=author.full_name.split(" ")[0]),
+                  msg("push.entre-comillas", text=memory.title), f"/recuerdo/{memory.id}", tag=f"memory-{memory.id}", later=later)
+        lang = lang_of(to)
         later.add(send_email,
-            to.email, f"{author.full_name} guardó un recuerdo contigo", "Tienes un recuerdo nuevo 💛",
-            [f"Hola, {first_name(to.full_name)}. <b>{first_name(author.full_name)}</b> guardó {KIND_TEXT.get(memory.kind, 'un recuerdo')} "
-             f"contigo en Rehomi: <b>“{escape(memory.title)}”</b>.",
-             "Entra para verlo, reaccionar o dejarle un comentario."],
-            button=("Ver el recuerdo", f"{settings.public_url}/recuerdo/{memory.id}"),
+            to.email, tr("correo.etiqueta-asunto", lang, name=author.full_name), tr("correo.etiqueta-titulo", lang),
+            [tr("correo.etiqueta-texto", lang, name=first_name(to.full_name), from_name=first_name(author.full_name),
+                what=tr(f"archivos.una-{memory.kind}", lang), title=escape(memory.title)),
+             tr("correo.etiqueta-entra", lang)],
+            button=(tr("correo.etiqueta-boton", lang), f"{settings.public_url}/recuerdo/{memory.id}"), lang=lang,
         )
 
 
@@ -61,12 +61,12 @@ def notify_comment(memory: Memory, commenter: User, db: Session, body: str = "",
     for uid in replied:
         db.add(Notification(user_id=uid, actor_id=commenter.id, kind="reply", memory_id=memory.id))
     db.commit()
-    text = (body if len(body) <= 90 else body[:88] + "…") or "Nuevo comentario"
+    text = (body if len(body) <= 90 else body[:88] + "…") or msg("push.comentario")
     first = commenter.full_name.split(' ')[0]
     if to:
-        send_push(db, to, f"{first} comentó en «{memory.title}»", text, f"/recuerdo/{memory.id}", tag=f"comment-{memory.id}", later=later)
+        send_push(db, to, msg("push.comento", name=first, title=memory.title), text, f"/recuerdo/{memory.id}", tag=f"comment-{memory.id}", later=later)
     if replied:
-        send_push(db, replied, f"{first} respondió a tu comentario", text, f"/recuerdo/{memory.id}", tag=f"reply-{memory.id}", later=later)
+        send_push(db, replied, msg("push.respondio", name=first), text, f"/recuerdo/{memory.id}", tag=f"reply-{memory.id}", later=later)
 
 
 def mark_memory_read(memory_id: int, user: User, db: Session):

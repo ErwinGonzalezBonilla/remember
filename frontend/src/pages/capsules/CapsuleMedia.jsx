@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { mediaUrl, thumb } from '../../api/client'
 import { useAudio } from '../../audio/useAudio'
 import Icon from '../../components/Icon'
+import { t } from '../../i18n/index.js'
 
 /** 75 → "1:15" */
 export const clock = (s) => (Number.isFinite(s) && s >= 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00')
@@ -54,9 +55,9 @@ function useMedia(active) {
 export function LetterSlide({ capsule }) {
   return (
     <div className="cv-letter">
-      <div className="cv-paper" tabIndex={0} role="document" aria-label={`Carta de ${capsule.author_name}`}>
+      <div className="cv-paper" tabIndex={0} role="document" aria-label={t('capsulas:carta-de', { name: capsule.author_name })}>
         <p className="cv-paper-text">{capsule.message}</p>
-        <p className="cv-paper-sign">Con cariño, {capsule.author_name}</p>
+        <p className="cv-paper-sign">{t('capsulas:con-carino', { name: capsule.author_name })}</p>
       </div>
       <span className="cv-wax" aria-hidden="true"><Icon name="heart" size={22} filled /></span>
     </div>
@@ -66,7 +67,7 @@ export function LetterSlide({ capsule }) {
 // ---------- Foto ----------
 export function PhotoSlide({ slide, near, onOpen }) {
   return (
-    <button type="button" className="cv-photo" onClick={onOpen} aria-label={`${slide.label}. Ver a pantalla completa`}>
+    <button type="button" className="cv-photo" onClick={onOpen} aria-label={t('capsulas:ver-a-pantalla-completa', { label: slide.label })}>
       {near && <img className="cv-photo-blur" src={thumb(slide.media_url, 64)} alt="" aria-hidden="true" draggable={false} decoding="async" />}
       <img src={mediaUrl(slide.media_url)} alt="" loading={near ? 'eager' : 'lazy'} draggable={false} />
       <span className="cv-photo-hint" aria-hidden="true"><Icon name="expand" size={16} /></span>
@@ -93,7 +94,7 @@ export function Lightbox({ slide, onClose }) {
   return (
     <div className="cv-lightbox" role="dialog" aria-modal="true" aria-label={slide.label} onClick={onClose}>
       <img src={mediaUrl(slide.media_url)} alt={slide.label} onClick={(e) => e.stopPropagation()} />
-      <button ref={close} type="button" className="cv-round cv-lightbox-x" onClick={onClose} aria-label="Cerrar la foto">
+      <button ref={close} type="button" className="cv-round cv-lightbox-x" onClick={onClose} aria-label={t('capsulas:cerrar-la-foto')}>
         <Icon name="x" />
       </button>
     </div>
@@ -119,24 +120,24 @@ export function VideoPlayer({ slide, active, near }) {
     <div className={`cv-video ${playing ? 'playing' : ''}`} ref={wrap}>
       <video ref={ref} src={mediaUrl(slide.media_url)} poster={mediaUrl(slide.poster_url) || undefined}
         playsInline preload={near ? 'metadata' : 'none'} muted={muted} onClick={toggle} aria-label={slide.label} {...events} />
-      {failed && <p className="cv-media-error">Este navegador no puede reproducir el video. Descárgalo para verlo.</p>}
+      {failed && <p className="cv-media-error">{t('capsulas:este-navegador-no-puede-reproducir-el')}</p>}
       {!playing && !failed && (
-        <button type="button" className="cv-bigplay" onClick={toggle} aria-label="Reproducir el video">
+        <button type="button" className="cv-bigplay" onClick={toggle} aria-label={t('capsulas:reproducir-el-video')}>
           <Icon name="play" size={34} filled />
         </button>
       )}
       <div className="cv-vbar">
-        <button type="button" onClick={toggle} aria-label={playing ? 'Pausar el video' : 'Reproducir el video'}>
+        <button type="button" onClick={toggle} aria-label={playing ? t('capsulas:pausar-el-video') : t('capsulas:reproducir-el-video')}>
           <Icon name={playing ? 'pause' : 'play'} size={18} filled />
         </button>
         <span className="cv-vtime"><span>{clock(time)}</span> / <span>{ok ? clock(duration) : '–:––'}</span></span>
         <input type="range" className="cv-range" min={0} max={ok ? duration : 1} step={0.1} value={ok ? time : 0}
-          disabled={!ok} onChange={(e) => seek(e.target.value)} aria-label="Posición del video"
-          aria-valuetext={`${clock(time)} de ${ok ? clock(duration) : 'duración desconocida'}`} />
-        <button type="button" onClick={() => setMuted((m) => !m)} aria-pressed={muted} aria-label={muted ? 'Activar el sonido' : 'Silenciar'}>
+          disabled={!ok} onChange={(e) => seek(e.target.value)} aria-label={t('capsulas:posicion-del-video')}
+          aria-valuetext={t(ok ? 'capsulas:tiempo-de-total' : 'capsulas:tiempo-sin-total', { time: clock(time), total: clock(duration) })} />
+        <button type="button" onClick={() => setMuted((m) => !m)} aria-pressed={muted} aria-label={muted ? t('capsulas:activar-el-sonido') : t('capsulas:silenciar')}>
           <Icon name={muted ? 'mute' : 'volume'} size={18} />
         </button>
-        <button type="button" onClick={fullscreen} aria-label="Ver el video a pantalla completa">
+        <button type="button" onClick={fullscreen} aria-label={t('capsulas:ver-el-video-a-pantalla-completa')}>
           <Icon name="expand" size={18} />
         </button>
       </div>
@@ -181,7 +182,7 @@ export function AudioPlayer({ slide, active, near, capsuleId }) {
           <circle cx="80" cy="80" r={R} className="cv-ring-fg" strokeDasharray={C} strokeDashoffset={C * (1 - pct)} />
         </svg>
         <button type="button" className={`cv-audio-play ${loading ? 'is-loading' : ''}`} onClick={toggle} aria-busy={loading || undefined}
-          aria-label={on ? `Pausar ${slide.label.toLowerCase()}` : `Escuchar ${slide.label.toLowerCase()}`}>
+          aria-label={on ? t('capsulas:pausar', { what: slide.label.toLowerCase() }) : t('capsulas:escuchar', { what: slide.label.toLowerCase() })}>
           <Icon name={on ? 'pause' : 'play'} size={40} filled />
         </button>
       </div>
@@ -195,8 +196,8 @@ export function AudioPlayer({ slide, active, near, capsuleId }) {
       ) : (
         <>
           <input type="range" className="cv-range" min={0} max={ok ? duration : 1} step={0.1} value={ok ? time : 0}
-            disabled={!ok} onChange={(e) => seek(e.target.value)} aria-label={`Posición de ${slide.label.toLowerCase()}`}
-            aria-valuetext={`${clock(time)} de ${ok ? clock(duration) : 'duración desconocida'}`} />
+            disabled={!ok} onChange={(e) => seek(e.target.value)} aria-label={t('capsulas:posicion-de', { what: slide.label.toLowerCase() })}
+            aria-valuetext={t(ok ? 'capsulas:tiempo-de-total' : 'capsulas:tiempo-sin-total', { time: clock(time), total: clock(duration) })} />
           <div className="cv-atimes"><span>{clock(time)}</span><span>{ok ? clock(duration) : '–:––'}</span></div>
         </>
       )}

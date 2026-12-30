@@ -16,6 +16,7 @@ import { MILESTONE_MAX, MilestonePicker } from './Milestone'
 import { useLeaveGuard } from './useLeaveGuard'
 import VoiceRecorder from './VoiceRecorder'
 import { titleFrom } from '../ideas/ideaUtils'
+import { t } from '../../i18n/index.js'
 
 const isAlbum = (kind) => kind === 'photo' || kind === 'video'
 const KINDS = [
@@ -113,7 +114,7 @@ export default function NewMemory() {
   function changeKind(k) {
     if (k === kind) return
     // Al salir de la pestaña se perdería: primero hay que terminarla y añadirla
-    if (recState !== 'idle') return setError('Termina y añade la grabación antes de cambiar de pestaña.')
+    if (recState !== 'idle') return setError(t('recuerdos:termina-y-anade-la-grabacion-antes-de'))
     setKind(k)      // lo elegido en las otras pestañas se conserva: solo se guarda lo de la que se ve
     setError('')
   }
@@ -121,14 +122,14 @@ export default function NewMemory() {
   async function submit(e) {
     e?.preventDefault()
     if (busy) return
-    if (kind === 'audio' && (recState === 'recording' || recState === 'paused')) return setError('Toca «Terminar» para acabar la grabación antes de guardar.')
-    if (kind === 'audio' && recState === 'done') return setError('Toca «Añadir» para usar la grabación, o «Repetir» para hacer otra.')
-    if (!form.title.trim()) return setError('Dale un título a tu recuerdo.')
-    if (kind === 'text' && !form.description.trim()) return setError('Escribe el texto de tu nota.')
-    if (kind === 'audio' && !file && !withIdeaAudio) return setError('Graba una nota de voz o elige un audio.')
-    if (isAlbum(kind) && !album.length) return setError('Elige al menos una foto o un video.')
-    if (needsPerson && !tagged.length) return setError('Tu idea era solo para ti. Elige con quién es este recuerdo.')
-    setBusy('upload'); setError(''); setProgress({ text: 'Preparando…', value: 0 })
+    if (kind === 'audio' && (recState === 'recording' || recState === 'paused')) return setError(t('recuerdos:toca-terminar-para-acabar-la-grabacion'))
+    if (kind === 'audio' && recState === 'done') return setError(t('recuerdos:toca-anadir-para-usar-la-grabacion-o'))
+    if (!form.title.trim()) return setError(t('recuerdos:dale-un-titulo-a-tu-recuerdo'))
+    if (kind === 'text' && !form.description.trim()) return setError(t('recuerdos:escribe-el-texto-de-tu-nota'))
+    if (kind === 'audio' && !file && !withIdeaAudio) return setError(t('recuerdos:graba-una-nota-de-voz-o-elige-un-audio'))
+    if (isAlbum(kind) && !album.length) return setError(t('recuerdos:elige-al-menos-una-foto-o-un-video'))
+    if (needsPerson && !tagged.length) return setError(t('recuerdos:tu-idea-era-solo-para-ti-elige-con'))
+    setBusy('upload'); setError(''); setProgress({ text: t('recuerdos:preparando'), value: 0 })
     const controller = new AbortController()
     upload.current = controller
     const fd = new FormData()
@@ -152,7 +153,7 @@ export default function NewMemory() {
       }
       if (controller.signal.aborted) return   // se descartó mientras subía
       guard.stay()     // si estaba la pregunta abierta: ya no se puede descartar
-      setBusy('save'); setProgress({ text: 'Guardando…', value: 100 })
+      setBusy('save'); setProgress({ text: t('recuerdos:guardando'), value: 100 })
       const memory = await api('/api/memories', { method: 'POST', form: fd })
       if (idea?.mine) {
         // La idea no se borra: solo queda marcada como convertida
@@ -170,10 +171,10 @@ export default function NewMemory() {
 
   return (
     <AppShell nav={false}>
-      <TopBar title="Nuevo recuerdo" onBack={guard.back} />
-      {idea?.mine && <p className="idea-from"><Icon name="bulb" size={16} stroke={2} /> Desde tu idea. La idea se queda donde está.</p>}
+      <TopBar title={t('recuerdos:nuevo-recuerdo')} onBack={guard.back} />
+      {idea?.mine && <p className="idea-from"><Icon name="bulb" size={16} stroke={2} /> {t('recuerdos:desde-tu-idea-la-idea-se-queda-donde')}</p>}
       <form onSubmit={submit} className="stack new-memory" noValidate aria-busy={Boolean(busy)}>
-        <div className="kind-picker" role="radiogroup" aria-label="Tipo de recuerdo">
+        <div className="kind-picker" role="radiogroup" aria-label={t('recuerdos:tipo-de-recuerdo')}>
           {KINDS.map((k) => (
             <button type="button" key={k.kind} role="radio" aria-checked={kind === k.kind}
               className={`quick-btn ${k.kind} ${kind === k.kind ? 'selected' : ''}`} disabled={Boolean(busy)} onClick={() => changeKind(k.kind)}>
@@ -190,48 +191,47 @@ export default function NewMemory() {
             {album.length < ALBUM_MAX && (
               <label className={`btn ${album.length ? 'btn-ghost' : 'btn-coral'} ${busy ? 'disabled' : ''}`}>
                 {album.length > 0 && <Icon name="plus" size={18} />}
-                {album.length ? 'Añadir más fotos o videos' : 'Elegir fotos o videos'}
+                {album.length ? t('recuerdos:anadir-mas-fotos-o-videos') : t('recuerdos:elegir-fotos-o-videos')}
                 <input type="file" accept={ALBUM_ACCEPT} multiple className="sr-only" disabled={Boolean(busy)}
                   onChange={(e) => { pickMany(e.target.files); e.target.value = '' }} />
               </label>
             )}
             <small className="hint">
-              Puedes seleccionar varios archivos: hasta {ALBUM_MAX}, con fotos de hasta {LIMITS_MB.photo} MB (se reducen
-              solas) y videos de hasta {LIMITS_MB.video} MB.
+              {t('recuerdos:puedes-seleccionar-varios-archivos', { max: ALBUM_MAX, photo: LIMITS_MB.photo, video: LIMITS_MB.video })}
             </small>
           </div>
         )}
 
         {kind === 'audio' && (
           <div className="card upload upload-pick">
-            {preview && <AudioClip src={preview} label="Tu nota de voz" />}
+            {preview && <AudioClip src={preview} label={t('recuerdos:tu-nota-de-voz')} />}
             {withIdeaAudio && (
               <>
-                <AudioClip src={idea.audio_url} from={`/api/ideas/${idea.id}`} seconds={idea.audio_duration} label="La nota de voz de tu idea" />
-                <button type="button" className="btn-text" onClick={() => setIdeaAudio(false)}>Usar otra grabación</button>
+                <AudioClip src={idea.audio_url} from={`/api/ideas/${idea.id}`} seconds={idea.audio_duration} label={t('recuerdos:la-nota-de-voz-de-tu-idea')} />
+                <button type="button" className="btn-text" onClick={() => setIdeaAudio(false)}>{t('recuerdos:usar-otra-grabacion')}</button>
               </>
             )}
             {!file && !withIdeaAudio && <VoiceRecorder onRecorded={pick} onStateChange={setRecState} />}
             <label className={`btn btn-ghost ${busy ? 'disabled' : ''}`}>
               <Icon name={file ? 'refresh' : 'plus'} size={18} />
-              {file ? 'Cambiar archivo' : 'O sube un audio'}
+              {file ? t('recuerdos:cambiar-archivo') : t('recuerdos:o-sube-un-audio')}
               <input type="file" accept={AUDIO_ACCEPT} className="sr-only" disabled={Boolean(busy)} onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
             </label>
-            <small className="hint">Máximo {LIMITS_MB.audio} MB.</small>
+            <small className="hint">{t('recuerdos:maximo-mb', { audio: LIMITS_MB.audio })}</small>
           </div>
         )}
 
         <div className="card stack">
-          <Field label="Título" htmlFor="t">
-            <input id="t" value={form.title} onChange={set('title')} maxLength={120} placeholder="Escribe un título…" required />
+          <Field label={t('recuerdos:titulo')} htmlFor="t">
+            <input id="t" value={form.title} onChange={set('title')} maxLength={120} placeholder={t('recuerdos:escribe-un-titulo')} required />
           </Field>
-          <Field label={kind === 'text' ? 'Tu mensaje' : 'Descripción (opcional)'} htmlFor="d">
+          <Field label={kind === 'text' ? t('recuerdos:tu-mensaje') : t('recuerdos:descripcion-opcional')} htmlFor="d">
             <textarea id="d" rows={kind === 'text' ? 6 : 3} value={form.description} onChange={set('description')}
-              placeholder={kind === 'text' ? 'Escribe lo que sientes en este momento…' : 'Cuéntanos sobre este momento…'} />
+              placeholder={kind === 'text' ? t('recuerdos:escribe-lo-que-sientes-en-este-momento') : t('recuerdos:cuentanos-sobre-este-momento')} />
           </Field>
           <div className="grid-2">
-            <Field label="Fecha" htmlFor="f"><input id="f" type="date" value={form.happened_on} onChange={(e) => { dateByHand.current = true; set('happened_on')(e) }} /></Field>
-            <Field label="Lugar (opcional)" htmlFor="l"><input id="l" value={form.location} onChange={set('location')} maxLength={160} placeholder="Agrega un lugar…" /></Field>
+            <Field label={t('recuerdos:fecha')} htmlFor="f"><input id="f" type="date" value={form.happened_on} onChange={(e) => { dateByHand.current = true; set('happened_on')(e) }} /></Field>
+            <Field label={t('recuerdos:lugar-opcional')} htmlFor="l"><input id="l" value={form.location} onChange={set('location')} maxLength={160} placeholder={t('recuerdos:agrega-un-lugar')} /></Field>
           </div>
         </div>
         <div className="card">
@@ -240,32 +240,32 @@ export default function NewMemory() {
 
         <section className="card stack">
           <div>
-            <h2 className="field-title">¿Con quién es este recuerdo?</h2>
-            <small className="hint">Se guardará en su cofre. No hace falta que tenga cuenta.</small>
+            <h2 className="field-title">{t('recuerdos:con-quien-es-este-recuerdo')}</h2>
+            <small className="hint">{t('recuerdos:se-guardara-en-su-cofre-no-hace-falta')}</small>
           </div>
           {people
             ? <PeoplePicker people={people} setPeople={setPeople} selected={tagged} onChange={setTagged} />
-            : <small className="muted">Cargando tus personas…</small>}
+            : <small className="muted">{t('recuerdos:cargando-tus-personas')}</small>}
           {people && !tagged.length && (
             <small className="hint">
-              {needsPerson ? 'Tu idea era solo para ti: elige a quién va este recuerdo.' : 'Sin nadie elegido, será solo para ti (puedes elegir después).'}
+              {needsPerson ? t('recuerdos:tu-idea-era-solo-para-ti-elige-a-quien') : t('recuerdos:sin-nadie-elegido-sera-solo-para-ti')}
             </small>
           )}
         </section>
 
         {busy && <ProgressBar value={progress.value} label={progress.text} />}
         <ErrorBox error={error} />
-        {retry && !busy && <small className="hint center">No se ha perdido nada: lo que escribiste y lo que ya se subió sigue aquí.</small>}
+        {retry && !busy && <small className="hint center">{t('recuerdos:no-se-ha-perdido-nada-lo-que')}</small>}
         <button className="btn btn-coral-strong" disabled={Boolean(busy)}>
           {retry && !busy && <Icon name="refresh" size={18} />}
-          {busy ? (busy === 'save' ? 'Guardando…' : 'Subiendo…') : retry ? 'Reintentar' : 'Guardar recuerdo'}
+          {busy ? (busy === 'save' ? t('recuerdos:guardando') : t('recuerdos:subiendo')) : retry ? t('recuerdos:reintentar') : t('recuerdos:guardar-recuerdo')}
         </button>
-        <PrivateBadge text="Solo tú decides quién ve cada recuerdo" />
+        <PrivateBadge text={t('recuerdos:solo-tu-decides-quien-ve-cada-recuerdo')} />
       </form>
       {guard.asking && (
-        <ConfirmSheet title="¿Descartar este recuerdo?" icon="trash" danger confirm="Descartar" cancel="Seguir editando"
+        <ConfirmSheet title={t('recuerdos:descartar-este-recuerdo')} icon="trash" danger confirm={t('recuerdos:descartar')} cancel={t('recuerdos:seguir-editando')}
           onConfirm={() => { upload.current?.abort(); guard.discard() }} onClose={guard.stay}>
-          <p>Lo que has escrito y elegido no se guardará.</p>
+          <p>{t('recuerdos:lo-que-has-escrito-y-elegido-no-se')}</p>
         </ConfirmSheet>
       )}
     </AppShell>

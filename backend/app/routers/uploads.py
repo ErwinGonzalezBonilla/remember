@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from .. import filecheck, r2
 from ..config import settings
 from ..deps import get_current_user
+from ..i18n import tr
 from ..models import User
 from ..plan import check_feature
 from ..storage import ALLOWED, EXT, check_content, normalize_type, store_bytes, too_big_message, upload_limit_mb
@@ -49,7 +50,7 @@ def request_upload(data: UploadIn, user: User = Depends(get_current_user)):
         check_feature(user, "notas_de_voz")
     ct = normalize_type(data.content_type)
     if ct not in ALLOWED[data.kind]:
-        raise HTTPException(422, f"Formato no permitido para {data.kind}: {ct or 'desconocido'}.")
+        raise HTTPException(422, tr("errores.formato", kind=tr("archivos.tipo-" + data.kind), type=ct or tr("errores.desconocido")))
     limit = upload_limit_mb(data.kind) * 1024 * 1024
     if data.size > limit:
         raise HTTPException(413, too_big_message(data.kind, data.size))
@@ -84,20 +85,20 @@ def read_audio(data: AudioIn, _: User = Depends(get_current_user)):
     u = urlsplit(data.url)
     if not (settings.uses_r2 and u.scheme == "https" and u.netloc == r2.host()
             and u.path.startswith(f"/{settings.r2_bucket}/") and "X-Amz-Signature=" in u.query):
-        raise HTTPException(422, "Ese enlace no es de un audio de Rehomi.")
+        raise HTTPException(422, tr("errores.ese-enlace-no-es-de-un-audio-de-rehomi"))
     body = bytearray()
     try:
         with httpx.stream("GET", data.url, timeout=15) as r:
             r.raise_for_status()
             kind = r.headers.get("content-type", "")
             if not kind.startswith("audio/"):
-                raise HTTPException(422, "Ese archivo no es un audio.")
+                raise HTTPException(422, tr("errores.ese-archivo-no-es-un-audio"))
             for chunk in r.iter_bytes():
                 body.extend(chunk)
                 if len(body) > AUDIO_MAX:
-                    raise HTTPException(413, "El audio es demasiado largo para convertirlo.")
+                    raise HTTPException(413, tr("errores.el-audio-es-demasiado-largo-para-convertirlo"))
     except httpx.HTTPError:
-        raise HTTPException(404, "No se pudo leer el audio.")
+        raise HTTPException(404, tr("errores.no-se-pudo-leer-el-audio"))
     return Response(bytes(body), media_type=kind, headers={"Cache-Control": "no-store"})
 
 
@@ -109,16 +110,16 @@ async def local_upload(token: str, request: Request):
         if t.get("purpose") != PURPOSE:
             raise jwt.InvalidTokenError()
     except jwt.PyJWTError:
-        raise HTTPException(403, "El enlace de subida no es válido o ha caducado. Vuelve a intentarlo.")
+        raise HTTPException(403, tr("errores.el-enlace-de-subida-no-es-valido-o-ha-caducado"))
     ct = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if ct != t["ct"]:
-        raise HTTPException(422, "El tipo del archivo no coincide con el que se pidió.")
+        raise HTTPException(422, tr("errores.el-tipo-del-archivo-no-coincide-con-el-que-se"))
     data = bytearray()
     async for chunk in request.stream():
         data.extend(chunk)
         if len(data) > t["max"]:
             raise HTTPException(413, too_big_message(t["kind"], len(data)))
     if not data:
-        raise HTTPException(422, "El archivo está vacío.")
+        raise HTTPException(422, tr("errores.el-archivo-esta-vacio"))
     check_content(t["kind"], filecheck.from_bytes(bytes(data)))
     return {"key": await store_bytes(bytes(data), ct, t["kind"], t["path"])}

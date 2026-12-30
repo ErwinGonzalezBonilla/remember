@@ -1,9 +1,10 @@
 import BottomSheet from './BottomSheet'
 import Icon from './Icon'
 import { ErrorBox } from './ui'
+import { t } from '../i18n/index.js'
 
 /** Pregunta antes de algo que no se puede deshacer. Escape, la ✕ y tocar fuera equivalen a cancelar. */
-export default function ConfirmSheet({ title, children, icon, confirm, cancel = 'Cancelar', danger = false, error, onConfirm, onClose }) {
+export default function ConfirmSheet({ title, children, icon, confirm, cancel = t('comun:cancelar'), danger = false, error, onConfirm, onClose }) {
   return (
     <BottomSheet title={title} onClose={onClose} className="confirm-sheet">
       <div className="confirm-body">

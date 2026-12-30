@@ -1,8 +1,10 @@
 import { Link, useParams } from 'react-router-dom'
+import Rich from '../../i18n/Rich'
 import Icon from '../../components/Icon'
 import { AppShell, Avatar, ErrorBox, RELATIONS, Spinner, formatDate, seenAsText } from '../../components/ui'
 import { useApi } from '../../hooks'
 import { MemoryThumb } from '../memories/MemoryCard'
+import { t } from '../../i18n/index.js'
 
 /** "¡Tu cofre se ha abierto!": lo ve quien envió la solicitud cuando la otra persona la acepta. */
 export default function ChestOpened() {
@@ -11,7 +13,7 @@ export default function ChestOpened() {
   const { data: memories } = useApi(data?.person_id ? `/api/memories?person_id=${data.person_id}` : null)
 
   if (loading) return <AppShell nav={false}><Spinner /></AppShell>
-  if (error) return <AppShell nav={false}><ErrorBox error={error} /><Link to="/" className="btn btn-ghost">Ir al inicio</Link></AppShell>
+  if (error) return <AppShell nav={false}><ErrorBox error={error} /><Link to="/" className="btn btn-ghost">{t('conectar:ir-al-inicio')}</Link></AppShell>
 
   const other = data.request.to_user
   const first = other.full_name.split(' ')[0]
@@ -24,11 +26,13 @@ export default function ChestOpened() {
       <section className="reveal">
         <Avatar name={other.full_name} src={other.avatar_url} size={72} />
         <img src="/brand/coral.png" alt="" className="reveal-gift" width="56" height="56" />
-        <h1>{data.shared_count > 0 ? '¡Tu cofre se ha abierto!' : '¡Ya estáis conectados!'}</h1>
+        <h1>{data.shared_count > 0 ? t('conectar:tu-cofre-se-ha-abierto') : t('conectar:ya-estais-conectados')}</h1>
         <p>
           {data.shared_count > 0
-            ? <>Tu {relation || 'persona'}, {first}, guardó <b>{data.shared_count} {data.shared_count === 1 ? 'recuerdo' : 'recuerdos'}</b> para ti{oldest ? ` desde ${(oldest.happened_on || oldest.created_at).slice(0, 4)}` : ''}.</>
-            : <>{first} ha aceptado tu solicitud. A partir de ahora podréis compartir los recuerdos en los que os etiquetéis.</>}
+            ? <Rich k={oldest ? 'conectar:guardo-para-ti-desde' : 'conectar:guardo-para-ti'} c={[<b />]}
+                v={{ relation: relation || t('conectar:persona'), first, memories: t('comun:n-recuerdos', { count: data.shared_count }),
+                  year: oldest && (oldest.happened_on || oldest.created_at).slice(0, 4) }} />
+            : <>{t('conectar:ha-aceptado-tu-solicitud-a-partir-de', { first })}</>}
         </p>
         {seenAsText(data.seen_as) && <p className="reveal-nick">{seenAsText(data.seen_as)}</p>}
       </section>
@@ -45,9 +49,9 @@ export default function ChestOpened() {
       )}
 
       {data.person_id && (
-        <Link to={`/personas/${data.person_id}`} className="btn btn-coral">Empezar a descubrir</Link>
+        <Link to={`/personas/${data.person_id}`} className="btn btn-coral">{t('conectar:empezar-a-descubrir')}</Link>
       )}
-      <Link to="/" className="btn btn-ghost">Ir al inicio</Link>
+      <Link to="/" className="btn btn-ghost">{t('conectar:ir-al-inicio')}</Link>
     </AppShell>
   )
 }

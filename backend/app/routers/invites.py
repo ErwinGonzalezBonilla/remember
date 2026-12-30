@@ -6,6 +6,7 @@ Reutiliza la conexión de siempre: se guarda como una solicitud aceptada, así e
 "¡Tu cofre se ha abierto!" y el "Desde" del cofre sale del año de la conexión."""
 import secrets
 from datetime import datetime, timezone
+from html import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
@@ -15,6 +16,7 @@ from ..ages import is_account_age
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
+from ..i18n import lang_of, msg, tr
 from ..later import Later, get_later
 from ..mailer import first_name, send_email
 from ..models import ChestInvite, ConnectionRequest, Person, User
@@ -65,9 +67,9 @@ def create_invite(person_id: int, user: User = Depends(get_current_user), db: Se
     """Prepara la invitación. Si ya había una, la anula y crea otra (volver a generar)."""
     person = get_own_person(person_id, user, db)
     if not person.is_minor:
-        raise HTTPException(400, "La invitación es para el cofre de un menor. Para conectar con otras personas, usa Conectar.")
+        raise HTTPException(400, tr("errores.la-invitacion-es-para-el-cofre-de-un-menor-para"))
     if person.linked_user_id:
-        raise HTTPException(409, "Este cofre ya está conectado.")
+        raise HTTPException(409, tr("errores.este-cofre-ya-esta-conectado"))
     _revoke_all(person.id, db)
     inv = ChestInvite(person_id=person.id, owner_id=user.id, code=_new_code(db))
     db.add(inv)
@@ -87,7 +89,7 @@ def _usable(code: str, db: Session) -> tuple[ChestInvite, Person, User]:
     person = db.get(Person, inv.person_id) if inv else None
     owner = db.get(User, inv.owner_id) if inv else None
     if not inv or inv.status != "active" or not person or not owner or person.linked_user_id:
-        raise HTTPException(404, "Esta invitación ya no es válida. Pide a quien te la envió que prepare otra.")
+        raise HTTPException(404, tr("errores.esta-invitacion-ya-no-es-valida-pide-a-quien-te"))
     return inv, person, owner
 
 
@@ -112,11 +114,11 @@ def accept(code: str, request: Request, later: Later = Depends(get_later), user:
            db: Session = Depends(get_db)):
     inv, person, owner = _guarded(code, request, db)
     if owner.id == user.id:
-        raise HTTPException(400, "Esta invitación es tuya: compártela con tu hijo o hija.")
+        raise HTTPException(400, tr("errores.esta-invitacion-es-tuya-compartela-con-tu-hijo-o"))
     if user.birth_date and not is_account_age(user.birth_date):
-        raise HTTPException(403, "Para abrir tu cofre tienes que cumplir los requisitos de edad de tu país.")
+        raise HTTPException(403, tr("errores.para-abrir-tu-cofre-tienes-que-cumplir-los"))
     if db.scalar(select(Person.id).where(Person.owner_id == owner.id, Person.linked_user_id == user.id)):
-        raise HTTPException(409, f"Ya estás conectado con {owner.full_name}.")
+        raise HTTPException(409, tr("errores.ya-conectado", name=owner.full_name))
 
     now = datetime.now(timezone.utc)
     person.linked_user_id = user.id
@@ -132,12 +134,14 @@ def accept(code: str, request: Request, later: Later = Depends(get_later), user:
     inv.status, inv.used_by, inv.used_at = "used", user.id, now
     db.commit()
 
+    lang = lang_of(owner)
     later.add(send_email,
-        owner.email, f"¡{first_name(user.full_name)} ha abierto su cofre!", "¡Su cofre se ha abierto! 🎁",
-        [f"Hola, {first_name(owner.full_name)}. <b>{first_name(user.full_name)}</b> aceptó tu invitación al cofre de {person.name}.",
-         "Desde ahora veis juntos los recuerdos que guardaste con esa persona."],
-        button=("Abrir REHOMI", f"{settings.public_url}/cofre-abierto/{req.id}"),
+        owner.email, tr("correo.invitacion-asunto", lang, name=user.full_name.split(" ")[0]), tr("correo.invitacion-titulo", lang),
+        [tr("correo.invitacion-texto", lang, name=first_name(owner.full_name), from_name=first_name(user.full_name),
+            person=escape(person.name)),
+         tr("correo.invitacion-desde-ahora", lang)],
+        button=(tr("correo.abrir-rehomi", lang), f"{settings.public_url}/cofre-abierto/{req.id}"), lang=lang,
     )
-    send_push(db, [owner.id], f"¡{first_name(user.full_name)} ha abierto su cofre! 🎁", f"El cofre de {person.name}",
+    send_push(db, [owner.id], msg("push.invitacion", name=user.full_name.split(" ")[0]), msg("push.el-cofre-de", name=person.name),
               f"/cofre-abierto/{req.id}", tag=f"opened-{req.id}", later=later)
     return InviteAcceptedOut(person_id=mine.id)

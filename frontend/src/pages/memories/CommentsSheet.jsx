@@ -2,14 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../api/client'
 import Icon from '../../components/Icon'
 import { Avatar, ErrorBox, ageAt, formatDate } from '../../components/ui'
-import { timeAgo } from '../Notifications'
+import { capital, timeAgo } from '../../dates'
+import Rich from '../../i18n/Rich'
 import { ReactionRow } from './Reactions'
+import { formatList, t } from '../../i18n/index.js'
 
 const CLOSE_DRAG_PX = 80
-const SORTS = [{ id: 'new', label: 'Más recientes' }, { id: 'old', label: 'Más antiguos' }]
+const SORTS = [{ id: 'new', get label() { return t('recuerdos:mas-recientes') } }, { id: 'old', get label() { return t('recuerdos:mas-antiguos') } }]
 
 /** "Hace 2 h", "Ahora", "Ayer"… */
-const ago = (iso) => { const t = timeAgo(iso); return t.charAt(0).toUpperCase() + t.slice(1) }
+const ago = (iso) => capital(timeAgo(iso))
 const firstName = (name) => (name || '').split(' ')[0]
 
 /** Hoja que sube desde abajo hasta el 70 % de la pantalla. Se cierra deslizando hacia abajo o tocando la foto. */
@@ -37,7 +39,7 @@ function peopleText(memory) {
     const age = ageAt(p.birth_date, day)
     return age ? `${p.name} (${age})` : p.name
   })
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : names[0]
+  return formatList(names)
 }
 
 /** Lo que ya no va encima de la foto: fecha · lugar, con quién, quién lo guardó y la descripción completa. */
@@ -48,8 +50,8 @@ function MemoryFacts({ memory: m, me }) {
         <Icon name="calendar" size={15} /> {formatDate(m.happened_on || m.created_at)}
         {m.location && <><span aria-hidden="true">·</span><Icon name="pin" size={15} /> {m.location}</>}
       </p>
-      {m.people.length > 0 && <p className="sheet-facts-line">Con {peopleText(m)}</p>}
-      {m.author_id !== me.id && <p className="sheet-facts-line">Guardado por {m.author_name}</p>}
+      {m.people.length > 0 && <p className="sheet-facts-line">{t('recuerdos:con', { names: peopleText(m) })}</p>}
+      {m.author_id !== me.id && <p className="sheet-facts-line">{t('recuerdos:guardado-por', { name: m.author_name })}</p>}
       {m.description && m.kind !== 'text' && <p className="sheet-description">{m.description}</p>}
     </div>
   )
@@ -71,16 +73,16 @@ function Comment({ c, me, memory, onReply, onDelete, reply = false }) {
     <div className={`sheet-comment ${reply ? 'reply' : ''}`}>
       <Avatar name={c.author_name} src={c.author_avatar} size={reply ? 32 : 42} />
       <div>
-        <strong>{c.author_id === me.id ? 'Tú' : c.author_name}</strong>
+        <strong>{c.author_id === me.id ? t('recuerdos:tu') : c.author_name}</strong>
         <p>{c.body}</p>
         <div className="sheet-comment-meta">
-          <small className="muted"><time dateTime={c.created_at}>{c.pending ? 'Enviando…' : ago(c.created_at)}</time></small>
+          <small className="muted"><time dateTime={c.created_at}>{c.pending ? t('recuerdos:enviando') : ago(c.created_at)}</time></small>
           {!c.pending && <>
           <button type="button" className="btn-text" onClick={() => onReply(c)}
-            aria-label={`Responder a ${c.author_id === me.id ? 'tu comentario' : c.author_name}`}>Responder</button>
+            aria-label={c.author_id === me.id ? t('recuerdos:responder-a-tu-comentario') : t('recuerdos:responder-a', { name: c.author_name })}>{t('recuerdos:responder')}</button>
           {canDelete && (
             <button type="button" className="btn-text danger" onClick={() => onDelete(c)}
-              aria-label={reply ? 'Borrar respuesta' : 'Borrar comentario'}>
+              aria-label={reply ? t('recuerdos:borrar-respuesta') : t('recuerdos:borrar-comentario')}>
               <Icon name="trash" size={15} />
             </button>
           )}
@@ -146,7 +148,7 @@ export default function CommentsSheet({ memory, me, onChange, onClose }) {
 
   async function remove(c) {
     const replies = memory.comments.filter((x) => x.parent_id === c.id).length
-    if (replies && !confirm(`¿Borrar el comentario y sus ${replies === 1 ? 'respuesta' : `${replies} respuestas`}?`)) return
+    if (replies && !confirm(t('recuerdos:borrar-comentario-y-respuestas', { count: replies }))) return
     setErr('')
     const before = memory.comments
     // Al momento (con sus respuestas); se deshace si el servidor da error
@@ -168,21 +170,21 @@ export default function CommentsSheet({ memory, me, onChange, onClose }) {
       <section className="sheet glass glass-thick" role="dialog" aria-modal="true" aria-labelledby="sheet-title"
         style={dy ? { transform: `translateY(${dy}px)`, transition: 'none' } : undefined}>
         <div className="sheet-grab" {...handlers}>
-          <button type="button" className="sheet-handle" onClick={onClose} aria-label="Cerrar comentarios" />
+          <button type="button" className="sheet-handle" onClick={onClose} aria-label={t('recuerdos:cerrar-comentarios')} />
         </div>
         <div className="sheet-body">
           <MemoryFacts memory={memory} me={me} />
           <ReactionRow memory={memory} onChange={onChange} />
           <div className="sheet-head">
-            <h2 id="sheet-title" className="sheet-title">Comentarios ({n})</h2>
+            <h2 id="sheet-title" className="sheet-title">{t('recuerdos:comentarios', { n })}</h2>
             {n > 1 && (
               <div className="sheet-sort">
                 <button type="button" className="btn-text" onClick={() => setSortOpen((v) => !v)}
-                  aria-haspopup="listbox" aria-expanded={sortOpen} aria-label={`Ordenar: ${SORTS.find((s) => s.id === sort).label}`}>
-                  Ordenar <Icon name="down" size={16} />
+                  aria-haspopup="listbox" aria-expanded={sortOpen} aria-label={t('recuerdos:ordenar', { what: SORTS.find((s) => s.id === sort).label })}>
+                  {t('recuerdos:ordenar-2')} <Icon name="down" size={16} />
                 </button>
                 {sortOpen && (
-                  <ul className="sheet-sort-menu glass glass-thick" role="listbox" aria-label="Ordenar comentarios">
+                  <ul className="sheet-sort-menu glass glass-thick" role="listbox" aria-label={t('recuerdos:ordenar-comentarios')}>
                     {SORTS.map((s) => (
                       <li key={s.id} role="option" aria-selected={sort === s.id}>
                         <button type="button" onClick={() => { setSort(s.id); setSortOpen(false) }}>
@@ -210,13 +212,13 @@ export default function CommentsSheet({ memory, me, onChange, onClose }) {
               </li>
             ))}
           </ul>
-          {!n && <p className="muted sheet-empty">Sé la primera persona en comentar.</p>}
+          {!n && <p className="muted sheet-empty">{t('recuerdos:se-la-primera-persona-en-comentar')}</p>}
         </div>
         <form onSubmit={send} className="sheet-form">
           {replyTo && (
             <div className="sheet-replying">
-              <span>Respondiendo a <b>{replyTo.author_id === me.id ? 'ti' : firstName(replyTo.author_name)}</b></span>
-              <button type="button" className="btn-text" onClick={() => setReplyTo(null)} aria-label="Cancelar la respuesta">
+              <span><Rich k={replyTo.author_id === me.id ? 'recuerdos:respondiendo-a-ti' : 'recuerdos:respondiendo-a'} v={{ name: firstName(replyTo.author_name) }} c={[<b />]} /></span>
+              <button type="button" className="btn-text" onClick={() => setReplyTo(null)} aria-label={t('recuerdos:cancelar-la-respuesta')}>
                 <Icon name="x" size={16} />
               </button>
             </div>
@@ -225,10 +227,10 @@ export default function CommentsSheet({ memory, me, onChange, onClose }) {
             <span className="sheet-input">
               <Icon name="chat" size={20} />
               <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)}
-                placeholder={replyTo ? 'Escribe una respuesta…' : 'Escribe un comentario…'}
-                maxLength={1000} aria-label={replyTo ? 'Escribe una respuesta' : 'Escribe un comentario'} />
+                placeholder={replyTo ? t('recuerdos:escribe-una-respuesta') : t('recuerdos:escribe-un-comentario')}
+                maxLength={1000} aria-label={replyTo ? t('recuerdos:escribe-una-respuesta-2') : t('recuerdos:escribe-un-comentario-2')} />
             </span>
-            <button className="sheet-send" aria-label={replyTo ? 'Enviar respuesta' : 'Enviar comentario'} disabled={!text.trim() || sending}>
+            <button className="sheet-send" aria-label={replyTo ? t('recuerdos:enviar-respuesta') : t('recuerdos:enviar-comentario')} disabled={!text.trim() || sending}>
               <Icon name="send" size={20} />
             </button>
           </div>

@@ -1,0 +1,92 @@
+{
+  "actualizacion": "Last updated: {{date}}",
+  "normas": {
+    "title": "Content guidelines",
+    "sections": [
+      {
+        "title": "A space to care for",
+        "body": [
+          "Rehomi is for saving memories with love and respect. Only save what you have the right to save and what the other person would want to see."
+        ]
+      },
+      {
+        "title": "Extra care with children",
+        "body": [
+          "Think about how your child will feel when they open their memory box. Avoid anything that might embarrass them or expose their privacy."
+        ]
+      },
+      {
+        "title": "Pending",
+        "body": [
+          "The full guidelines will be added once the final text has been reviewed."
+        ]
+      }
+    ]
+  },
+  "privacidad": {
+    "title": "Privacy policy",
+    "sections": [
+      {
+        "title": "What we store",
+        "body": [
+          "Your name, your email, your date of birth and whatever you decide to save in the app: people, memories, ideas, capsules and messages."
+        ]
+      },
+      {
+        "title": "Who can see it",
+        "body": [
+          "What you save is private. Only the people you connect with can see it, and only what you share with them (for example, the memories you tag them in)."
+        ]
+      },
+      {
+        "title": "Your children’s memories",
+        "body": [
+          "You manage your child’s memory box. No one can connect with it except with the invitation you prepare from it, and only with their own account, once they meet their country’s age requirements."
+        ]
+      },
+      {
+        "title": "Deleting your data",
+        "body": [
+          "You can delete any memory, person or idea, and delete your account with everything in it, from Settings."
+        ]
+      },
+      {
+        "title": "Pending",
+        "body": [
+          "Details about how data is processed will be added once the final text has been reviewed."
+        ]
+      }
+    ]
+  },
+  "terminos": {
+    "title": "Terms of use",
+    "sections": [
+      {
+        "title": "What Rehomi is",
+        "body": [
+          "Rehomi is a private space to save memories (photos, videos, voice notes, letters, ideas and time capsules) with the people who matter to you."
+        ]
+      },
+      {
+        "title": "Who can create an account",
+        "body": [
+          "To create an account you must meet your country’s age requirements. We ask for your date of birth to check this.",
+          "Children don’t have an account: their mother or father manages their memory box until they meet their country’s age requirements and can open it with their own invitation."
+        ]
+      },
+      {
+        "title": "Your account",
+        "body": [
+          "You are responsible for what you save and share from your account. You can delete it whenever you like in Settings."
+        ]
+      },
+      {
+        "title": "Pending",
+        "body": [
+          "The remaining terms will be added once the final text has been reviewed."
+        ]
+      }
+    ]
+  },
+  "texto-pendiente-de-revision-legal-es": "<0>Text pending legal review.</0> This is a provisional draft and may change."
+}

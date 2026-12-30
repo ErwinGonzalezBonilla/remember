@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .ages import add_years
+from .i18n import LANGUAGES, tr
 from .models import Idea, Memory, Person, RecommendationDismissal, User
 
 LIMIT = 6
@@ -71,7 +72,7 @@ def next_occurrence(d: date, today: date) -> tuple[date, int]:
 
 
 def in_days(n: int) -> str:
-    return "es hoy" if n == 0 else "es mañana" if n == 1 else f"es en {n} días"
+    return tr("recomendaciones.es-hoy" if n == 0 else "recomendaciones.es-manana" if n == 1 else "recomendaciones.es-en", n=n)
 
 
 # ---------- Reglas ----------
@@ -81,21 +82,21 @@ def upcoming_dates(c: Ctx) -> list[Rec]:
     p = c.person
     dates = []
     if p.birth_date:
-        dates.append(("birthday", p.birth_date, "Su cumpleaños", "cake"))
+        dates.append(("birthday", p.birth_date, tr("recomendaciones.su-cumpleanos"), "cake"))
     if p.special_date:
-        label = p.special_label or ("Vuestro aniversario" if p.relation == "pareja" else "Vuestra fecha especial")
+        label = p.special_label or tr("recomendaciones.vuestro-aniversario" if p.relation == "pareja" else "recomendaciones.vuestra-fecha")
         dates.append(("special", p.special_date, label, "heart"))
     for kind, d, label, icon in dates:
         when, years = next_occurrence(d, c.today)
         days = (when - c.today).days
         if days > SOON_DAYS:
             continue
-        extra = f" (cumple {years})" if kind == "birthday" and years > 0 else f" ({years} {'año' if years == 1 else 'años'})" if years > 0 else ""
+        extra = "" if years <= 0 else tr("recomendaciones.cumple" if kind == "birthday" else "recomendaciones.anos", n=years)
         out.append(Rec(
             key=f"{kind}-{when.year}", icon=icon, tone="capsule", urgency=days,
             title=f"{label} {in_days(days)}{extra}",
-            text="Prepara una cápsula que se abra ese día." if days else f"Escríbele unas palabras a {c.name} para hoy.",
-            cta="Crear cápsula", to=f"/capsulas/nueva?{urlencode({'persona': p.id, 'fecha': when.isoformat()})}"))
+            text=tr("recomendaciones.prepara-capsula") if days else tr("recomendaciones.escribele-hoy", name=c.name),
+            cta=tr("recomendaciones.crear-capsula"), to=f"/capsulas/nueva?{urlencode({'persona': p.id, 'fecha': when.isoformat()})}"))
     return out
 
 
@@ -108,16 +109,16 @@ def a_year_ago(c: Ctx) -> list[Rec]:
     m = max(same, key=memory_day)          # el más reciente
     years = c.today.year - memory_day(m).year
     return [Rec(key=f"otd-{m.id}-{c.today.year}", icon="sparkle", tone="memory", urgency=0.5,
-                title="Hace un año…" if years == 1 else f"Hace {years} años…",
-                text=f"«{m.title}». Vuelve a verlo o déjale un comentario a {c.name}.", cta="Revivirlo", to=f"/recuerdo/{m.id}")]
+                title=tr("recomendaciones.hace-un-ano") if years == 1 else tr("recomendaciones.hace-anos", n=years),
+                text=tr("recomendaciones.vuelve-a-verlo", title=m.title, name=c.name), cta=tr("recomendaciones.revivirlo"), to=f"/recuerdo/{m.id}")]
 
 
-# Hitos de la infancia: (hito tal como se guarda, desde, hasta en meses de edad, la pregunta tras los dos puntos)
+# Hitos de la infancia: (hito tal como se guarda, desde, hasta en meses de edad). La pregunta: "recomendaciones.hito-…"
 MILESTONES = [
-    ("Primer diente", 4, 14, "¿le ha salido ya su primer diente?"),
-    ("Primeros pasos", 9, 20, "¿ya ha dado sus primeros pasos?"),
-    ("Primera palabra", 9, 24, "¿ya ha dicho su primera palabra?"),
-    ("Primer día de cole", 30, 72, "¿cómo fue su primer día de cole?"),
+    ("Primer diente", 4, 14),
+    ("Primeros pasos", 9, 20),
+    ("Primera palabra", 9, 24),
+    ("Primer día de cole", 30, 72),
 ]
 
 
@@ -134,9 +135,8 @@ def months_old(birth: date, today: date) -> int:
 
 def age_text(months: int) -> str:
     if months < 24:
-        return f"{months} {'mes' if months == 1 else 'meses'}"
-    years = months // 12
-    return f"{years} años"
+        return tr("recomendaciones.edad-meses", n=months)
+    return tr("recomendaciones.edad-anos", n=months // 12)
 
 
 def child_milestones(c: Ctx) -> list[Rec]:
@@ -147,34 +147,34 @@ def child_milestones(c: Ctx) -> list[Rec]:
     months = months_old(p.birth_date, c.today)
     saved = {(m.milestone or "").strip().lower() for m in c.memories}
     out = []
-    for i, (label, start, end, ask) in enumerate(MILESTONES):
+    for i, (label, start, end) in enumerate(MILESTONES):
         if start <= months <= end and label.lower() not in saved:
             out.append(Rec(key=f"milestone-{slug(label)}", icon="star", tone="milestone",
-                           urgency=40 + i, title=f"{c.name} tiene {age_text(months)}: {ask}",
-                           text="Guárdalo como hito para que salga entre sus momentos destacados.",
-                           cta="Guardar el hito", to=c.new_memory(hito=label)))
+                           urgency=40 + i, title=tr(f"recomendaciones.hito-{slug(label)}", name=c.name, age=age_text(months)),
+                           text=tr("recomendaciones.guardalo-hito"),
+                           cta=tr("recomendaciones.guardar-hito"), to=c.new_memory(hito=label)))
     return out
 
 
 def quiet_time(c: Ctx) -> list[Rec]:
     """Mucho tiempo sin guardar nada en el cofre (o el cofre vacío)."""
     if not c.memories:
-        return [Rec(key="empty", icon="gift", tone="new", urgency=45, title=f"Aún no has guardado nada con {c.name}",
-                    text="Empieza por una foto, un audio o unas palabras.", cta="Nuevo recuerdo", to=c.new_memory())]
+        return [Rec(key="empty", icon="gift", tone="new", urgency=45, title=tr("recomendaciones.vacio", name=c.name),
+                    text=tr("recomendaciones.empieza-por"), cta=tr("recomendaciones.nuevo-recuerdo"), to=c.new_memory())]
     last = max(c.memories, key=lambda m: (m.created_at, m.id))
     days = (c.today - _created(last)).days
     if days < QUIET_DAYS:
         return []
     months = days // 30
     return [Rec(key=f"quiet-{last.id}", icon="clock", tone="new", urgency=50,
-                title=f"Hace {months} meses que no guardas nada con {c.name}",
-                text="Un momento de esta semana, una foto antigua o unas palabras.", cta="Nuevo recuerdo", to=c.new_memory())]
+                title=tr("recomendaciones.hace-meses", n=months, name=c.name),
+                text=tr("recomendaciones.un-momento"), cta=tr("recomendaciones.nuevo-recuerdo"), to=c.new_memory())]
 
 
 MISSING = [
-    ("audio", "mic", "ningún audio", "graba su voz", "Grabar un audio"),
-    ("video", "video", "ningún video", "grábale un momento juntos", "Grabar un video"),
-    ("text", "note", "ninguna carta", "escríbele unas palabras", "Escribir una carta"),
+    ("audio", "mic", "recomendaciones.grabar-audio"),
+    ("video", "video", "recomendaciones.grabar-video"),
+    ("text", "note", "recomendaciones.escribir-text"),
 ]
 
 
@@ -184,44 +184,31 @@ def missing_kinds(c: Ctx) -> list[Rec]:
         return []
     have = {m.kind for m in c.memories}
     return [Rec(key=f"missing-{kind}", icon=icon, tone="new", urgency=60 + i,
-                title=f"Aún no tienes {what} con {c.name}: {do}", text="Así su historia también tendrá su voz y sus gestos."
-                if kind != "text" else "Algo que quieras que lea ahora o dentro de muchos años.",
-                cta=cta, to=c.new_memory(tipo=kind))
-            for i, (kind, icon, what, do, cta) in enumerate(MISSING) if kind not in have]
+                title=tr(f"recomendaciones.falta-{kind}", name=c.name),
+                text=tr("recomendaciones.su-historia" if kind != "text" else "recomendaciones.algo-que-lea"),
+                cta=tr(cta), to=c.new_memory(tipo=kind))
+            for i, (kind, icon, cta) in enumerate(MISSING) if kind not in have]
 
 
-# Preguntas de "Idea para hoy" pensadas para cada relación ({name}: su nombre). Se elige según el día.
-QUESTIONS = {
-    "pareja": ["¿Qué fue lo primero que te enamoró de {name}?", "¿Qué día con {name} te gustaría volver a vivir?",
-               "¿Qué sueño queréis cumplir juntos?", "¿Qué gesto pequeño de {name} te hace sentir en casa?"],
-    "hijo/a": ["¿Qué te gustaría que {name} supiera de ti?", "¿Qué te hizo reír de {name} esta semana?",
-               "¿Qué deseas para {name} en su próximo cumpleaños?", "¿Cómo fue el día en que conociste a {name}?"],
-    "padre/madre": ["¿Qué te enseñó {name} que todavía haces?", "¿Qué receta o costumbre de {name} no quieres perder?",
-                    "¿Qué te gustaría preguntarle a {name} sobre su infancia?", "¿Qué le agradecerías hoy a {name}?"],
-    "abuelo/a": ["¿Qué historia te contaba {name}?", "¿Qué olor o sabor te recuerda a {name}?",
-                 "¿Qué te gustaría preguntarle a {name} sobre su juventud?", "¿Qué aprendiste de {name}?"],
-    "hermano/a": ["¿Cuál es tu recuerdo de infancia favorito con {name}?", "¿Qué broma solo entendéis {name} y tú?",
-                  "¿En qué os parecéis {name} y tú?", "¿Qué te gustaría hacer con {name} este año?"],
-    "amistad": ["¿Cómo os conocisteis {name} y tú?", "¿Qué aventura con {name} no quieres olvidar?",
-                "¿Qué admiras de {name}?", "¿Qué canción te recuerda a {name}?"],
-}
-GENERAL = ["¿Qué recuerdo con {name} te saca una sonrisa?", "¿Qué te gustaría decirle a {name} hoy?",
-           "¿Qué has aprendido de {name}?", "¿Qué momento con {name} quieres guardar para siempre?"]
+# Preguntas pensadas para cada relación (en app/i18n: "preguntas.<relación>-0…3"). Se elige según el día.
+WITH_QUESTIONS = {"pareja", "hijo/a", "padre/madre", "abuelo/a", "hermano/a", "amistad"}
+PER_BANK = 4
 
 
 def questions(c: Ctx) -> list[Rec]:
     """1 o 2 preguntas para el cofre, adaptadas a la relación. Se van turnando cada día."""
-    bank = QUESTIONS.get(c.person.relation, GENERAL)
-    start = c.today.toordinal() % len(bank)
+    bank = slug(c.person.relation) if c.person.relation in WITH_QUESTIONS else "general"
+    start = c.today.toordinal() % PER_BANK
     out = []
-    for i in range(len(bank)):
-        idx = (start + i) % len(bank)
-        q = bank[idx].format(name=c.name)
-        if q in c.asked:
+    for i in range(PER_BANK):
+        idx = (start + i) % PER_BANK
+        key = f"preguntas.{bank}-{idx}"
+        if any(tr(key, lang, name=c.name) in c.asked for lang in LANGUAGES):   # la respondió quizá en otro idioma
             continue
+        q = tr(key, name=c.name)
         out.append(Rec(key=f"question-{slug(c.person.relation)}-{idx}", icon="bulb", tone="idea", urgency=70 + len(out),
-                       title=q, text="Respóndela con tu voz o por escrito: se guarda como idea en su cofre.",
-                       cta="Responder", question=q))
+                       title=q, text=tr("recomendaciones.respondela"),
+                       cta=tr("recomendaciones.responder"), question=q))
         if len(out) == 2:
             break
     return out

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from .. import recommendations as recs
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
+from ..i18n import tr
 from ..models import RecommendationDismissal, User
 from ..plan import has_feature
 from ..schemas import DismissIn, RecommendationOut
@@ -40,7 +41,7 @@ def dismiss(person_id: int, key: str, data: DismissIn, user: User = Depends(get_
     """"Descartar" o "Ya lo hice": esa recomendación concreta no vuelve a salir en este cofre."""
     person = get_own_person(person_id, user, db)
     if not KEY.match(key):
-        raise HTTPException(422, "Recomendación no válida.")
+        raise HTTPException(422, tr("errores.recomendacion-no-valida"))
     exists = db.scalar(select(RecommendationDismissal.id).where(
         RecommendationDismissal.user_id == user.id, RecommendationDismissal.person_id == person.id,
         RecommendationDismissal.key == key))

@@ -11,6 +11,7 @@ os.environ["GEOCODING"] = "false"   # sin red en los tests: el mapa se prueba co
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
+from app.i18n import say  # noqa: E402
 
 client = TestClient(app)
 PW = "Secreta123"
@@ -1146,8 +1147,8 @@ def test_reacciones_nuevas_y_antiguas():
 def test_respuestas_a_comentarios(monkeypatch):
     pushed = []
     monkeypatch.setattr("app.routers.notifications.send_email", lambda *a, **k: True)
-    monkeypatch.setattr("app.routers.notifications.send_push",
-                        lambda db, ids, title, body, url="/", tag=None, later=None: pushed.append((set(ids), title, body)) or 1)
+    monkeypatch.setattr("app.routers.notifications.send_push", lambda db, ids, title, body, url="/", tag=None, later=None:
+                        pushed.append((set(ids), say(title, "es"), say(body, "es"))) or 1)
     felix = register("Félix Responde", "felixresp@example.com")
     client.patch("/api/me", headers=felix, json={"full_name": "Félix Responde", "username": "felix_resp"})
     erwin = register("Erwin Responde", "erwinresp@example.com")

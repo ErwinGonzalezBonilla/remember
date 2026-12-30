@@ -4,6 +4,8 @@ import { api } from '../../api/client'
 import Icon from '../../components/Icon'
 import { relationText, AppShell, Avatar, ErrorBox, Field, RELATIONS, Spinner, TopBar } from '../../components/ui'
 import { useApi } from '../../hooks'
+import { t } from '../../i18n/index.js'
+import Rich from '../../i18n/Rich'
 
 /** Revisar una solicitud: quién es para mí, con qué persona de mi lista la vinculo, y aceptar. */
 export default function RequestReview() {
@@ -30,7 +32,7 @@ export default function RequestReview() {
   }, [req, people])
 
   if (loading) return <AppShell nav={false}><Spinner /></AppShell>
-  if (error) return <AppShell nav={false}><TopBar title="Solicitud" /><ErrorBox error={error} /></AppShell>
+  if (error) return <AppShell nav={false}><TopBar title={t('conectar:solicitud')} /><ErrorBox error={error} /></AppShell>
 
   const sender = req.from_user
   const first = sender.full_name.split(' ')[0]
@@ -38,7 +40,7 @@ export default function RequestReview() {
   const answered = req.status !== 'pending'
 
   async function accept() {
-    if (!relation) return setErr(`Elige quién es ${first} para ti.`)
+    if (!relation) return setErr(t('conectar:elige-quien-es-para-ti', { first }))
     setBusy(true); setErr('')
     try {
       const res = await api(`/api/connect/requests/${id}/accept`, {
@@ -65,24 +67,24 @@ export default function RequestReview() {
 
   return (
     <AppShell nav={false}>
-      <TopBar title="Solicitud" />
+      <TopBar title={t('conectar:solicitud')} />
       <div className="notif">
         <Avatar name={sender.full_name} src={sender.avatar_url} size={56} />
         <span className="row-text">
           <strong>{sender.full_name}</strong>
           {sender.username && <small className="muted">@{sender.username}</small>}
-          <span>Quiere conectar contigo · dice que eres su <b>{(RELATIONS[req.relation] || req.relation).toLowerCase()}</b></span>
-          {req.message && <blockquote className="request-message">«{req.message}»</blockquote>}
+          <span><Rich k="conectar:quiere-conectar-contigo-dice-que-eres" v={{ relation: (RELATIONS[req.relation] || req.relation).toLowerCase() }} c={[<b />]} /></span>
+          {req.message && <blockquote className="request-message">“{req.message}”</blockquote>}
         </span>
       </div>
 
       {answered ? (
-        <div className="alert alert-ok">Esta solicitud ya está {req.status === 'accepted' ? 'aceptada' : 'rechazada'}.</div>
+        <div className="alert alert-ok">{req.status === 'accepted' ? t('conectar:esta-solicitud-ya-esta-aceptada') : t('conectar:esta-solicitud-ya-esta-rechazada')}</div>
       ) : (
         <>
           <ErrorBox error={err} />
           <section className="card stack">
-            <Field label={`¿Quién es ${first} para ti?`} htmlFor="rel">
+            <Field label={t('conectar:quien-es-para-ti', { first })} htmlFor="rel">
               <div className="chips" id="rel" role="radiogroup">
                 {Object.entries(RELATIONS).map(([value, label]) => (
                   <button type="button" key={value} role="radio" aria-checked={relation === value}
@@ -92,20 +94,20 @@ export default function RequestReview() {
             </Field>
 
             <div className="field">
-              <label>¿Es alguien que ya tienes guardado?</label>
+              <label>{t('conectar:es-alguien-que-ya-tienes-guardado')}</label>
               <div className="people-picker">
                 {unlinked.map((p) => (
                   <button type="button" key={p.id} className={`tagchip ${personId === String(p.id) ? 'on' : ''}`}
                     aria-pressed={personId === String(p.id)} onClick={() => { setPersonId(String(p.id)); if (!relation) setRelation(p.relation) }}>
                     <Avatar name={p.name} src={p.photo_url} size={34} />
-                    <span>{p.name} <small>· {relationText(p)} · {p.memory_count} recuerdos</small></span>
+                    <span>{p.name} <small>· {relationText(p)} · {t('comun:n-recuerdos', { count: p.memory_count })}</small></span>
                     <span className="tag-check">{personId === String(p.id) && <Icon name="check" size={18} />}</span>
                   </button>
                 ))}
                 <button type="button" className={`tagchip add ${personId === 'new' ? 'on' : ''}`} aria-pressed={personId === 'new'}
                   onClick={() => setPersonId('new')}>
                   <span className="add-circle small"><Icon name="plus" size={16} /></span>
-                  <span>No, es alguien nuevo en mi lista</span>
+                  <span>{t('conectar:no-es-alguien-nuevo-en-mi-lista')}</span>
                   <span className="tag-check">{personId === 'new' && <Icon name="check" size={18} />}</span>
                 </button>
               </div>
@@ -116,14 +118,14 @@ export default function RequestReview() {
             <span className="confirm-icon">🔓</span>
             <span>
               {chosen && chosen.memory_count > 0
-                ? <>Al aceptar, {first} podrá ver <b>los {chosen.memory_count} recuerdos</b> que has guardado con {chosen.name}. Lo demás sigue siendo solo tuyo.</>
-                : <>Al aceptar, podréis compartir los recuerdos en los que os etiquetéis. Lo demás sigue siendo solo tuyo.</>}
+                ? <Rich k="conectar:al-aceptar" v={{ first, count: chosen.memory_count, name: chosen.name }} c={[<b />]} />
+                : <>{t('conectar:al-aceptar-podreis-compartir-los')}</>}
             </span>
           </div>
 
           <div className="row-actions">
-            <button className="btn btn-ghost" onClick={reject} disabled={busy}>Rechazar</button>
-            <button className="btn btn-primary" onClick={accept} disabled={busy}>{busy ? 'Conectando…' : 'Aceptar'}</button>
+            <button className="btn btn-ghost" onClick={reject} disabled={busy}>{t('conectar:rechazar')}</button>
+            <button className="btn btn-primary" onClick={accept} disabled={busy}>{busy ? t('conectar:conectando') : t('conectar:aceptar')}</button>
           </div>
         </>
       )}

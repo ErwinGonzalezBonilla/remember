@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, PlainSerializer, field_validator, model_validator
 
+from .i18n import tr
 from .r2 import sign_media
 from .security import password_problems
 
@@ -14,7 +15,7 @@ Relation = Literal["pareja", "hijo/a", "padre/madre", "hermano/a", "abuelo/a", "
 def _check_password(v: str) -> str:
     problems = password_problems(v)
     if problems:
-        raise ValueError("La contraseña debe tener " + ", ".join(problems) + ".")
+        raise ValueError(tr("errores.contrasena-debe-tener", rules=", ".join(problems)))
     return v
 
 
@@ -25,13 +26,14 @@ Password = Annotated[str, AfterValidator(_check_password)]
 MediaURL = Annotated[str | None, PlainSerializer(sign_media, return_type=str | None, when_used="json")]
 
 MILESTONE_MAX = 40
+Language = Literal["es", "en"]     # los de app/i18n
 
 
 def clean_milestone(v: str | None) -> str | None:
     """Hito de un recuerdo: sin espacios a los lados, vacío = None y como mucho 40 caracteres."""
     v = (v or "").strip()
     if len(v) > MILESTONE_MAX:
-        raise ValueError(f"El momento especial puede tener como mucho {MILESTONE_MAX} caracteres.")
+        raise ValueError(tr("errores.hito-largo", max=MILESTONE_MAX))
     return v or None
 
 
@@ -43,22 +45,23 @@ class RegisterIn(BaseModel):
     password: Password
     accept_terms: bool
     birth_date: date                   # se comprueba la edad mínima (MIN_ACCOUNT_AGE) y se guarda
+    language: Language | None = None      # en el que se está registrando: también el de sus correos
 
     @field_validator("birth_date")
     @classmethod
     def _old_enough(cls, v: date) -> date:
         from .ages import is_account_age
         if v > date.today() or v.year < 1900:
-            raise ValueError("Revisa tu fecha de nacimiento.")
+            raise ValueError(tr("errores.revisa-tu-fecha-de-nacimiento"))
         if not is_account_age(v):
-            raise ValueError("Para crear una cuenta en Rehomi tienes que cumplir los requisitos de edad de tu país.")
+            raise ValueError(tr("errores.para-crear-una-cuenta-en-rehomi-tienes-que"))
         return v
 
     @field_validator("accept_terms")
     @classmethod
     def terms(cls, v: bool) -> bool:
         if not v:
-            raise ValueError("Debes aceptar los términos y condiciones.")
+            raise ValueError(tr("errores.debes-aceptar-los-terminos-y-condiciones"))
         return v
 
 
@@ -158,6 +161,7 @@ class UserOut(BaseModel):
     last_name: str | None = None
     daily_questions: bool = True       # "Idea para hoy"
     date_format: str = "DD/MM/AAAA"
+    language: str | None = None        # null: aún no se sabe (la app guarda entonces el del móvil)
     two_factor_enabled: bool = False
 
     @field_validator("onboarding_done", "daily_questions", mode="before")
@@ -192,9 +196,9 @@ def check_birthday(v: date | None) -> date | None:
         return None
     from .ages import is_account_age
     if v > date.today() or v.year < 1900:
-        raise ValueError("Revisa la fecha de cumpleaños.")
+        raise ValueError(tr("errores.revisa-la-fecha-de-cumpleanos"))
     if not is_account_age(v):
-        raise ValueError("Con esa fecha no cumplirías los requisitos de edad para tener una cuenta en Rehomi.")
+        raise ValueError(tr("errores.con-esa-fecha-no-cumplirias-los-requisitos-de"))
     return v
 
 
@@ -207,7 +211,7 @@ def _check_username(v: str | None) -> str | None:
         return None
     v = v.strip().lstrip("@").lower()
     if not re.fullmatch(r"[a-z0-9_.]{3,30}", v):
-        raise ValueError("El @usuario debe tener de 3 a 30 caracteres: letras, números, punto o guion bajo.")
+        raise ValueError(tr("errores.el-usuario-debe-tener-de-3-a-30-caracteres"))
     return v
 
 
@@ -240,6 +244,7 @@ class PersonalIn(BaseModel):
 class PreferencesIn(BaseModel):
     daily_questions: bool | None = None
     date_format: DateFormat | None = None
+    language: Language | None = None
 
 
 class EmailChangeIn(BaseModel):
@@ -513,11 +518,11 @@ class CapsuleIn(BaseModel):
     @classmethod
     def aware(cls, v: datetime) -> datetime:
         if v.tzinfo is None:
-            raise ValueError("La fecha de apertura debe incluir la zona horaria.")
+            raise ValueError(tr("errores.la-fecha-de-apertura-debe-incluir-la-zona"))
         try:
             return v.astimezone(timezone.utc)   # SQLite no guarda el desfase: siempre el instante en UTC
         except OverflowError:
-            raise ValueError("La fecha de apertura no es válida.")
+            raise ValueError(tr("errores.la-fecha-de-apertura-no-es-valida"))
 
 
 class CapsuleItemOut(BaseModel):
@@ -620,7 +625,7 @@ def _check_link(v: str) -> str:
     except ValueError:
         u = None
     if not u or u.scheme not in ("http", "https") or not u.hostname or " " in v:
-        raise ValueError("Pega un enlace que empiece por http:// o https://")
+        raise ValueError(tr("errores.pega-un-enlace-que-empiece-por-http-o-https"))
     return v
 
 

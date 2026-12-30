@@ -4,8 +4,9 @@ import { api, mediaUrl, thumb } from '../../api/client'
 import Icon from '../../components/Icon'
 import { formatDate } from '../../components/ui'
 import { MilestoneBadge } from './Milestone'
+import { t } from '../../i18n/index.js'
 
-export const KIND_LABEL = { photo: 'Foto', video: 'Video', audio: 'Nota de voz', text: 'Nota' }
+export const KIND_LABEL = { get photo() { return t('recuerdos:foto') }, get video() { return t('recuerdos:video') }, get audio() { return t('recuerdos:nota-de-voz') }, get text() { return t('recuerdos:nota') } }
 const KIND_ICON = { photo: 'camera', video: 'video', audio: 'mic', text: 'note' }
 export const HEART = '❤️'
 const DOUBLE_TAP_MS = 280
@@ -58,7 +59,7 @@ function CardHeart({ memory, onSet }) {
   const total = Object.values(memory.reactions || {}).reduce((a, b) => a + b, 0)
   return (
     <button type="button" className={`card-heart ${mine ? 'on' : ''}`} aria-pressed={Boolean(mine)}
-      aria-label={`${mine ? `Quitar mi ${mine}` : 'Darle ❤️'}${total ? ` (${total} ${total === 1 ? 'reacción' : 'reacciones'})` : ''}`}
+      aria-label={`${mine ? t('recuerdos:quitar-mi', { mine }) : t('recuerdos:darle')}${total ? ` (${t('comun:n-reacciones', { count: total })})` : ''}`}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onSet(!mine) }}>
       {mine && mine !== HEART
         ? <span className="card-heart-emoji" aria-hidden="true">{mine}</span>
@@ -71,7 +72,7 @@ function CardHeart({ memory, onSet }) {
 function HeartButton({ loved, onToggle, className = '' }) {
   return (
     <button type="button" className={`heart-btn ${loved ? 'on' : ''} ${className}`} aria-pressed={loved}
-      aria-label={loved ? 'Quitar mi ❤️' : 'Darle ❤️'}
+      aria-label={loved ? t('recuerdos:quitar-mi-2') : t('recuerdos:darle')}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggle() }}>
       <Icon name="heart" size={18} filled={loved} />
     </button>
@@ -115,7 +116,7 @@ export function MemoryCard({ memory, onChange }) {
       <Link to={to} className="memory-card-link" onClick={onClick} aria-label={memory.title}>
         <Cover memory={memory} />
         {memory.media_count > 1
-          ? <span className="kind-badge glass-dark" title={`${memory.media_count} fotos y videos`}><Icon name="album" size={18} /></span>
+          ? <span className="kind-badge glass-dark" title={t('recuerdos:fotos-y-videos', { n: memory.media_count })}><Icon name="album" size={18} /></span>
           : memory.kind === 'video' && <span className="kind-badge glass-dark"><Icon name="play" size={16} filled /></span>}
         {memory.kind === 'audio' && <span className="kind-badge glass-dark"><Icon name="mic" size={16} /></span>}
         <span className="memory-meta">
@@ -143,7 +144,7 @@ export function MemoryRow({ memory, onChange }) {
           <strong>{memory.title}</strong>
           <small className="muted">
             {KIND_LABEL[memory.kind]}{memory.location ? ` · ${memory.location}` : ''}
-            {memory.people.length > 0 ? ` · Con ${memory.people.map((p) => p.name).join(', ')}` : ' · Solo para ti'}
+             · {memory.people.length > 0 ? t('recuerdos:con-2', { name: memory.people.map((p) => p.name).join(', ') }) : t('recuerdos:solo-para-ti')}
           </small>
           {memory.description && memory.kind !== 'text' && <small className="clamp">“{memory.description}”</small>}
         </span>

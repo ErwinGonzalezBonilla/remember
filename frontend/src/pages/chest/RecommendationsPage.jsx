@@ -8,6 +8,8 @@ import { useApi } from '../../hooks'
 import { useQuickIdea } from '../ideas/QuickIdea'
 import { useChestPerson } from './ChestPages'
 import { recommendationsUrl } from './chestUtils'
+import { t } from '../../i18n/index.js'
+import Rich from '../../i18n/Rich'
 
 /**
  * Recomendaciones del cofre: ideas para seguir guardando su historia (fechas próximas, "hace un año…", hitos,
@@ -26,7 +28,7 @@ export default function RecommendationsPage() {
   async function dismiss(r, done) {
     const before = recs
     setData((list) => list.filter((x) => x.key !== r.key))
-    showToast(done ? '¡Bien hecho! No volverá a salir' : 'Descartada: no volverá a salir')
+    showToast(done ? t('recomendaciones:bien-hecho-no-volvera-a-salir') : t('recomendaciones:descartada-no-volvera-a-salir'))
     try {
       await api(`/api/people/${id}/recommendations/${r.key}/dismiss`, { method: 'POST', body: { done }, invalidate: false })
       reload()   // por si entra otra en su lugar
@@ -38,13 +40,13 @@ export default function RecommendationsPage() {
 
   return (
     <AppShell>
-      <TopBar title="Recomendaciones" deco />
+      <TopBar title={t('recomendaciones:recomendaciones')} deco />
       <div className="recs-page">
         <header className="recs-hero">
           <span className="recs-hero-icon"><Icon name="bulb" size={28} /></span>
           <div>
-            <h2>Ideas para la historia de {name}</h2>
-            <p>Salen de lo que ya habéis guardado y de vuestras fechas. Descarta las que no te sirvan.</p>
+            <h2>{t('recomendaciones:ideas-para-la-historia-de', { name })}</h2>
+            <p>{t('recomendaciones:salen-de-lo-que-ya-habeis-guardado-y')}</p>
           </div>
         </header>
 
@@ -53,7 +55,7 @@ export default function RecommendationsPage() {
         {recs && !recs.length && (
           <div className="card recs-empty">
             <Icon name="check" size={26} />
-            <p><strong>¡Vais al día!</strong> Ahora mismo no hay nada pendiente con {name}. Vuelve otro día: saldrán ideas nuevas.</p>
+            <p><Rich k="recomendaciones:vais-al-dia-ahora-mismo-no-hay-nada" v={{ name }} c={[<strong />]} /></p>
           </div>
         )}
         {recs?.length > 0 && (
@@ -70,8 +72,8 @@ export default function RecommendationsPage() {
                   ) : (
                     <Link to={r.to} className="btn btn-coral btn-small">{r.cta}</Link>
                   )}
-                  <button type="button" className="btn-text" onClick={() => dismiss(r, true)}>Ya lo hice</button>
-                  <button type="button" className="btn-text muted" onClick={() => dismiss(r, false)}>Descartar</button>
+                  <button type="button" className="btn-text" onClick={() => dismiss(r, true)}>{t('recomendaciones:ya-lo-hice')}</button>
+                  <button type="button" className="btn-text muted" onClick={() => dismiss(r, false)}>{t('recomendaciones:descartar')}</button>
                 </div>
               </li>
             ))}

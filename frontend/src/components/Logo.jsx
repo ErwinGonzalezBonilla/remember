@@ -1,4 +1,6 @@
 // Logo oficial de Rehomi (manual 2026): la R con el corazón + el nombre. En modo oscuro el nombre pasa a claro.
+import { t } from '../i18n/index.js'
+
 // Debajo, el lema de la marca en Tangerine.
 export default function Logo({ size = 48, tagline = true, className = '', onDark = false }) {
   return (
@@ -9,7 +11,7 @@ export default function Logo({ size = 48, tagline = true, className = '', onDark
           <img src="/logo-dark.png" alt="Rehomi" className="logo-on-dark" height={size} />
         </>}
       </span>
-      {tagline && <div className="logo-tag">Tú y yo, unidos por siempre</div>}
+      {tagline && <div className="logo-tag">{t('comun:tu-y-yo-unidos-por-siempre')}</div>}
     </div>
   )
 }
@@ -19,7 +21,7 @@ export function Splash() {
   return (
     <div className="center-screen splash" role="status">
       <img src="/brand/splash.png" alt="" width="96" height="96" />
-      <span className="sr-only">Cargando…</span>
+      <span className="sr-only">{t('comun:cargando')}</span>
     </div>
   )
 }

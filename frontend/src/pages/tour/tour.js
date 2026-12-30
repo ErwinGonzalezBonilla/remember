@@ -3,37 +3,39 @@
  * El paso va en la dirección (?guia=fotos): así se puede recargar, volver atrás y no se pierde el sitio.
  * Sin React: se prueba con npm test (tour.test.js).
  */
+import { t } from '../../i18n/index.js'
+
 const chest = (sub) => (id) => `/personas/${id}${sub}`
 
 /** `target`: el botón principal de esa pantalla, que la tarjeta nunca debe tapar. */
 export const STEPS = [
   { key: 'fotos', path: chest('/fotos'), icon: 'image', target: '.empty .btn-primary',
-    title: 'Fotos',
-    text: () => 'Tus fotos se ordenan solas en una cuadrícula por mes o por año, con los momentos destacados arriba. Toca una para verla en grande y leer su historia.' },
+    get title() { return t('guia:fotos') },
+    text: () => t('guia:tus-fotos-se-ordenan-solas-en-una') },
   { key: 'videos', path: chest('/videos'), icon: 'video', target: '.empty .btn-primary',
-    title: 'Videos',
-    text: () => 'Aquí están solo los videos, con su miniatura, su título y su mes. Toca uno para abrirlo y pulsa ▶ para reproducirlo.' },
+    get title() { return t('guia:videos') },
+    text: () => t('guia:aqui-estan-solo-los-videos-con-su') },
   { key: 'audios', path: chest('/audios'), icon: 'mic', target: '.empty .btn-primary',
-    title: 'Notas de voz',
-    text: (name) => `Graba tu voz para ${name} con el botón +, guárdala con un título y escúchala con ▶. Solo te pediremos el micrófono cuando empieces a grabar.` },
+    get title() { return t('guia:notas-de-voz') },
+    text: (name) => t('guia:graba-tu-voz-para-con-el-boton', { name }) },
   { key: 'notas', path: chest('/notas'), icon: 'doc', target: '.empty .btn-primary',
-    title: 'Cartas y notas',
-    text: (name) => `Escribe en el Diario o abre una carta para leerla. Un borrador de carta solo lo ves tú; lo que guardas en el cofre también lo verá ${name} cuando su cuenta esté conectada con la tuya.` },
+    get title() { return t('guia:cartas-y-notas') },
+    text: (name) => t('guia:escribe-en-el-diario-o-abre-una-carta', { name }) },
   { key: 'capsulas', path: chest('/capsulas'), icon: 'hourglass', target: '.capsule-hero .btn',
-    title: 'Cápsulas del tiempo',
-    text: () => 'Aquí ves las cápsulas enviadas y las recibidas, si están selladas o abiertas y cuándo se abren. Cada cápsula va a una sola persona.' },
+    get title() { return t('guia:capsulas-del-tiempo') },
+    text: () => t('guia:aqui-ves-las-capsulas-enviadas-y-las') },
   { key: 'capsula-nueva', path: (id) => `/capsulas/nueva?persona=${id}`, icon: 'edit',
-    title: 'Crear una cápsula',
-    text: () => 'Elige para quién es, escribe tu mensaje, añade fotos, videos o audios y fija el día y la hora en que se abrirá, en tu zona horaria. Una vez sellada no se puede cambiar.' },
+    get title() { return t('guia:crear-una-capsula') },
+    text: () => t('guia:elige-para-quien-es-escribe-tu-mensaje') },
   { key: 'capsula-abierta', path: chest('/capsulas'), icon: 'gift', target: '.capsule-hero .btn', example: true,
-    title: 'Así se ve una cápsula abierta',
-    text: () => 'Cuando llega el día, se abre con todo lo que lleva dentro y podéis reaccionar y comentar. Solo la ven quien la envía y quien la recibe.' },
+    get title() { return t('guia:asi-se-ve-una-capsula-abierta') },
+    text: () => t('guia:cuando-llega-el-dia-se-abre-con-todo') },
   { key: 'ideas', path: chest('/ideas'), icon: 'bulb', target: '.empty .btn-primary',
-    title: 'Ideas',
-    text: () => 'Guarda con + un pensamiento para usarlo más adelante. Una idea no se comparte sola: es privada hasta que tú decidas compartirla.' },
+    get title() { return t('guia:ideas') },
+    text: () => t('guia:guarda-con-un-pensamiento-para-usarlo') },
   { key: 'calendario', path: chest('/calendario'), icon: 'calendar',
-    title: 'Calendario',
-    text: (name) => `El mes con los recuerdos, las cápsulas y las fechas especiales de ${name}, y de nadie más. Toca un día para ver lo que hay o anotar una fecha.` },
+    get title() { return t('guia:calendario') },
+    text: (name) => t('guia:el-mes-con-los-recuerdos-las-capsulas', { name }) },
 ]
 export const START = 'inicio'   // en el cofre, antes del primer paso
 export const END = 'final'      // en el cofre, al terminar
@@ -75,11 +77,11 @@ export function endingFor(person, name) {
   if (person.is_minor) {
     return {
       minor: true,
-      title: `El cofre de ${name}`,
-      text: `Es el cofre de un menor de edad. Su acceso solo podrá habilitarse cuando ${name} cumpla los requisitos de edad de su país y se complete el proceso correspondiente. Hasta entonces, lo cuidas tú.`,
+      title: t('guia:el-cofre-de-2', { name }),
+      text: t('guia:es-el-cofre-de-un-menor-de-edad-su', { name }),
     }
   }
-  return { minor: false, title: `Ya conoces el cofre de ${name}`, text: 'Empieza cuando quieras: cada recuerdo que guardes tendrá aquí su sitio.' }
+  return { minor: false, title: t('guia:ya-conoces-el-cofre-de', { name }), text: t('guia:empieza-cuando-quieras-cada-recuerdo') }
 }
 
 // ---------- Volver a verla desde Ayuda y soporte (dura lo que la pestaña) ----------

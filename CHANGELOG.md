@@ -2,6 +2,15 @@
 
 ## 30 de diciembre de 2026
 
+### Rehomi en inglés y español
+- **Toda la app en los dos idiomas**: pantallas, preguntas de «Idea para hoy», preguntas por relación, Centro de ayuda, categorías, relaciones, hitos y textos legales provisionales. Los textos están en `frontend/src/locales/<idioma>/`, un archivo por pantalla, y se descargan por partes y solo en el idioma elegido.
+- **Elegir el idioma**: la primera vez, el del móvil (inglés si no es español); se cambia arriba en la bienvenida o en Ajustes → Preferencias → Idioma. Se aplica al momento, sin recargar, y se guarda en el móvil y en la cuenta (columna nueva `users.language`, se crea sola al arrancar). Al entrar en otro móvil manda el de la cuenta.
+- **Fechas y números** en el idioma elegido, con el formato de fecha de cada persona.
+- **Servidor** (`backend/app/i18n/`): los errores salen en el idioma de quien usa la app; los correos y las notificaciones push, en el de quien los recibe. Las cuentas anteriores reciben los correos en español hasta que vuelven a abrir la app.
+- **Los datos no cambian**: relaciones, categorías e hitos se guardan como siempre y se enseñan traducidos. Lo que escribe cada persona no se traduce.
+- **Control de calidad**: los tests fallan si falta una clave o un valor en algún idioma, si una pantalla no pide sus textos o si queda texto escrito a mano. Los textos legales están marcados en `frontend/src/locales/PENDIENTE_REVISION_LEGAL.md`.
+- Dependencias nuevas: `i18next` y `react-i18next` (y `@babel/parser` y `@babel/traverse`, solo para los tests).
+
 ### Notas de voz, fecha de las fotos, peticiones sin duplicados e icono nuevo
 - **Notas de voz que no se oían, o solo una vez**. Había varias causas: Chrome y Android grababan en WebM/Opus, que no todos los iPhone abren; los enlaces caducan y la app no pedía otro; los fallos se ocultaban y en las cápsulas dejaban el botón inutilizado; y con las grabaciones de Chrome, la cápsula saltaba al final en la primera escucha. Ahora:
   - se graba en **MP4/AAC** donde el navegador puede (iPhone y Chrome actuales);

@@ -17,6 +17,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .config import settings
+from .i18n import tr
 from .models import AuthAttempt, User
 from .security import verify_password
 
@@ -56,7 +57,7 @@ def client_ip(request: Request) -> str:
         return ip
 
 
-def attempt(db: Session, kind: str, key: str, rule: Rule, message: str = "Demasiados intentos.") -> int:
+def attempt(db: Session, kind: str, key: str, rule: Rule, message: str | None = None) -> int:
     """Apunta un intento y devuelve su id. 429 si ya se había llegado al máximo."""
     now = datetime.now(timezone.utc)
     db.execute(delete(AuthAttempt).where(AuthAttempt.created_at < now - KEEP))
@@ -72,11 +73,11 @@ def attempt(db: Session, kind: str, key: str, rule: Rule, message: str = "Demasi
     oldest = min(d.replace(tzinfo=d.tzinfo or timezone.utc) for d in earlier)
     seconds = max(1, int((oldest + timedelta(minutes=rule.minutes) - now).total_seconds()))
     minutes = math.ceil(seconds / 60)
-    raise HTTPException(429, f"{message} Espera {minutes} {'minuto' if minutes == 1 else 'minutos'} y vuelve a intentarlo.",
+    raise HTTPException(429, tr("errores.espera", message=message or tr("errores.demasiados-intentos"), n=minutes),
                         headers={"Retry-After": str(seconds)})
 
 
-def attempts(db: Session, *limits: tuple[str, str, Rule], message: str = "Demasiados intentos.") -> list[int]:
+def attempts(db: Session, *limits: tuple[str, str, Rule], message: str | None = None) -> list[int]:
     """Varios límites a la vez (correo e IP). Si uno se ha pasado, el intento no cuenta en los demás."""
     ids: list[int] = []
     for kind, key, rule in limits:
@@ -99,9 +100,9 @@ def clear(db: Session, kind: str, key: str):
     db.commit()
 
 
-def check_password(user: User, password: str, db: Session, message: str = "La contraseña no es correcta."):
+def check_password(user: User, password: str, db: Session, message: str | None = None):
     """Confirmar la contraseña con la sesión abierta (Ajustes), con límite: una sesión robada no sirve para adivinarla."""
     attempt(db, "password", str(user.id), PASSWORD_USER)
     if not verify_password(password, user.password_hash):
-        raise HTTPException(400, message)
+        raise HTTPException(400, message or tr("errores.la-contrasena-no-es-correcta"))
     clear(db, "password", str(user.id))

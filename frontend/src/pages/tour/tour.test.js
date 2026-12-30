@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { END, START, STEPS, activeStep, endingFor, nextKey, prevKey, replay, stepNumber, tourUrl } from './tour.js'
+import { useTestLanguage } from '../../i18n/testing.js'
+
+await useTestLanguage('es')
 
 const at = (url, flags = { pending: true }) => {
   const [pathname, search = ''] = url.split('?')

@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from ..i18n import lang_of, msg, tr
 from ..later import Later, get_later
 from ..config import settings
 from ..database import get_db
@@ -51,17 +52,17 @@ def shared_count(author_id: int, viewer_id: int, db: Session) -> int:
 @router.get("/lookup", response_model=PublicUser)
 def lookup(q: str = Query(..., min_length=3), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Búsqueda EXACTA por @usuario o correo: nadie puede ir buscando nombres y ver quién está en la app."""
-    tried = attempt(db, "lookup", str(user.id), LOOKUP_USER, "Has buscado muchas veces.")
+    tried = attempt(db, "lookup", str(user.id), LOOKUP_USER, tr("errores.has-buscado-muchas-veces"))
     term = q.strip().lower()
     if "@" in term and not term.startswith("@"):
         found = db.scalar(select(User).where(User.email == term))
     else:
         found = db.scalar(select(User).where(User.username == term.lstrip("@")))
     if not found:
-        raise HTTPException(404, "No encontramos a nadie con ese @usuario o correo. Revisa que esté bien escrito.")
+        raise HTTPException(404, tr("errores.no-encontramos-a-nadie-con-ese-usuario-o-correo"))
     forget(db, tried)   # solo cuentan las búsquedas sin resultado
     if found.id == user.id:
-        raise HTTPException(400, "Ese eres tú 🙂")
+        raise HTTPException(400, tr("errores.ese-eres-tu"))
     return public(found)
 
 
@@ -81,41 +82,42 @@ def list_requests(user: User = Depends(get_current_user), db: Session = Depends(
 @router.post("/requests", response_model=RequestOut, status_code=201)
 def send_request(data: RequestIn, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if data.to_user_id == user.id:
-        raise HTTPException(400, "No puedes conectarte contigo mismo.")
+        raise HTTPException(400, tr("errores.no-puedes-conectarte-contigo-mismo"))
     other = db.get(User, data.to_user_id)
     if not other:
-        raise HTTPException(404, "Usuario no encontrado.")
+        raise HTTPException(404, tr("errores.usuario-no-encontrado"))
     if _linked_person(user.id, other.id, db):
-        raise HTTPException(409, f"Ya estás conectado con {other.full_name}.")
+        raise HTTPException(409, tr("errores.ya-conectado", name=other.full_name))
     pending = db.scalar(select(ConnectionRequest).where(
         ConnectionRequest.status == "pending",
         or_(and_(ConnectionRequest.from_user_id == user.id, ConnectionRequest.to_user_id == other.id),
             and_(ConnectionRequest.from_user_id == other.id, ConnectionRequest.to_user_id == user.id))))
     if pending:
         if pending.from_user_id == user.id:
-            raise HTTPException(409, f"Ya enviaste una solicitud a {other.full_name}. Espera a que la acepte.")
-        raise HTTPException(409, f"{other.full_name} ya te envió una solicitud: acéptala desde Personas.")
+            raise HTTPException(409, tr("errores.solicitud-ya-enviada", name=other.full_name))
+        raise HTTPException(409, tr("errores.solicitud-recibida", name=other.full_name))
     if data.person_id is not None:
         person = get_own_person(data.person_id, user, db)
         if person.linked_user_id:
-            raise HTTPException(409, "Esa persona de tu lista ya está conectada con otra cuenta.")
+            raise HTTPException(409, tr("errores.esa-persona-de-tu-lista-ya-esta-conectada-con"))
         if person.is_minor:
-            raise HTTPException(403, "Es el cofre de un menor: solo se puede conectar con la invitación que preparas desde su cofre.")
+            raise HTTPException(403, tr("errores.es-el-cofre-de-un-menor-solo-se-puede-conectar"))
     req = ConnectionRequest(from_user_id=user.id, to_user_id=other.id, relation=data.relation,
                             from_person_id=data.person_id, message=data.message)
     db.add(req)
     db.commit()
     db.refresh(req)
+    lang = lang_of(other)
     later.add(send_email,
-        other.email, f"{user.full_name} quiere conectar contigo en REHOMI",
-        f"{user.full_name} quiere conectar contigo",
-        [f"Hola, {first_name(other.full_name)}. <b>{first_name(user.full_name)}</b> te envió una solicitud de conexión en REHOMI.",
-         *([f"<i>«{html.escape(data.message)}»</i>"] if data.message else []),
-         "Al aceptarla, se abrirá su cofre: podréis ver los recuerdos que guardasteis juntos."],
-        button=("Ver la solicitud", f"{settings.public_url}/conectar/solicitud/{req.id}"),
+        other.email, tr("correo.solicitud-asunto", lang, name=user.full_name),
+        tr("correo.solicitud-titulo", lang, name=user.full_name),
+        [tr("correo.solicitud-texto", lang, name=first_name(other.full_name), from_name=first_name(user.full_name)),
+         *([f"<i>{tr('push.entre-comillas', lang, text=html.escape(data.message))}</i>"] if data.message else []),
+         tr("correo.solicitud-al-aceptar", lang)],
+        button=(tr("correo.solicitud-boton", lang), f"{settings.public_url}/conectar/solicitud/{req.id}"), lang=lang,
     )
-    send_push(db, [other.id], f"{user.full_name} quiere conectar contigo",
-              f"«{data.message}»" if data.message else "Toca para ver la solicitud",
+    send_push(db, [other.id], msg("push.solicitud", name=user.full_name),
+              msg("push.entre-comillas", text=data.message) if data.message else msg("push.solicitud-toca"),
               f"/conectar/solicitud/{req.id}", tag=f"request-{req.id}", later=later)
     return out(req)
 
@@ -123,7 +125,7 @@ def send_request(data: RequestIn, later: Later = Depends(get_later), user: User 
 def _incoming(request_id: int, user: User, db: Session) -> ConnectionRequest:
     req = db.get(ConnectionRequest, request_id)
     if not req or req.to_user_id != user.id or req.status != "pending":
-        raise HTTPException(404, "Solicitud no encontrada o ya respondida.")
+        raise HTTPException(404, tr("errores.solicitud-no-encontrada-o-ya-respondida"))
     return req
 
 
@@ -131,7 +133,7 @@ def _incoming(request_id: int, user: User, db: Session) -> ConnectionRequest:
 def get_request(request_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     req = db.get(ConnectionRequest, request_id)
     if not req or user.id not in (req.from_user_id, req.to_user_id):
-        raise HTTPException(404, "Solicitud no encontrada.")
+        raise HTTPException(404, tr("errores.solicitud-no-encontrada"))
     return out(req)
 
 
@@ -141,15 +143,15 @@ def accept(request_id: int, data: AcceptIn, later: Later = Depends(get_later), u
     req = _incoming(request_id, user, db)
     sender = req.from_user
     if _linked_person(user.id, sender.id, db):
-        raise HTTPException(409, f"Ya estás conectado con {sender.full_name}.")
+        raise HTTPException(409, tr("errores.ya-conectado", name=sender.full_name))
 
     # Mi lado: vincular a una persona que ya tenía (su cofre) o crear una nueva
     if data.person_id is not None:
         mine = get_own_person(data.person_id, user, db)
         if mine.linked_user_id:
-            raise HTTPException(409, "Esa persona ya está conectada con otra cuenta.")
+            raise HTTPException(409, tr("errores.esa-persona-ya-esta-conectada-con-otra-cuenta"))
         if mine.is_minor:
-            raise HTTPException(403, "Es el cofre de un menor: solo se puede conectar con la invitación que preparas desde su cofre.")
+            raise HTTPException(403, tr("errores.es-el-cofre-de-un-menor-solo-se-puede-conectar"))
         mine.relation = data.relation
     else:
         mine = Person(owner_id=user.id, name=sender.full_name, relation=data.relation, photo_url=sender.avatar_url)
@@ -166,13 +168,14 @@ def accept(request_id: int, data: AcceptIn, later: Later = Depends(get_later), u
     req.status = "accepted"
     req.responded_at = datetime.now(timezone.utc)
     db.commit()
+    lang = lang_of(sender)
     later.add(send_email,
-        sender.email, f"¡{user.full_name} aceptó tu solicitud!", "¡Tu cofre se ha abierto! 🎁",
-        [f"Hola, {first_name(sender.full_name)}. <b>{first_name(user.full_name)}</b> aceptó tu solicitud de conexión.",
-         "Desde ahora compartís los recuerdos en los que os etiquetéis."],
-        button=("Abrir REHOMI", f"{settings.public_url}/cofre-abierto/{req.id}"),
+        sender.email, tr("correo.aceptada-asunto", lang, name=user.full_name), tr("correo.aceptada-titulo", lang),
+        [tr("correo.aceptada-texto", lang, name=first_name(sender.full_name), from_name=first_name(user.full_name)),
+         tr("correo.aceptada-desde-ahora", lang)],
+        button=(tr("correo.abrir-rehomi", lang), f"{settings.public_url}/cofre-abierto/{req.id}"), lang=lang,
     )
-    send_push(db, [sender.id], f"¡{user.full_name.split(' ')[0]} aceptó tu solicitud! 🎁", "Tu cofre se ha abierto",
+    send_push(db, [sender.id], msg("push.aceptada", name=user.full_name.split(" ")[0]), msg("push.cofre-abierto"),
               f"/cofre-abierto/{req.id}", tag=f"opened-{req.id}", later=later)
     return OpenedOut(request=out(req), shared_count=shared_count(user.id, sender.id, db), person_id=mine.id)
 
@@ -189,7 +192,7 @@ def reject(request_id: int, user: User = Depends(get_current_user), db: Session 
 def cancel(request_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     req = db.get(ConnectionRequest, request_id)
     if not req or req.from_user_id != user.id or req.status != "pending":
-        raise HTTPException(404, "Solicitud no encontrada.")
+        raise HTTPException(404, tr("errores.solicitud-no-encontrada"))
     db.delete(req)
     db.commit()
 
@@ -199,7 +202,7 @@ def opened(request_id: int, user: User = Depends(get_current_user), db: Session 
     """Para quien envió la solicitud: '¡Tu cofre se ha abierto!'. Lo marca como visto."""
     req = db.get(ConnectionRequest, request_id)
     if not req or req.from_user_id != user.id or req.status != "accepted":
-        raise HTTPException(404, "No hay ningún cofre que abrir aquí.")
+        raise HTTPException(404, tr("errores.no-hay-ningun-cofre-que-abrir-aqui"))
     req.seen_by_sender = True
     db.commit()
     mine = _linked_person(user.id, req.to_user_id, db)

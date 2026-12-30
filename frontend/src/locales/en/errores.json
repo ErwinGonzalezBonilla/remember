@@ -1,0 +1,20 @@
+{
+  "algo-salio-mal-intentalo-de-nuevo": "Something went wrong. Please try again.",
+  "el-archivo-es-demasiado-grande-para": "The file is too large to upload. Try a smaller one.",
+  "el-archivo-pesa-mb-el-maximo-para-es": "The file is {{size}} MB. The limit for {{what}} is {{max}} MB.",
+  "el-audio-no-esta-disponible": "The audio isn’t available.",
+  "este-audio-ya-no-esta-disponible": "This audio is no longer available.",
+  "este-navegador-no-puede-reproducir": "This browser can’t play this audio. Download it to listen to it.",
+  "las-fotos": "photos",
+  "las-notas-de-voz": "voice notes",
+  "los-videos": "videos",
+  "no-hay-conexion-con-el-servidor": "We can’t reach the server. Please try again.",
+  "no-hay-conexion-toca-para-volver-a": "No connection. Tap ▶ to try again.",
+  "no-se-pudo-guardar-el-archivo": "Couldn’t save the file. Please try again.",
+  "no-se-pudo-subir-el-archivo-intentalo": "Couldn’t upload the file. Please try again.",
+  "se-corto-la-conexion-al-subir-el": "The connection dropped while uploading the file. Please try again.",
+  "subida-cancelada": "Upload cancelled.",
+  "subiendo-foto": "Uploading photo…",
+  "subiendo-nota-de-voz": "Uploading voice note…",
+  "subiendo-video": "Uploading video…"
+}
