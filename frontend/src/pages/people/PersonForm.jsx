@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, mediaUrl } from '../../api/client'
 import Icon from '../../components/Icon'
-import { AppShell, ErrorBox, Field, RELATIONS, Spinner, TopBar, NICK_EMOJIS, suggestEmoji } from '../../components/ui'
+import { AppShell, ErrorBox, Field, RELATIONS, Spinner, TopBar, NICK_EMOJIS, suggestEmoji, RELATION_LABELS } from '../../components/ui'
 import { compressImage, tooBig, uploadFile } from '../../media'
+import { known, t } from '../../i18n/index.js'
 
 const EMPTY = { name: '', relation: 'familia', relation_label: '', nickname: '', nickname_emoji: '', birth_date: '', special_date: '', special_label: '', note: '', known_since: '' }
 
@@ -51,7 +52,7 @@ export default function PersonForm() {
 
   async function submit(e) {
     e.preventDefault()
-    if (!form.name.trim()) return setError('Escribe su nombre o apodo.')
+    if (!form.name.trim()) return setError(t('cofre:escribe-su-nombre-o-apodo'))
     setBusy(true); setError('')
     const body = {
       ...form,
@@ -78,7 +79,7 @@ export default function PersonForm() {
   }
 
   async function remove() {
-    if (!confirm(`¿Quitar a ${form.name} de tu lista? Tus recuerdos NO se borran: solo pierden esta etiqueta.`)) return
+    if (!confirm(t('cofre:quitar-a-de-tu-lista-tus-recuerdos-no', { name: form.name }))) return
     try {
       await api(`/api/people/${id}`, { method: 'DELETE' })
       navigate('/personas', { replace: true })
@@ -102,11 +103,11 @@ export default function PersonForm() {
 
   return (
     <AppShell nav={false}>
-      <TopBar title={editing ? 'Editar persona' : 'Añadir persona'} />
-      {!editing && <p className="muted center">No necesita tener cuenta. Cuando la cree, podrás conectaros y abrirle su cofre.</p>}
+      <TopBar title={editing ? t('cofre:editar-persona') : t('cofre:anadir-persona')} />
+      {!editing && <p className="muted center">{t('cofre:no-necesita-tener-cuenta-cuando-la')}</p>}
       <form onSubmit={submit} className="stack">
         <div className="profile-photo">
-          <label className="avatar-picker" aria-label="Foto de la persona">
+          <label className="avatar-picker" aria-label={t('cofre:foto-de-la-persona')}>
             {current ? <img src={current} alt="" /> : <span className="avatar-initial">{form.name.trim().charAt(0).toUpperCase() || '?'}</span>}
             <span className="avatar-cam"><Icon name="camera" size={18} /></span>
             <input type="file" accept="image/*" hidden onChange={async (e) => {
@@ -116,14 +117,14 @@ export default function PersonForm() {
               setFile(f || null)
             }} />
           </label>
-          <small className="muted">Foto (opcional)</small>
+          <small className="muted">{t('cofre:foto-opcional')}</small>
         </div>
         <ErrorBox error={error} />
         <div className="card stack">
-          <Field label="Nombre o apodo" htmlFor="n">
-            <input id="n" value={form.name} onChange={set('name')} maxLength={120} placeholder="Allison" required />
+          <Field label={t('cofre:nombre-o-apodo')} htmlFor="n">
+            <input id="n" value={form.name} onChange={set('name')} maxLength={120} placeholder={t('cofre:allison')} required />
           </Field>
-          <Field label="¿Quién es para ti?" htmlFor="r">
+          <Field label={t('cofre:quien-es-para-ti')} htmlFor="r">
             <div className="chips" id="r" role="radiogroup">
               {Object.entries(RELATIONS).map(([value, label]) => (
                 <button type="button" key={value} role="radio" aria-checked={form.relation === value}
@@ -133,25 +134,25 @@ export default function PersonForm() {
             </div>
           </Field>
           {form.relation === 'otro' && (
-            <Field label="¿Qué es para ti?" htmlFor="rl" hint="Así aparecerá en su cofre y en tus recuerdos.">
-              <input id="rl" value={form.relation_label} onChange={set('relation_label')} maxLength={40}
-                placeholder="Primo, mejor amigo, hermana favorita…" />
+            <Field label={t('cofre:que-es-para-ti')} htmlFor="rl" hint={t('cofre:asi-aparecera-en-su-cofre-y-en-tus')}>
+              <input id="rl" value={known(RELATION_LABELS, form.relation_label)} onChange={set('relation_label')} maxLength={40}
+                placeholder={t('cofre:primo-mejor-amigo-hermana-favorita')} />
               <div className="chips chips-sm">
-                {['Primo/a', 'Tío/a', 'Sobrino/a', 'Mejor amigo/a', 'Padrino/Madrina', 'Ahijado/a'].map((s) => (
+                {Object.entries(RELATION_LABELS).map(([s, text]) => (
                   <button type="button" key={s} className={`chip ${form.relation_label === s ? 'active' : ''}`}
-                    onClick={() => setForm((f) => ({ ...f, relation_label: s }))}>{s}</button>
+                    onClick={() => setForm((f) => ({ ...f, relation_label: s }))}>{text}</button>
                 ))}
               </div>
             </Field>
           )}
-          <Field label="Apodo cariñoso (opcional)" htmlFor="nick" hint={form.nickname.trim() ? 'Si os conectáis, verá cómo le llamas.' : undefined}>
-            <input id="nick" value={form.nickname} maxLength={40} placeholder="El Orejón, Cuchi, Mi osito…"
+          <Field label={t('cofre:apodo-carinoso-opcional')} htmlFor="nick" hint={form.nickname.trim() ? t('cofre:si-os-conectais-vera-como-le-llamas') : undefined}>
+            <input id="nick" value={form.nickname} maxLength={40} placeholder={t('cofre:el-orejon-cuchi-mi-osito')}
               onChange={(e) => {
                 const nickname = e.target.value
                 setForm((f) => ({ ...f, nickname, nickname_emoji: emojiTouched ? f.nickname_emoji : suggestEmoji(nickname) }))
               }} />
             {form.nickname.trim() && (
-              <div className="chips chips-sm emoji-chips" role="radiogroup" aria-label="Emoji del apodo">
+              <div className="chips chips-sm emoji-chips" role="radiogroup" aria-label={t('cofre:emoji-del-apodo')}>
                 {[...new Set([suggestEmoji(form.nickname), ...NICK_EMOJIS])].map((em) => (
                   <button type="button" key={em} role="radio" aria-checked={form.nickname_emoji === em}
                     className={`chip ${form.nickname_emoji === em ? 'active' : ''}`}
@@ -160,17 +161,16 @@ export default function PersonForm() {
               </div>
             )}
           </Field>
-          <Field label="Cumpleaños (opcional)" htmlFor="b">
+          <Field label={t('cofre:cumpleanos-opcional')} htmlFor="b">
             <input id="b" type="date" value={form.birth_date} onChange={set('birth_date')} />
           </Field>
           {editing && form.relation === 'hijo/a' && !linked && (
             <div className="vibrate-card minor-toggle">
               <span className="hl-icon"><Icon name="lock" size={20} /></span>
               <span className="push-text">
-                <strong id="minor-label">Cofre de un menor</strong>
+                <strong id="minor-label">{t('cofre:cofre-de-un-menor')}</strong>
                 <small id="minor-help">
-                  Solo se puede conectar con la invitación que preparas desde su cofre. Desactívalo si ya cumple los
-                  requisitos de edad de su país y quieres conectaros como siempre.
+                  {t('cofre:solo-se-puede-conectar-con-la')}
                 </small>
               </span>
               <button type="button" role="switch" aria-checked={Boolean(form.is_minor)} aria-labelledby="minor-label"
@@ -181,37 +181,37 @@ export default function PersonForm() {
             </div>
           )}
           <div className="grid-2">
-            <Field label="Otra fecha especial" htmlFor="s">
+            <Field label={t('cofre:otra-fecha-especial')} htmlFor="s">
               <input id="s" type="date" value={form.special_date} onChange={set('special_date')} />
             </Field>
-            <Field label="¿Qué celebráis?" htmlFor="sl">
-              <input id="sl" value={form.special_label} onChange={set('special_label')} maxLength={60} placeholder="Aniversario" />
+            <Field label={t('cofre:que-celebrais')} htmlFor="sl">
+              <input id="sl" value={form.special_label} onChange={set('special_label')} maxLength={60} placeholder={t('cofre:aniversario')} />
             </Field>
           </div>
-          <Field label="¿Desde qué año os conocéis? (opcional)" htmlFor="ks"
-            hint="Sale en su cofre como «Desde 2015». Si lo dejas vacío, se usa el año en que os conectasteis.">
+          <Field label={t('cofre:desde-que-ano-os-conoceis-opcional')} htmlFor="ks"
+            hint={t('cofre:sale-en-su-cofre-como-desde-2015-si-lo')}>
             <input id="ks" type="number" inputMode="numeric" min={1900} max={new Date().getFullYear()} step={1}
               value={form.known_since} onChange={set('known_since')} placeholder={String(new Date().getFullYear())} />
           </Field>
-          <Field label="Una nota (opcional)" htmlFor="no">
+          <Field label={t('cofre:una-nota-opcional')} htmlFor="no">
             <textarea id="no" rows={2} maxLength={300} value={form.note} onChange={set('note')}
-              placeholder="Mi pequeña gran aventura." />
+              placeholder={t('cofre:mi-pequena-gran-aventura')} />
           </Field>
         </div>
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Guardando…' : editing ? 'Guardar cambios' : 'Añadir'}</button>
+        <button className="btn btn-primary" disabled={busy}>{busy ? t('cofre:guardando') : editing ? t('cofre:guardar-cambios') : t('cofre:anadir')}</button>
         {editing && linked && !confirmUnlink && (
-          <button type="button" className="btn btn-ghost danger" onClick={() => setConfirmUnlink(true)}>Desconectar de {form.name}</button>
+          <button type="button" className="btn btn-ghost danger" onClick={() => setConfirmUnlink(true)}>{t('cofre:desconectar-de', { name: form.name })}</button>
         )}
         {confirmUnlink && (
           <div className="confirm danger-box">
-            <span>Si desconectas, ninguno de los dos volverá a ver lo que el otro etiquetó. Los recuerdos no se borran.</span>
+            <span>{t('cofre:si-desconectas-ninguno-de-los-dos')}</span>
             <div className="row-actions">
-              <button type="button" className="btn btn-ghost" onClick={() => setConfirmUnlink(false)}>Cancelar</button>
-              <button type="button" className="btn btn-primary" onClick={unlink}>Desconectar</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setConfirmUnlink(false)}>{t('cofre:cancelar')}</button>
+              <button type="button" className="btn btn-primary" onClick={unlink}>{t('cofre:desconectar')}</button>
             </div>
           </div>
         )}
-        {editing && <button type="button" className="btn btn-ghost danger" onClick={remove}>Quitar de mi lista</button>}
+        {editing && <button type="button" className="btn btn-ghost danger" onClick={remove}>{t('cofre:quitar-de-mi-lista')}</button>}
       </form>
     </AppShell>
   )

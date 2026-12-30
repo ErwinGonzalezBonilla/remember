@@ -1,0 +1,20 @@
+{
+  "algo-salio-mal-intentalo-de-nuevo": "Algo salió mal. Inténtalo de nuevo.",
+  "el-archivo-es-demasiado-grande-para": "El archivo es demasiado grande para subirlo. Prueba con uno más pequeño.",
+  "el-archivo-pesa-mb-el-maximo-para-es": "El archivo pesa {{size}} MB. El máximo para {{what}} es {{max}} MB.",
+  "el-audio-no-esta-disponible": "El audio no está disponible.",
+  "este-audio-ya-no-esta-disponible": "Este audio ya no está disponible.",
+  "este-navegador-no-puede-reproducir": "Este navegador no puede reproducir este audio. Descárgalo para escucharlo.",
+  "las-fotos": "las fotos",
+  "las-notas-de-voz": "las notas de voz",
+  "los-videos": "los videos",
+  "no-hay-conexion-con-el-servidor": "No hay conexión con el servidor. Inténtalo de nuevo.",
+  "no-hay-conexion-toca-para-volver-a": "No hay conexión. Toca ▶ para volver a intentarlo.",
+  "no-se-pudo-guardar-el-archivo": "No se pudo guardar el archivo. Inténtalo de nuevo.",
+  "no-se-pudo-subir-el-archivo-intentalo": "No se pudo subir el archivo. Inténtalo de nuevo.",
+  "se-corto-la-conexion-al-subir-el": "Se cortó la conexión al subir el archivo. Inténtalo de nuevo.",
+  "subida-cancelada": "Subida cancelada.",
+  "subiendo-foto": "Subiendo foto…",
+  "subiendo-nota-de-voz": "Subiendo nota de voz…",
+  "subiendo-video": "Subiendo video…"
+}

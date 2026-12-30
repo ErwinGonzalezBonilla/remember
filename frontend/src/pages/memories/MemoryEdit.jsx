@@ -6,6 +6,7 @@ import { ErrorBox, Field } from '../../components/ui'
 import { useApi } from '../../hooks'
 import { ALBUM_ACCEPT, ALBUM_MAX, moveItem, prepareFiles, uploadAlbum } from './Album'
 import { MilestonePicker } from './Milestone'
+import { t } from '../../i18n/index.js'
 
 /** Fotos y videos de un recuerdo ya guardado: añadir, quitar y reordenar (cada cambio se guarda al momento). */
 function AlbumEditor({ memory, onSaved }) {
@@ -18,8 +19,8 @@ function AlbumEditor({ memory, onSaved }) {
     try { onSaved(await fn()) } catch (e) { setErr(e.message) } finally { setBusy('') }
   }
 
-  const remove = (it) => run('Quitando…', () => api(`/api/memories/${memory.id}/media/${it.id}`, { method: 'DELETE' }))
-  const move = (i, dir) => run('Guardando el orden…', () => api(`/api/memories/${memory.id}/media/order`, {
+  const remove = (it) => run(t('recuerdos:quitando'), () => api(`/api/memories/${memory.id}/media/${it.id}`, { method: 'DELETE' }))
+  const move = (i, dir) => run(t('recuerdos:guardando-el-orden'), () => api(`/api/memories/${memory.id}/media/order`, {
     method: 'PUT', body: { ids: moveItem(items, i, dir).map((it) => it.id) },
   }))
 
@@ -28,7 +29,7 @@ function AlbumEditor({ memory, onSaved }) {
     const { items: picked, error } = await prepareFiles(list, ALBUM_MAX - items.length)
     if (error) setErr(error)
     if (!picked.length) return
-    setBusy('Subiendo…')
+    setBusy(t('recuerdos:subiendo'))
     try {
       const keys = await uploadAlbum(picked, setBusy)
       onSaved(await api(`/api/memories/${memory.id}/media`, { method: 'POST', body: { items: keys } }))
@@ -44,22 +45,22 @@ function AlbumEditor({ memory, onSaved }) {
   const editable = items.length > 1
   return (
     <section className="field">
-      <h2 className="field-title">Fotos y videos ({items.length} de {ALBUM_MAX})</h2>
-      <ol className="album-strip" aria-label="Fotos y videos del recuerdo">
+      <h2 className="field-title">{t('recuerdos:fotos-y-videos-de', { total: items.length, max: ALBUM_MAX })}</h2>
+      <ol className="album-strip" aria-label={t('recuerdos:fotos-y-videos-del-recuerdo')}>
         {items.map((it, i) => (
           <li key={it.id ?? `old-${i}`} className="album-thumb">
             <img src={mediaUrl(it.kind === 'video' ? it.poster_url || it.url : it.url)} alt="" />
             {it.kind === 'video' && <span className="album-thumb-kind"><Icon name="play" size={14} filled /></span>}
-            {i === 0 && <span className="album-cover-tag">Portada</span>}
+            {i === 0 && <span className="album-cover-tag">{t('recuerdos:portada')}</span>}
             {editable && (
               <>
                 <button type="button" className="album-thumb-x" onClick={() => remove(it)} disabled={!!busy}
-                  aria-label={`Quitar ${it.kind === 'video' ? 'el video' : 'la foto'} ${i + 1}`}>
+                  aria-label={it.kind === 'video' ? t('recuerdos:quitar-el-video', { n: i + 1 }) : t('recuerdos:quitar-la-foto', { n: i + 1 })}>
                   <Icon name="x" size={14} />
                 </button>
                 <span className="album-thumb-move">
-                  <button type="button" onClick={() => move(i, -1)} disabled={!!busy || i === 0} aria-label={`Mover ${i + 1} a la izquierda`}>◀</button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={!!busy || i === items.length - 1} aria-label={`Mover ${i + 1} a la derecha`}>▶</button>
+                  <button type="button" onClick={() => move(i, -1)} disabled={!!busy || i === 0} aria-label={t('recuerdos:mover-a-la-izquierda', { n: i + 1 })}>◀</button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={!!busy || i === items.length - 1} aria-label={t('recuerdos:mover-a-la-derecha', { n: i + 1 })}>▶</button>
                 </span>
               </>
             )}
@@ -68,13 +69,13 @@ function AlbumEditor({ memory, onSaved }) {
       </ol>
       {items.length < ALBUM_MAX && (
         <label className={`btn btn-ghost ${busy ? 'disabled' : ''}`}>
-          <Icon name="plus" size={18} /> {busy || 'Añadir fotos o videos'}
+          <Icon name="plus" size={18} /> {busy || t('recuerdos:anadir-fotos-o-videos')}
           <input type="file" accept={ALBUM_ACCEPT} multiple hidden disabled={!!busy}
             onChange={(e) => { add(e.target.files); e.target.value = '' }} />
         </label>
       )}
       {busy && items.length >= ALBUM_MAX && <small className="hint">{busy}</small>}
-      <small className="hint">La primera es la portada. Los cambios de fotos se guardan al momento.</small>
+      <small className="hint">{t('recuerdos:la-primera-es-la-portada-los-cambios')}</small>
       <ErrorBox error={err} />
     </section>
   )
@@ -110,8 +111,8 @@ export default function MemoryEdit({ memory, onSaved, onClose }) {
   return (
     <div className="viewer-edit" role="dialog" aria-modal="true" aria-labelledby="edit-title">
       <header className="topbar">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar sin guardar"><Icon name="x" /></button>
-        <h1 id="edit-title">Editar recuerdo</h1>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={t('recuerdos:cerrar-sin-guardar')}><Icon name="x" /></button>
+        <h1 id="edit-title">{t('recuerdos:editar-recuerdo')}</h1>
         <span />
       </header>
       <form onSubmit={save} className="card stack">
@@ -119,24 +120,24 @@ export default function MemoryEdit({ memory, onSaved, onClose }) {
         {(memory.kind === 'photo' || memory.kind === 'video') && (
           <AlbumEditor memory={memory} onSaved={(m) => onSaved(m)} />
         )}
-        <Field label="Título" htmlFor="et"><input id="et" value={form.title} onChange={set('title')} maxLength={120} required /></Field>
-        <Field label={memory.kind === 'text' ? 'Tu mensaje' : 'Descripción'} htmlFor="ed">
+        <Field label={t('recuerdos:titulo')} htmlFor="et"><input id="et" value={form.title} onChange={set('title')} maxLength={120} required /></Field>
+        <Field label={memory.kind === 'text' ? t('recuerdos:tu-mensaje') : t('recuerdos:descripcion')} htmlFor="ed">
           <textarea id="ed" rows={4} value={form.description} onChange={set('description')} />
         </Field>
         <div className="grid-2">
-          <Field label="Fecha" htmlFor="ef"><input id="ef" type="date" value={form.happened_on} onChange={set('happened_on')} /></Field>
-          <Field label="Lugar" htmlFor="el"><input id="el" value={form.location} onChange={set('location')} /></Field>
+          <Field label={t('recuerdos:fecha')} htmlFor="ef"><input id="ef" type="date" value={form.happened_on} onChange={set('happened_on')} /></Field>
+          <Field label={t('recuerdos:lugar')} htmlFor="el"><input id="el" value={form.location} onChange={set('location')} /></Field>
         </div>
         <MilestonePicker value={form.milestone} onChange={(v) => setForm((f) => ({ ...f, milestone: v }))} />
-        <Field label="¿Con quién es este recuerdo?" htmlFor="ep">
+        <Field label={t('recuerdos:con-quien-es-este-recuerdo')} htmlFor="ep">
           {people
             ? <PeoplePicker people={people} setPeople={setPeople} selected={form.person_ids}
                 onChange={(ids) => setForm((f) => ({ ...f, person_ids: ids }))} />
-            : <small className="muted">Cargando…</small>}
+            : <small className="muted">{t('recuerdos:cargando')}</small>}
         </Field>
         <div className="row-actions">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
-          <button className="btn btn-primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>{t('recuerdos:cancelar')}</button>
+          <button className="btn btn-primary" disabled={saving}>{saving ? t('recuerdos:guardando') : t('recuerdos:guardar')}</button>
         </div>
       </form>
     </div>

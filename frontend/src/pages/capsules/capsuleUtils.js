@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { formatDate, formatLongDate } from '../../dates'
 import { zonedParts } from '../../timezones'
-
-export const KIND_NAMES = { photo: ['foto', 'fotos'], video: ['video', 'videos'], audio: ['audio', 'audios'] }
+import { t } from '../../i18n/index.js'
 
 /** "3 fotos · 1 audio" */
 export function countsText(counts = {}) {
-  return Object.entries(counts).map(([k, n]) => `${n} ${KIND_NAMES[k]?.[n === 1 ? 0 : 1] || k}`).join(' · ')
+  const text = {
+    photo: (count) => t('capsulas:n-fotos', { count }), video: (count) => t('capsulas:n-videos', { count }), audio: (count) => t('capsulas:n-audios', { count }),
+  }
+  return Object.entries(counts).map(([k, n]) => text[k]?.(n) ?? `${n} ${k}`).join(' · ')
 }
 
 /**
@@ -32,11 +34,11 @@ export function remaining(iso, now = Date.now()) {
 /** "en 23 días", "en 5 horas", "en 12 minutos" */
 export function remainingText(iso) {
   const r = remaining(iso)
-  if (r.days >= 2) return `en ${r.days} días`
-  if (r.days === 1) return 'mañana'
-  if (r.hours >= 1) return `en ${r.hours} ${r.hours === 1 ? 'hora' : 'horas'}`
-  if (r.minutes >= 1) return `en ${r.minutes} ${r.minutes === 1 ? 'minuto' : 'minutos'}`
-  return 'en unos segundos'
+  if (r.days >= 2) return t('capsulas:en-dias', { days: r.days })
+  if (r.days === 1) return t('capsulas:manana')
+  if (r.hours >= 1) return t('capsulas:en-horas', { count: r.hours })
+  if (r.minutes >= 1) return t('capsulas:en-minutos', { count: r.minutes })
+  return t('capsulas:en-unos-segundos')
 }
 
 /** Cuenta atrás que se actualiza cada segundo; llama a onDone una vez al llegar a cero. */
@@ -44,8 +46,8 @@ export function useCountdown(iso, onDone) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     if (!iso) return undefined
-    const t = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
   }, [iso])
   const r = remaining(iso, now)
   useEffect(() => {
@@ -56,9 +58,9 @@ export function useCountdown(iso, onDone) {
 }
 
 export function statusText(c) {
-  if (c.status === 'draft') return 'Borrador · aún no está sellada'
-  if (c.status === 'sealed') return `Sellada · se abre ${remainingText(c.open_at)}`
-  return `Abierta el ${openDay(c)}`
+  if (c.status === 'draft') return t('capsulas:borrador-aun-no-esta-sellada-2')
+  if (c.status === 'sealed') return t('capsulas:sellada-se-abre', { when: remainingText(c.open_at) })
+  return t('capsulas:abierta-el', { date: openDay(c) })
 }
 
 /** "10 dic 2027": el día de apertura en la zona horaria con la que se creó. */
@@ -66,7 +68,7 @@ export const openDay = (c) => formatDate(zonedParts(c.open_at, c.timezone).date)
 
 /** Para la tarjeta de la lista: { status: "Sellada", date: "Se abre el 10 dic 2027 · en 345 días" }. */
 export function cardStatus(c, now = Date.now()) {
-  if (c.status === 'draft') return { status: 'Borrador', date: `Se abriría el ${openDay(c)}` }
-  if (c.status === 'open' || new Date(c.open_at).getTime() <= now) return { status: 'Abierta', date: `Se abrió el ${openDay(c)}` }
-  return { status: 'Sellada', date: `Se abre el ${openDay(c)} · ${remainingText(c.open_at)}` }
+  if (c.status === 'draft') return { status: t('capsulas:borrador'), date: t('capsulas:se-abriria-el', { date: openDay(c) }) }
+  if (c.status === 'open' || new Date(c.open_at).getTime() <= now) return { status: t('capsulas:abierta'), date: t('capsulas:se-abrio-el', { date: openDay(c) }) }
+  return { status: t('capsulas:sellada'), date: t('capsulas:se-abre-el', { date: openDay(c), when: remainingText(c.open_at) }) }
 }

@@ -7,13 +7,14 @@ import { formatDate } from '../../dates'
 import { useApi } from '../../hooks'
 import { useChestPerson } from './ChestPages'
 import { firstName } from './chestUtils'
+import { t } from '../../i18n/index.js'
 
 /** Las categorías de la Colección, en el orden de la maqueta. */
 export const CATEGORIES = [
-  { id: 'musica', label: 'Música y dedicatorias', text: 'Canciones especiales para alguien importante.', icon: 'music' },
-  { id: 'videos', label: 'Videos', text: 'Videos personales, educativos o inspiradores.', icon: 'video' },
-  { id: 'aprendizaje', label: 'Aprendizaje', text: 'Enseñanzas, finanzas, consejos e ideas.', icon: 'book' },
-  { id: 'otros', label: 'Otros', text: 'Cualquier enlace que quieras conservar.', icon: 'bookmark' },
+  { id: 'musica', get label() { return t('coleccion:musica-y-dedicatorias') }, get text() { return t('coleccion:canciones-especiales-para-alguien') }, icon: 'music' },
+  { id: 'videos', get label() { return t('coleccion:videos') }, get text() { return t('coleccion:videos-personales-educativos-o') }, icon: 'video' },
+  { id: 'aprendizaje', get label() { return t('coleccion:aprendizaje') }, get text() { return t('coleccion:ensenanzas-finanzas-consejos-e-ideas') }, icon: 'book' },
+  { id: 'otros', get label() { return t('coleccion:otros') }, get text() { return t('coleccion:cualquier-enlace-que-quieras-conservar') }, icon: 'bookmark' },
 ]
 const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]))
 
@@ -49,12 +50,12 @@ function PlayerSheet({ item, onClose }) {
     <BottomSheet title={item.title} onClose={onClose}>
       <div className="col-player">
         <iframe className={`song-frame is-${item.provider} ${tall ? 'tall' : ''}`} src={item.embed_url}
-          title={`${item.title} en ${item.source || 'su reproductor'}`}
+          title={item.source ? t('coleccion:en-fuente', { title: item.title, source: item.source }) : item.title}
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
           referrerPolicy="strict-origin-when-cross-origin" />
         {item.note && <p className="song-note">“{item.note}”</p>}
         <a href={item.url} target="_blank" rel="noopener noreferrer" className="btn-text">
-          <Icon name="share" size={16} /> Abrir en {item.source || 'su web'}
+          <Icon name="share" size={16} /> {item.source ? t('coleccion:abrir-en', { source: item.source }) : t('coleccion:abrir-en-su-web')}
         </a>
       </div>
     </BottomSheet>
@@ -104,8 +105,8 @@ function LinkSheet({ id, name, item, onSaved, onClose }) {
 
   async function save(e) {
     e.preventDefault()
-    if (!editing && !/^https?:\/\//i.test(url.trim())) return setError('Pega un enlace que empiece por http:// o https://')
-    if (!category) return setError('Elige una categoría.')
+    if (!editing && !/^https?:\/\//i.test(url.trim())) return setError(t('coleccion:pega-un-enlace-que-empiece-por-http-o'))
+    if (!category) return setError(t('coleccion:elige-una-categoria'))
     setBusy(true); setError('')
     try {
       const body = { title: title.trim() || null, category, note: note.trim() || null }
@@ -120,30 +121,30 @@ function LinkSheet({ id, name, item, onSaved, onClose }) {
   }
 
   return (
-    <BottomSheet title={editing ? 'Editar enlace' : 'Agregar un enlace'} onClose={onClose}>
+    <BottomSheet title={editing ? t('coleccion:editar-enlace') : t('coleccion:agregar-un-enlace')} onClose={onClose}>
       <form className="col-form" onSubmit={save}>
         {!editing && (
-          <Field label="Enlace" htmlFor="col-url" hint="Cópialo desde «Compartir» en YouTube, Spotify o cualquier web.">
+          <Field label={t('coleccion:enlace')} htmlFor="col-url" hint={t('coleccion:copialo-desde-compartir-en-youtube')}>
             <input id="col-url" type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} required
               placeholder="https://…" autoComplete="off" autoFocus />
           </Field>
         )}
-        {loadingPreview && <Spinner label="Buscando la vista previa…" />}
+        {loadingPreview && <Spinner label={t('coleccion:buscando-la-vista-previa')} />}
         {preview && !loadingPreview && (
           <div className="col-preview">
             <Thumb item={{ ...preview, category: category || preview.category }} />
             <span className="col-preview-text">
               <strong>{title || preview.title}</strong>
-              <small>{preview.source}{preview.found === false && ' · sin vista previa: se guardará con el enlace'}</small>
+              <small>{preview.source}{preview.found === false && ` · ${t('coleccion:sin-vista-previa-se-guardara-con-el')}`}</small>
             </span>
           </div>
         )}
-        <Field label="Título" htmlFor="col-title" hint={editing ? null : 'Se rellena solo; puedes cambiarlo.'}>
-          <input id="col-title" value={title} maxLength={160} placeholder="Nuestra canción"
+        <Field label={t('coleccion:titulo')} htmlFor="col-title" hint={editing ? null : t('coleccion:se-rellena-solo-puedes-cambiarlo')}>
+          <input id="col-title" value={title} maxLength={160} placeholder={t('coleccion:nuestra-cancion')}
             onChange={(e) => { touched.current.title = true; setTitle(e.target.value) }} />
         </Field>
         <fieldset className="col-cats">
-          <legend className="field-label">Categoría</legend>
+          <legend className="field-label">{t('coleccion:categoria')}</legend>
           {CATEGORIES.map((c) => (
             <label key={c.id} className={`col-cat-chip ${category === c.id ? 'on' : ''}`}>
               <input type="radio" name="col-cat" value={c.id} checked={category === c.id} className="sr-only"
@@ -152,13 +153,13 @@ function LinkSheet({ id, name, item, onSaved, onClose }) {
             </label>
           ))}
         </fieldset>
-        <Field label="Dedicatoria o nota (opcional)" htmlFor="col-note">
+        <Field label={t('coleccion:dedicatoria-o-nota-opcional')} htmlFor="col-note">
           <textarea id="col-note" rows={2} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)}
-            placeholder={`Para ${name}: la que cantábamos en el coche`} />
+            placeholder={t('coleccion:para-la-que-cantabamos-en-el-coche', { name })} />
         </Field>
         <ErrorBox error={error} />
         <button className="btn btn-coral" disabled={busy || loadingPreview}>
-          {busy ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar en la colección'}
+          {busy ? t('coleccion:guardando') : editing ? t('coleccion:guardar-cambios') : t('coleccion:guardar-en-la-coleccion')}
         </button>
       </form>
     </BottomSheet>
@@ -171,15 +172,15 @@ function ItemMenu({ item, onOpen, onEdit, onDelete, onClose }) {
     <BottomSheet title={item.title} onClose={onClose}>
       <div className="col-menu">
         <button type="button" className="col-menu-btn" onClick={onOpen}>
-          <Icon name={item.embed_url ? 'play' : 'share'} size={20} /> {item.embed_url ? 'Abrir aquí' : 'Abrir en otra pestaña'}
+          <Icon name={item.embed_url ? 'play' : 'share'} size={20} /> {item.embed_url ? t('coleccion:abrir-aqui') : t('coleccion:abrir-en-otra-pestana')}
         </button>
         {item.mine ? (
           <>
-            <button type="button" className="col-menu-btn" onClick={onEdit}><Icon name="edit" size={20} /> Editar</button>
-            <button type="button" className="col-menu-btn danger" onClick={onDelete}><Icon name="trash" size={20} /> Eliminar</button>
+            <button type="button" className="col-menu-btn" onClick={onEdit}><Icon name="edit" size={20} /> {t('coleccion:editar')}</button>
+            <button type="button" className="col-menu-btn danger" onClick={onDelete}><Icon name="trash" size={20} /> {t('coleccion:eliminar')}</button>
           </>
         ) : (
-          <p className="muted col-menu-note">Lo añadió {firstName(item.author_name)}: solo quien lo añadió puede editarlo o eliminarlo.</p>
+          <p className="muted col-menu-note">{t('coleccion:lo-anadio-solo-quien-lo-anadio-puede', { name: firstName(item.author_name) })}</p>
         )}
       </div>
     </BottomSheet>
@@ -216,7 +217,7 @@ export default function CollectionPage() {
 
   async function remove(item) {
     setSheet(null)
-    if (!confirm(`¿Eliminar «${item.title}» de vuestra colección?`)) return
+    if (!confirm(t('coleccion:eliminar-de-vuestra-coleccion', { title: item.title }))) return
     try {
       await api(`/api/collection/${item.id}`, { method: 'DELETE' })
       setData((list) => list.filter((x) => x.id !== item.id))
@@ -224,46 +225,46 @@ export default function CollectionPage() {
   }
 
   const filtering = category || query.trim()
-  const heading = category ? CATEGORY[category].label : query.trim() ? 'Resultados' : order === 'old' ? 'Más antiguos' : 'Recientes'
+  const heading = category ? CATEGORY[category].label : query.trim() ? t('coleccion:resultados') : order === 'old' ? t('coleccion:mas-antiguos') : t('coleccion:recientes')
 
   return (
     <AppShell>
-      <TopBar title="Colección" deco logo />
+      <TopBar title={t('coleccion:coleccion')} deco logo />
       <div className="col-page">
         <header className="col-hero">
           <span className="col-hero-icon"><Icon name="bookmark" size={34} /></span>
           <div>
-            <h2>Colección</h2>
-            <p>Guarda canciones, videos e ideas que quieras conservar y compartir con {name}.</p>
+            <h2>{t('coleccion:coleccion')}</h2>
+            <p>{t('coleccion:guarda-canciones-videos-e-ideas-que', { name })}</p>
           </div>
         </header>
 
         <button type="button" className="col-add" onClick={() => setSheet({ kind: 'add' })}>
-          <Icon name="link" size={22} /> <span>Agregar un enlace</span> <Icon name="chevron" size={20} />
+          <Icon name="link" size={22} /> <span>{t('coleccion:agregar-un-enlace')}</span> <Icon name="chevron" size={20} />
         </button>
 
         <div className="col-filters">
           <label className="col-select">
-            <span className="sr-only">Categoría</span>
+            <span className="sr-only">{t('coleccion:categoria')}</span>
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">Todas las categorías</option>
+              <option value="">{t('coleccion:todas-las-categorias')}</option>
               {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
             <Icon name="down" size={16} />
           </label>
           <button type="button" className="col-order" onClick={() => setOrder((o) => (o === 'old' ? 'recent' : 'old'))}
-            aria-label={`Orden: ${order === 'old' ? 'más antiguos primero' : 'recientes primero'}. Toca para cambiarlo`}>
-            {order === 'old' ? 'Más antiguos' : 'Recientes'} <Icon name="down" size={16} className={order === 'old' ? 'flip' : ''} />
+            aria-label={order === 'old' ? t('coleccion:orden-mas-antiguos-primero-toca-para') : t('coleccion:orden-recientes-primero-toca-para')}>
+            {order === 'old' ? t('coleccion:mas-antiguos') : t('coleccion:recientes')} <Icon name="down" size={16} className={order === 'old' ? 'flip' : ''} />
           </button>
           <button type="button" className={`col-search-btn ${searching ? 'on' : ''}`} aria-expanded={searching}
-            aria-label={searching ? 'Cerrar el buscador' : 'Buscar en la colección'}
+            aria-label={searching ? t('coleccion:cerrar-el-buscador') : t('coleccion:buscar-en-la-coleccion')}
             onClick={() => { setSearching((s) => !s); setQuery('') }}>
             <Icon name={searching ? 'x' : 'search'} size={20} />
           </button>
         </div>
         {searching && (
           <input type="search" className="col-search" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus
-            placeholder="Busca por título, fuente o nota" aria-label="Buscar en la colección" />
+            placeholder={t('coleccion:busca-por-titulo-fuente-o-nota')} aria-label={t('coleccion:buscar-en-la-coleccion')} />
         )}
 
         <ErrorBox error={error || err} />
@@ -276,7 +277,7 @@ export default function CollectionPage() {
                 <button type="button" className="col-cat-card" onClick={() => setCategory(c.id)}>
                   <span className="col-cat-icon"><Icon name={c.icon} size={26} /></span>
                   <span className="col-cat-text"><strong>{c.label}</strong><small>{c.text}</small></span>
-                  <span className="col-count" aria-label={`${counts[c.id]} enlaces`}>{counts[c.id]}</span>
+                  <span className="col-count" aria-label={t('coleccion:n-enlaces', { count: counts[c.id] })}>{counts[c.id]}</span>
                   <Icon name="chevron" size={20} className="col-chevron" />
                 </button>
               </li>
@@ -288,18 +289,18 @@ export default function CollectionPage() {
           <section aria-labelledby="col-list-title" className="col-section">
             <div className="row-between">
               <h2 id="col-list-title" className="col-h2">{heading}</h2>
-              {category && <button type="button" className="btn-text" onClick={() => setCategory('')}>Ver todas</button>}
+              {category && <button type="button" className="btn-text" onClick={() => setCategory('')}>{t('coleccion:ver-todas')}</button>}
             </div>
             {!shown.length ? (
               <p className="muted col-empty">
-                {items.length ? 'No hay nada que coincida.' : `Aún no habéis guardado nada. Empieza por la canción que os une a ${name}.`}
+                {items.length ? t('coleccion:no-hay-nada-que-coincida') : t('coleccion:aun-no-habeis-guardado-nada-empieza', { name })}
               </p>
             ) : (
               <ul className="col-list">
                 {shown.map((i) => (
                   <li key={i.id} className="col-item">
                     <button type="button" className="col-item-main" onClick={() => open(i, setPlaying)}
-                      aria-label={`${i.embed_url ? 'Reproducir' : 'Abrir'} «${i.title}»${i.source ? ` en ${i.source}` : ''}`}>
+                      aria-label={t(i.embed_url ? (i.source ? 'coleccion:reproducir-en' : 'coleccion:reproducir') : (i.source ? 'coleccion:abrir-titulo-en' : 'coleccion:abrir-titulo'), { title: i.title, source: i.source })}>
                       <Thumb item={i} />
                       <span className="col-item-text">
                         <strong>{i.title}</strong>
@@ -310,11 +311,11 @@ export default function CollectionPage() {
                           <span className="col-desc">{i.note || i.description}{i.note && <Icon name="heart" size={14} className="col-heart" />}</span>
                         )}
                         <small className="col-date">
-                          <Icon name="calendar" size={14} /> {formatDate(i.created_at)}{!i.mine && ` · lo añadió ${firstName(i.author_name)}`}
+                          <Icon name="calendar" size={14} /> {formatDate(i.created_at)}{!i.mine && <> · {t('coleccion:lo-anadio', { name: firstName(i.author_name) })}</>}
                         </small>
                       </span>
                     </button>
-                    <button type="button" className="icon-btn col-more" aria-label={`Opciones de «${i.title}»`}
+                    <button type="button" className="icon-btn col-more" aria-label={t('coleccion:opciones-de', { title: i.title })}
                       onClick={() => setSheet({ kind: 'menu', item: i })}>
                       <Icon name="more" size={20} />
                     </button>

@@ -8,6 +8,7 @@ import { useApi } from '../../hooks'
 import { tooBig, uploadFile, withMime } from '../../media'
 import VoiceRecorder from '../memories/VoiceRecorder'
 import { CATEGORIES, NO_CHEST, duration, lastPerson } from './ideaUtils'
+import { t } from '../../i18n/index.js'
 
 /** Las caras de tus personas en fila, para elegir un cofre. Con `none`, la primera opción es "Solo para mí" (NO_CHEST). */
 export function PersonFaces({ people, value, onChange, label, none = false }) {
@@ -15,12 +16,12 @@ export function PersonFaces({ people, value, onChange, label, none = false }) {
     <div className="recipient-row" role="radiogroup" aria-label={label}>
       {none && (
         <button type="button" role="radio" aria-checked={value === NO_CHEST} className={`recipient ${value === NO_CHEST ? 'on' : ''}`}
-          onClick={() => onChange(NO_CHEST)} aria-label="Solo para mí, sin cofre">
+          onClick={() => onChange(NO_CHEST)} aria-label={t('ideas:solo-para-mi-sin-cofre')}>
           <span className="recipient-face">
             <span className="recipient-me"><Icon name="lock" size={22} /></span>
             {value === NO_CHEST && <span className="recipient-check"><Icon name="check" size={14} /></span>}
           </span>
-          <span className="recipient-name">Solo para mí</span>
+          <span className="recipient-name">{t('ideas:solo-para-mi')}</span>
         </button>
       )}
       {people.map((p) => {
@@ -43,7 +44,7 @@ export function PersonFaces({ people, value, onChange, label, none = false }) {
 /** Chips de categoría (opcional: tocar la elegida la quita). */
 export function CategoryChips({ value, onChange }) {
   return (
-    <div className="chips" role="group" aria-label="Categoría (opcional)">
+    <div className="chips" role="group" aria-label={t('ideas:categoria-opcional')}>
       {CATEGORIES.map((c) => (
         <button type="button" key={c} className={`chip small ${value === c ? 'active' : ''}`} aria-pressed={value === c}
           onClick={() => onChange(value === c ? '' : c)}>{c}</button>
@@ -111,23 +112,23 @@ export default function QuickIdea({ onClose, onSave, personId, initial, question
 
   function save(e) {
     e.preventDefault()
-    if (recState === 'recording' || recState === 'paused') return setError('Toca «Terminar» para acabar la grabación antes de guardar.')
-    if (!audio && !text.trim()) return setError('Graba un audio o escribe algo para guardar la idea.')
+    if (recState === 'recording' || recState === 'paused') return setError(t('ideas:toca-terminar-para-acabar-la-grabacion'))
+    if (!audio && !text.trim()) return setError(t('ideas:graba-un-audio-o-escribe-algo-para'))
     lastPerson.set(person)
     onSave({ person, text, refs, category, question, audio: audio && { file: audio.file, seconds: audio.seconds } })
   }
 
   return (
-    <BottomSheet title={question ? 'Idea para hoy' : 'Guardar una idea'} onClose={onClose} className="idea-sheet">
+    <BottomSheet title={question ? t('ideas:idea-para-hoy') : t('ideas:guardar-una-idea')} onClose={onClose} className="idea-sheet">
       <form className="quick-idea" onSubmit={save}>
         {question && (
           <p className="idea-question is-ask"><Icon name="bulb" size={18} /> <span>{question}</span></p>
         )}
         {audio ? (
           <div className="idea-audio-ready">
-            <AudioClip src={audio.url} seconds={audio.seconds} label={`Tu nota de voz de ${duration(audio.seconds)}`} />
+            <AudioClip src={audio.url} seconds={audio.seconds} label={t('ideas:tu-nota-de-voz-de', { duration: duration(audio.seconds) })} />
             <button type="button" className="btn-text danger" onClick={() => setAudio(null)}>
-              <Icon name="trash" size={16} /> Quitar
+              <Icon name="trash" size={16} /> {t('ideas:quitar')}
             </button>
           </div>
         ) : (
@@ -137,38 +138,38 @@ export default function QuickIdea({ onClose, onSave, personId, initial, question
         <div className="idea-extras">
           <button type="button" className="idea-extra" aria-expanded={showText} aria-controls="qi-text"
             onClick={() => { setShowText((v) => !v); setTextByHand(true) }}>
-            <Icon name="note" size={18} /> Añadir texto <Icon name={showText ? 'up' : 'down'} size={16} />
+            <Icon name="note" size={18} /> {t('ideas:anadir-texto')} <Icon name={showText ? 'up' : 'down'} size={16} />
           </button>
           <button type="button" className="idea-extra" aria-expanded={showRef} aria-controls="qi-ref"
             onClick={() => setShowRef((v) => !v)}>
-            <Icon name="link" size={18} /> Añadir referencia <Icon name={showRef ? 'up' : 'down'} size={16} />
+            <Icon name="link" size={18} /> {t('ideas:anadir-referencia')} <Icon name={showRef ? 'up' : 'down'} size={16} />
           </button>
         </div>
         {showText && (
           <textarea id="qi-text" rows={4} maxLength={10000} value={text} onChange={(e) => setText(e.target.value)}
-            aria-label={question ? `Tu respuesta a: ${question}` : 'Texto de la idea'}
-            placeholder={question ? 'Escribe tu respuesta o grábala arriba…' : 'Lo que piensas, lo que aprendiste, lo que no quieres olvidar…'}
+            aria-label={question ? t('ideas:tu-respuesta-a', { question }) : t('ideas:texto-de-la-idea')}
+            placeholder={question ? t('ideas:escribe-tu-respuesta-o-grabala-arriba') : t('ideas:lo-que-piensas-lo-que-aprendiste-lo')}
             autoFocus={textByHand} />
         )}
         {showRef && (
           <textarea id="qi-ref" rows={2} maxLength={4000} value={refs} onChange={(e) => setRefs(e.target.value)}
-            aria-label="Referencias, una por línea" placeholder="Un enlace o una nota, uno por línea" />
+            aria-label={t('ideas:referencias-una-por-linea')} placeholder={t('ideas:un-enlace-o-una-nota-uno-por-linea')} />
         )}
 
         <section className="stack-sm">
-          <h3 className="compose-label">¿En qué cofre?</h3>
-          <PersonFaces none people={people || []} value={person} onChange={setPerson} label="¿En qué cofre?" />
-          {!people && <small className="muted">Cargando tus personas…</small>}
+          <h3 className="compose-label">{t('ideas:en-que-cofre')}</h3>
+          <PersonFaces none people={people || []} value={person} onChange={setPerson} label={t('ideas:en-que-cofre')} />
+          {!people && <small className="muted">{t('ideas:cargando-tus-personas')}</small>}
         </section>
 
         <section className="stack-sm">
-          <h3 className="compose-label">Categoría <small className="muted">(opcional)</small></h3>
+          <h3 className="compose-label">{t('ideas:categoria')} <small className="muted">{t('ideas:opcional')}</small></h3>
           <CategoryChips value={category} onChange={setCategory} />
         </section>
 
         <ErrorBox error={error} />
-        <button className="btn btn-primary"><Icon name="bulb" size={18} stroke={2} /> Guardar idea</button>
-        <small className="hint center"><Icon name="lock" size={13} /> {person === NO_CHEST ? 'Solo tú la verás. Podrás ponerla en un cofre cuando quieras.' : 'Solo tú la verás hasta que decidas compartirla.'}</small>
+        <button className="btn btn-primary"><Icon name="bulb" size={18} stroke={2} /> {t('ideas:guardar-idea')}</button>
+        <small className="hint center"><Icon name="lock" size={13} /> {person === NO_CHEST ? t('ideas:solo-tu-la-veras-podras-ponerla-en-un') : t('ideas:solo-tu-la-veras-hasta-que-decidas')}</small>
       </form>
     </BottomSheet>
   )
@@ -185,15 +186,15 @@ export function useQuickIdea(showToast, { personId, onPending, onSaved, onFailed
 
   function save(draft) {
     setState(null)
-    showToast('Idea guardada · solo tú la ves')
+    showToast(t('ideas:idea-guardada-solo-tu-la-ves'))
     const temp = pendingIdea(draft, people)
     onPending?.(temp)
     persistIdea(draft)
       .then((idea) => onSaved?.(temp, idea))
       .catch((err) => {
         onFailed?.(temp)
-        showToast('No se pudo guardar la idea')
-        setState({ initial: { ...draft, error: `No se pudo guardar: ${err.message}` } })
+        showToast(t('ideas:no-se-pudo-guardar-la-idea'))
+        setState({ initial: { ...draft, error: t('ideas:no-se-pudo-guardar', { message: err.message }) } })
       })
       .finally(() => { if (temp.audio_preview) setTimeout(() => URL.revokeObjectURL(temp.audio_preview), 60000) })
   }

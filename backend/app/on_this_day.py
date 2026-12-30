@@ -11,6 +11,7 @@ from sqlalchemy import and_, extract, or_, select
 from sqlalchemy.orm import Session
 
 from .deps import visible_to
+from .i18n import lang_of, msg, tr
 from .models import Memory, PushSubscription, User
 from .plan import has_feature
 from .push import send_push
@@ -66,10 +67,10 @@ def notify_on_this_day(db: Session, today: date | None = None) -> int:
             continue
         first = memories[0]
         n = years_ago(first, today)
-        body = f"Hace {n} {'año' if n == 1 else 'años'}: «{first.title}»"
+        lang = lang_of(user)
+        body = tr("push.hace-anos", lang, n=n, title=first.title)
         if len(memories) > 1:
-            more = len(memories) - 1
-            body += f" y {more} {'recuerdo' if more == 1 else 'recuerdos'} más"
-        if send_push(db, [user.id], "Un día como hoy 💛", body, "/calendario", tag=f"on-this-day-{today.isoformat()}"):
+            body += tr("push.y-mas", lang, n=len(memories) - 1)
+        if send_push(db, [user.id], msg("push.un-dia-como-hoy"), body, "/calendario", tag=f"on-this-day-{today.isoformat()}"):
             sent += 1
     return sent

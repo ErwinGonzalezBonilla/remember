@@ -11,7 +11,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .models import AppSetting, PushSubscription
+from .i18n import lang_of, say
+from .models import AppSetting, PushSubscription, User
 
 log = logging.getLogger("rehomi.push")
 CLAIMS = {"sub": "mailto:hola@rehomi.app"}
@@ -53,23 +54,26 @@ PUSH_BUDGET = 2.0   # tope en total para un envío: todos los móviles a la vez,
 _pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="rehomi-push")
 
 
-def _prepare(db: Session, user_ids, title: str, body: str, url: str, tag: str | None):
+def _prepare(db: Session, user_ids, title, body, url: str, tag: str | None):
     """Lo que necesita la base de datos (rápido, dentro de la petición): los móviles y la clave VAPID."""
     ids = {u for u in user_ids if u}
     if not ids:
         return None
-    subs = db.execute(select(PushSubscription.id, PushSubscription.endpoint, PushSubscription.p256dh, PushSubscription.auth)
+    subs = db.execute(select(PushSubscription.id, PushSubscription.endpoint, PushSubscription.p256dh, PushSubscription.auth,
+                             User.language).join(User, User.id == PushSubscription.user_id)
                       .where(PushSubscription.user_id.in_(ids))).all()
     if not subs:
         return None
     vapid, _ = _vapid(db)
-    payload = json.dumps({"title": title, "body": body, "url": url, "tag": tag})
-    return [tuple(s) for s in subs], vapid, payload
+    # Cada móvil lo recibe en el idioma de su cuenta
+    payloads = {lang: json.dumps({"title": say(title, lang), "body": say(body, lang), "url": url, "tag": tag})
+                for lang in {lang_of(s) for s in subs}}
+    return [(*s[:4], payloads[lang_of(s)]) for s in subs], vapid
 
 
-def _send_one(sub, vapid, payload) -> str:
+def _send_one(sub, vapid) -> str:
     """'ok', 'dead' (el móvil ya no existe) o 'fail'."""
-    _id, endpoint, p256dh, auth = sub
+    _id, endpoint, p256dh, auth, payload = sub
     try:
         webpush({"endpoint": endpoint, "keys": {"p256dh": p256dh, "auth": auth}}, data=payload,
                 vapid_private_key=vapid, vapid_claims=dict(CLAIMS), ttl=86400, timeout=5)
@@ -85,8 +89,8 @@ def _send_one(sub, vapid, payload) -> str:
 def _deliver(prepared, budget: float = PUSH_BUDGET) -> int:
     """Envía a todos los móviles en paralelo y espera como mucho `budget` segundos en total.
     No usa la sesión de la petición: los móviles caducados se borran con una sesión propia."""
-    subs, vapid, payload = prepared
-    futures = {_pool.submit(_send_one, s, vapid, payload): s for s in subs}
+    subs, vapid = prepared
+    futures = {_pool.submit(_send_one, s, vapid): s for s in subs}
     done, _ = wait(futures, timeout=budget)
     results = {futures[f][0]: f.result() for f in done}
     dead = [sid for sid, r in results.items() if r == "dead"]
@@ -98,9 +102,10 @@ def _deliver(prepared, budget: float = PUSH_BUDGET) -> int:
     return sum(r == "ok" for r in results.values())
 
 
-def send_push(db: Session, user_ids, title: str, body: str, url: str = "/", tag: str | None = None,
+def send_push(db: Session, user_ids, title, body, url: str = "/", tag: str | None = None,
               later=None) -> int:
     """Envía el aviso a todos los móviles de esos usuarios, en paralelo.
+    `title` y `body`: un texto o un msg() de i18n, que se escribe en el idioma de cada persona.
     Con `later` (app/later.py) se envía después de responder y devuelve cuántos móviles hay;
     sin él (el cron) espera, como mucho PUSH_BUDGET s, y devuelve cuántos se entregaron."""
     prepared = _prepare(db, user_ids, title, body, url, tag)

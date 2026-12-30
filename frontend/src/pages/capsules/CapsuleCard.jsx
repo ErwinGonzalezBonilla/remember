@@ -2,13 +2,14 @@ import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import { Avatar } from '../../components/ui'
 import { cardStatus, countsText } from './capsuleUtils'
+import { t } from '../../i18n/index.js'
 
 /**
  * Una cápsula en la lista: su título, para quién es (o de quién), su estado y su fecha de apertura.
  * `grouped`: va dentro del grupo de una persona, cuya cabecera ya muestra su cara: se quita el avatar.
  */
 export default function CapsuleCard({ c, grouped = false }) {
-  const who = c.is_author ? (c.person ? `Para ${c.person.name}` : 'Sin destinatario') : `De ${c.author_name}`
+  const who = c.is_author ? (c.person ? t('capsulas:para', { name: c.person.name }) : t('capsulas:sin-destinatario')) : t('capsulas:de', { name: c.author_name })
   const extra = countsText(c.item_counts)
   const { status, date } = cardStatus(c)
   return (

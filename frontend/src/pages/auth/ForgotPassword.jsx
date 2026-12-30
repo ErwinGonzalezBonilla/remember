@@ -5,6 +5,8 @@ import { ErrorBox, Field, IconInput } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import AuthLayout, { MailLock } from './AuthLayout'
 import NewPasswordForm from './NewPasswordForm'
+import { t } from '../../i18n/index.js'
+import Rich from '../../i18n/Rich'
 
 const post = (path, body) => api(`/api/auth/${path}`, { method: 'POST', body, invalidate: false })
 
@@ -32,17 +34,17 @@ export default function ForgotPassword() {
 
   function sendCode(e) {
     e.preventDefault()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Ingresa un correo electrónico válido.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError(t('acceso:ingresa-un-correo-electronico-valido'))
     run(async () => {
       const r = await post('forgot-password', { email: email.trim() })
       setCode(''); setStep('code')
-      setInfo(`${r.message} Caduca en ${r.expires_minutes} minutos.`)
+      setInfo(t('acceso:caduca-en-minutos', { message: r.message, minutes: r.expires_minutes }))
     })
   }
 
   function checkCode(e) {
     e.preventDefault()
-    if (code.length !== 6) return setError('Escribe los 6 números del código.')
+    if (code.length !== 6) return setError(t('acceso:escribe-los-6-numeros-del-codigo'))
     run(async () => {
       try {
         setToken((await post('recovery-code', { email: email.trim(), code })).token)
@@ -59,11 +61,11 @@ export default function ForgotPassword() {
   }
 
   const toEmail = () => { setStep('email'); setError(''); setInfo('') }
-  const toLogin = <Link to="/login" replace>Volver al inicio de sesión</Link>
+  const toLogin = <Link to="/login" replace>{t('acceso:volver-al-inicio-de-sesion')}</Link>
 
   if (step === 'password') {
     return (
-      <AuthLayout title="Crea una nueva contraseña" subtitle="Al guardarla se cerrará la sesión en todos tus dispositivos."
+      <AuthLayout title={t('acceso:crea-una-nueva-contrasena')} subtitle={t('acceso:al-guardarla-se-cerrara-la-sesion-en')}
         art={<MailLock />} onBack={toEmail} footer={toLogin}>
         <NewPasswordForm email={email.trim()} onSave={savePassword} />
       </AuthLayout>
@@ -72,20 +74,20 @@ export default function ForgotPassword() {
 
   if (step === 'code') {
     return (
-      <AuthLayout title="Escribe el código" art={<MailLock />} onBack={toEmail} footer={toLogin}
-        subtitle={<>Son los 6 números del correo que hemos enviado a <strong>{email.trim()}</strong>. Mira también en la carpeta de spam.</>}>
+      <AuthLayout title={t('acceso:escribe-el-codigo')} art={<MailLock />} onBack={toEmail} footer={toLogin}
+        subtitle={<><Rich k="acceso:son-los-6-numeros-del-correo-que-hemos" v={{ email: email.trim() }} c={[<strong />]} /></>}>
         <form onSubmit={checkCode} noValidate className="stack">
           {info && <div className="alert alert-ok" role="status">{info}</div>}
           <ErrorBox error={error} />
-          <Field label="Código de 6 números" htmlFor="code">
+          <Field label={t('acceso:codigo-de-6-numeros')} htmlFor="code">
             <input id="code" ref={codeRef} className="otp-input" value={code} inputMode="numeric" pattern="[0-9]*"
               autoComplete="one-time-code" maxLength={6} placeholder="000000"
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
           </Field>
-          <button className="btn btn-primary" disabled={busy}>{busy ? 'Un momento…' : 'Continuar'}</button>
+          <button className="btn btn-primary" disabled={busy}>{busy ? t('acceso:un-momento') : t('acceso:continuar')}</button>
           <div className="row-between">
-            <button type="button" className="btn-text" onClick={toEmail}>Cambiar el correo</button>
-            <button type="button" className="btn-text" onClick={sendCode} disabled={busy}>Enviar otro código</button>
+            <button type="button" className="btn-text" onClick={toEmail}>{t('acceso:cambiar-el-correo')}</button>
+            <button type="button" className="btn-text" onClick={sendCode} disabled={busy}>{t('acceso:enviar-otro-codigo')}</button>
           </div>
         </form>
       </AuthLayout>
@@ -93,14 +95,14 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthLayout title="¿Olvidaste tu contraseña?" art={<MailLock />} footer={toLogin}
+    <AuthLayout title={t('acceso:olvidaste-tu-contrasena')} art={<MailLock />} footer={toLogin}
       onBack={() => navigate('/login', { replace: true })}
-      subtitle="Te enviaremos un código de verificación a tu correo electrónico para que puedas crear una nueva contraseña.">
+      subtitle={t('acceso:te-enviaremos-un-codigo-de')}>
       <form onSubmit={sendCode} noValidate className="stack">
         <ErrorBox error={error} />
-        <IconInput icon="mail" label="Correo electrónico" id="email" type="email" autoComplete="email" value={email}
+        <IconInput icon="mail" label={t('acceso:correo-electronico')} id="email" type="email" autoComplete="email" value={email}
           onChange={(e) => setEmail(e.target.value)} />
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Enviando…' : 'Enviar código'}</button>
+        <button className="btn btn-primary" disabled={busy}>{busy ? t('acceso:enviando') : t('acceso:enviar-codigo')}</button>
       </form>
     </AuthLayout>
   )

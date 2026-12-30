@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from .config import settings
+from .i18n import tr
 
 PREFIX = "/uploads/"
 WINDOW = 3600   # el enlace es el mismo durante una hora: el navegador puede guardar la foto en su caché
@@ -30,11 +31,11 @@ def sign(url: str, now: float | None = None) -> str:
 @router.api_route(PREFIX + "{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
 def serve(path: str, exp: int = Query(0), sig: str = Query("")):
     if not hmac.compare_digest(sig.encode(), _signature(path, exp).encode()) or exp < time.time():
-        raise HTTPException(404, "Archivo no encontrado.")
+        raise HTTPException(404, tr("errores.archivo-no-encontrado"))
     root = Path(settings.upload_dir).resolve()
     f = (root / path).resolve()
     if root not in f.parents or not f.is_file():
-        raise HTTPException(404, "Archivo no encontrado.")
+        raise HTTPException(404, tr("errores.archivo-no-encontrado"))
     from .storage import EXT
     media_type = next((ct for ct, ext in EXT.items() if ext == f.suffix.lower()), "application/octet-stream")
     return FileResponse(f, media_type=media_type, headers={

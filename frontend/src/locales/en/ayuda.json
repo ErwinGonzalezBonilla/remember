@@ -1,0 +1,82 @@
+{
+  "asunto-correo": "Help with Rehomi",
+  "centro-de-ayuda": "Help centre",
+  "contactar-con-rehomi": "Contact Rehomi",
+  "faq": [
+    {
+      "q": "What is a memory box?",
+      "a": [
+        "Every person in your life has their own memory box: everything you save with them (photos, videos, voice notes, letters, ideas, capsules, your collection of songs and links…) in order on a timeline.",
+        "They don’t need an account: you can create a memory box for your baby, your grandmother or a friend and start saving today."
+      ]
+    },
+    {
+      "q": "How do I save a memory?",
+      "a": [
+        "Tap the + button on the bar at the bottom and choose Photos, Videos, Audio or Letter. Give it a title, the date and, if you like, the place and a special moment.",
+        "Then choose who the memory is with: you can tag one person, several people or no one (then it’s just for you)."
+      ]
+    },
+    {
+      "q": "Who can see what I save?",
+      "a": [
+        "A memory can be seen by you and the people you tag in it, but only when they’re connected with you. What you save with one person can’t be seen by anyone else.",
+        "Until someone has an account and you’re connected, their memory box is yours alone."
+      ]
+    },
+    {
+      "q": "How do I connect with someone and open their memory box?",
+      "a": [
+        "In People, tap Connect and find the other person by their exact @username or email, or scan their QR code. They’ll get a request saying who they are to you.",
+        "Once they accept it and choose which memory box on their list is you, your memory box opens for both of you. If you disconnect, access closes both ways."
+      ]
+    },
+    {
+      "q": "What are ideas?",
+      "a": [
+        "Thoughts, experiences or lessons you capture in seconds with a voice note or some text, in someone’s memory box or “Just for me”.",
+        "They’re private until you decide to share them, and you can stop sharing them. “Just for me” ideas can’t be shared until you choose a memory box for them. Later on, you can turn an idea into a memory or a capsule without losing it."
+      ]
+    },
+    {
+      "q": "What is “Idea for today”? Can I turn it off?",
+      "a": [
+        "It’s one question a day, on Home and in Ideas, to inspire you (the same one for everyone that day). With “Save my answer”, you answer it as an idea.",
+        "If you don’t want to see it, turn it off in Settings → Preferences → Daily questions."
+      ]
+    },
+    {
+      "q": "How does a time capsule work?",
+      "a": [
+        "You write a letter for someone, add up to 10 photos, videos or audios, choose the day and time it will open, and seal it.",
+        "Until then, all they see is a countdown, who left it for them and how many files there are. On the day, it opens and they can react and comment."
+      ]
+    },
+    {
+      "q": "How does the invitation to my child’s memory box work?",
+      "a": [
+        "Your child’s memory box is yours alone: no one can connect with it by @username, QR or request.",
+        "When the time comes, tap “Prepare their invitation” in their memory box: you’ll get a link and a code to share whenever you like. Whoever uses it creates their own account (once they meet their country’s age requirements) and is connected to that memory box. It works only once, and you can cancel it and create another."
+      ]
+    },
+    {
+      "q": "Can I change or delete a memory?",
+      "a": [
+        "Yes. Open the memory and use the menu to edit or delete it. Only the person who saved it can change it. Removing a person doesn’t delete your memories: it only removes the tag."
+      ]
+    },
+    {
+      "q": "How do I protect my account?",
+      "a": [
+        "In Settings → Account security you can change your password, turn on two-step verification (with Google Authenticator, Authy or another app) and see the devices where you’re logged in, so you can log out of any you don’t recognise."
+      ]
+    },
+    {
+      "q": "How do I delete my account?",
+      "a": [
+        "In Settings, at the bottom, tap “Delete account”. Your account and everything you’ve saved (memories, ideas, people, comments and reactions) will be deleted. This can’t be undone."
+      ]
+    }
+  ],
+  "respuestas-rapidas-sobre-como-funciona": "Quick answers about how Rehomi works."
+}

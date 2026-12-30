@@ -6,11 +6,13 @@ import BottomSheet from '../../components/BottomSheet'
 import Icon from '../../components/Icon'
 import { AppShell, ErrorBox, Field, PasswordInput, Spinner, TopBar } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
-import { formatDate } from '../../dates'
+import { formatDate, capital } from '../../dates'
 import { useApi } from '../../hooks'
 import PasswordChecklist from '../auth/PasswordChecklist'
 import { passwordOk } from '../auth/passwordRules'
 import { Fold, Switch } from './settingsKit'
+import { t } from '../../i18n/index.js'
+import Rich from '../../i18n/Rich'
 
 const PETROL = '#00777B'
 
@@ -18,11 +20,11 @@ const PETROL = '#00777B'
 function lastUsedText(iso) {
   const d = new Date(iso)
   const mins = Math.round((Date.now() - d) / 60000)
-  if (mins < 5) return 'Ahora'
-  if (mins < 60) return `Hace ${mins} min`
+  if (mins < 5) return t('ajustes:ahora')
+  if (mins < 60) return capital(t('comun:hace-min', { n: mins }))
   const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   const today = new Date()
-  if (d.toDateString() === today.toDateString()) return `Hoy · ${time}`
+  if (d.toDateString() === today.toDateString()) return t('ajustes:hoy-2', { time })
   return `${formatDate(d, { year: d.getFullYear() !== today.getFullYear() })} · ${time}`
 }
 
@@ -37,9 +39,9 @@ function ChangePassword() {
   async function submit(e) {
     e.preventDefault()
     setErr(''); setMsg('')
-    if (!pw.current) return setErr('Escribe tu contraseña actual.')
-    if (!passwordOk(pw.next)) return setErr('La nueva contraseña no cumple los requisitos.')
-    if (pw.next !== pw.repeat) return setErr('Las dos contraseñas nuevas no coinciden.')
+    if (!pw.current) return setErr(t('ajustes:escribe-tu-contrasena-actual'))
+    if (!passwordOk(pw.next)) return setErr(t('ajustes:la-nueva-contrasena-no-cumple-los'))
+    if (pw.next !== pw.repeat) return setErr(t('ajustes:las-dos-contrasenas-nuevas-no'))
     setBusy(true)
     try {
       const r = await api('/api/me/password', { method: 'POST', body: { current_password: pw.current, new_password: pw.next } })
@@ -53,18 +55,18 @@ function ChangePassword() {
     <form onSubmit={submit} noValidate className="stack">
       <ErrorBox error={err} />
       {msg && <div className="alert alert-ok" role="status">{msg}</div>}
-      <Field label="Contraseña actual" htmlFor="sp-cur">
-        <PasswordInput id="sp-cur" value={pw.current} onChange={set('current')} placeholder="Ingresa tu contraseña actual" />
+      <Field label={t('ajustes:contrasena-actual')} htmlFor="sp-cur">
+        <PasswordInput id="sp-cur" value={pw.current} onChange={set('current')} placeholder={t('ajustes:ingresa-tu-contrasena-actual')} />
       </Field>
-      <Field label="Nueva contraseña" htmlFor="sp-new">
-        <PasswordInput id="sp-new" autoComplete="new-password" value={pw.next} onChange={set('next')} placeholder="Crea una nueva contraseña" />
+      <Field label={t('ajustes:nueva-contrasena')} htmlFor="sp-new">
+        <PasswordInput id="sp-new" autoComplete="new-password" value={pw.next} onChange={set('next')} placeholder={t('ajustes:crea-una-nueva-contrasena')} />
         <PasswordChecklist password={pw.next} />
       </Field>
-      <Field label="Confirmar nueva contraseña" htmlFor="sp-rep">
-        <PasswordInput id="sp-rep" autoComplete="new-password" value={pw.repeat} onChange={set('repeat')} placeholder="Repite la nueva contraseña" />
+      <Field label={t('ajustes:confirmar-nueva-contrasena')} htmlFor="sp-rep">
+        <PasswordInput id="sp-rep" autoComplete="new-password" value={pw.repeat} onChange={set('repeat')} placeholder={t('ajustes:repite-la-nueva-contrasena')} />
       </Field>
-      <button className="btn btn-coral" disabled={busy}>{busy ? 'Guardando…' : 'Actualizar contraseña'}</button>
-      <p className="muted small">Al cambiarla se cerrará la sesión en tus otros dispositivos.</p>
+      <button className="btn btn-coral" disabled={busy}>{busy ? t('ajustes:guardando') : t('ajustes:actualizar-contrasena')}</button>
+      <p className="muted small">{t('ajustes:al-cambiarla-se-cerrara-la-sesion-en')}</p>
     </form>
   )
 }
@@ -72,10 +74,10 @@ function ChangePassword() {
 /** Los 8 códigos de recuperación: se ven una sola vez. Copiar y descargar en .txt. */
 function RecoveryCodes({ codes, onDone }) {
   const [copied, setCopied] = useState(false)
-  const text = `Rehomi · códigos de recuperación\nCada código sirve una sola vez.\n\n${codes.join('\n')}\n`
+  const text = t('ajustes:archivo-codigos', { codes: codes.join('\n') })
   const download = () => {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'rehomi-codigos-de-recuperacion.txt' })
+    const a = Object.assign(document.createElement('a'), { href: url, download: t('ajustes:nombre-archivo-codigos') })
     document.body.appendChild(a); a.click(); a.remove()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
@@ -85,16 +87,16 @@ function RecoveryCodes({ codes, onDone }) {
   return (
     <div className="stack">
       <p className="muted small">
-        Guárdalos en un lugar seguro. Si pierdes el móvil, podrás entrar con uno de ellos. <strong>Cada código sirve una sola vez y no los volverás a ver.</strong>
+        <Rich k="ajustes:guardalos-en-un-lugar-seguro-si" c={[<strong />]} />
       </p>
-      <ol className="recovery-codes" aria-label="Códigos de recuperación">
+      <ol className="recovery-codes" aria-label={t('ajustes:codigos-de-recuperacion')}>
         {codes.map((c) => <li key={c}><code>{c}</code></li>)}
       </ol>
       <div className="row-actions">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={download}><Icon name="download" size={18} /> Descargar</button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={copy}><Icon name={copied ? 'check' : 'copy'} size={18} /> {copied ? 'Copiados' : 'Copiar'}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={download}><Icon name="download" size={18} /> {t('ajustes:descargar')}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={copy}><Icon name={copied ? 'check' : 'copy'} size={18} /> {copied ? t('ajustes:copiados') : t('ajustes:copiar')}</button>
       </div>
-      <button type="button" className="btn btn-primary" onClick={onDone}>Ya los he guardado</button>
+      <button type="button" className="btn btn-primary" onClick={onDone}>{t('ajustes:ya-los-he-guardado')}</button>
     </div>
   )
 }
@@ -115,7 +117,7 @@ function EnableSheet({ onClose, onEnabled }) {
 
   async function enable(e) {
     e.preventDefault()
-    if (code.length !== 6) return setErr('Escribe los 6 números que ves en la app.')
+    if (code.length !== 6) return setErr(t('ajustes:escribe-los-6-numeros-que-ves-en-la'))
     setBusy(true); setErr('')
     try {
       const r = await api('/api/me/2fa/enable', { method: 'POST', body: { code } })
@@ -126,8 +128,8 @@ function EnableSheet({ onClose, onEnabled }) {
 
   if (codes) {
     return (
-      <BottomSheet title="Tus códigos de recuperación" onClose={onClose}>
-        <div className="alert alert-ok" role="status">Verificación en dos pasos activada.</div>
+      <BottomSheet title={t('ajustes:tus-codigos-de-recuperacion')} onClose={onClose}>
+        <div className="alert alert-ok" role="status">{t('ajustes:verificacion-en-dos-pasos-activada-2')}</div>
         <RecoveryCodes codes={codes} onDone={onClose} />
       </BottomSheet>
     )
@@ -135,27 +137,27 @@ function EnableSheet({ onClose, onEnabled }) {
 
   const keyText = setup?.secret.replace(/(.{4})/g, '$1 ').trim()
   return (
-    <BottomSheet title="Activar la verificación en dos pasos" onClose={onClose}>
+    <BottomSheet title={t('ajustes:activar-la-verificacion-en-dos-pasos')} onClose={onClose}>
       <ErrorBox error={err} />
       {!setup ? (!err && <Spinner />) : (
         <form onSubmit={enable} noValidate className="stack">
           <ol className="steps-list">
-            <li>Instala una app de autenticación, como <strong>Google Authenticator</strong> o <strong>Authy</strong>.</li>
-            <li>En la app, añade una cuenta y escanea este código.</li>
+            <li><Rich k="ajustes:instala-una-app-de-autenticacion-como" c={[<strong />, <strong />]} /></li>
+            <li>{t('ajustes:en-la-app-anade-una-cuenta-y-escanea')}</li>
           </ol>
           <div className="qr-box">
             <QRCodeSVG value={setup.otpauth_uri} size={200} level="M" fgColor={PETROL} bgColor="#ffffff" marginSize={2}
-              title="Código QR para tu app de autenticación" />
+              title={t('ajustes:codigo-qr-para-tu-app-de-autenticacion')} />
           </div>
           <button type="button" className="btn-text" aria-expanded={showKey} onClick={() => setShowKey(!showKey)}>
-            {showKey ? 'Ocultar la clave' : '¿No puedes escanearlo? Escribe la clave'}
+            {showKey ? t('ajustes:ocultar-la-clave') : t('ajustes:no-puedes-escanearlo-escribe-la-clave')}
           </button>
           {showKey && <p className="key-text"><code>{keyText}</code></p>}
-          <Field label="3. Escribe el código de 6 números que muestra la app" htmlFor="tf-code">
+          <Field label={t('ajustes:3-escribe-el-codigo-de-6-numeros-que')} htmlFor="tf-code">
             <input id="tf-code" ref={input} className="otp-input" inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code"
               maxLength={6} value={code} placeholder="000000" onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
           </Field>
-          <button className="btn btn-primary" disabled={busy}>{busy ? 'Comprobando…' : 'Activar'}</button>
+          <button className="btn btn-primary" disabled={busy}>{busy ? t('ajustes:comprobando') : t('ajustes:activar')}</button>
         </form>
       )}
     </BottomSheet>
@@ -170,7 +172,7 @@ function PasswordSheet({ title, text, action, danger, onClose, onConfirm }) {
   const [result, setResult] = useState(null)
   async function submit(e) {
     e.preventDefault()
-    if (!password) return setErr('Escribe tu contraseña.')
+    if (!password) return setErr(t('ajustes:escribe-tu-contrasena'))
     setBusy(true); setErr('')
     try { setResult(await onConfirm(password)) } catch (e2) { setErr(e2.message) } finally { setBusy(false) }
   }
@@ -180,8 +182,8 @@ function PasswordSheet({ title, text, action, danger, onClose, onConfirm }) {
         <form onSubmit={submit} noValidate className="stack">
           <p className="muted small">{text}</p>
           <ErrorBox error={err} />
-          <Field label="Tu contraseña" htmlFor="ps-pw"><PasswordInput id="ps-pw" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-          <button className={`btn ${danger ? 'btn-ghost danger' : 'btn-primary'}`} disabled={busy}>{busy ? 'Un momento…' : action}</button>
+          <Field label={t('ajustes:tu-contrasena')} htmlFor="ps-pw"><PasswordInput id="ps-pw" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+          <button className={`btn ${danger ? 'btn-ghost danger' : 'btn-primary'}`} disabled={busy}>{busy ? t('ajustes:un-momento') : action}</button>
         </form>
       )}
     </BottomSheet>
@@ -199,26 +201,26 @@ function TwoFactor() {
       <div className="set-row">
         <span className="set-icon round" aria-hidden="true"><Icon name="shield" size={22} /></span>
         <span className="set-text">
-          <strong id="tf-label">Verificación en dos pasos</strong>
-          <small id="tf-help">{on ? `Activada. Al entrar te pediremos el código de tu app.${info ? ` Te quedan ${info.recovery_codes_left} códigos de recuperación.` : ''}`
-            : 'Añade una capa extra de seguridad.'}</small>
+          <strong id="tf-label">{t('ajustes:verificacion-en-dos-pasos')}</strong>
+          <small id="tf-help">{on ? [t('ajustes:activada-al-entrar-te-pediremos-el'), info && t('ajustes:codigos-restantes', { count: info.recovery_codes_left })].filter(Boolean).join(' ')
+            : t('ajustes:anade-una-capa-extra-de-seguridad')}</small>
         </span>
         <Switch checked={on} labelledBy="tf-label" describedBy="tf-help" onChange={() => setSheet(on ? 'disable' : 'enable')} />
       </div>
       {on && (
         <div className="set-sub">
-          <button type="button" className="btn-text" onClick={() => setSheet('codes')}>Generar códigos de recuperación nuevos</button>
+          <button type="button" className="btn-text" onClick={() => setSheet('codes')}>{t('ajustes:generar-codigos-de-recuperacion-nuevos')}</button>
         </div>
       )}
       {sheet === 'enable' && <EnableSheet onClose={close} onEnabled={setUser} />}
       {sheet === 'disable' && (
-        <PasswordSheet title="Desactivar la verificación en dos pasos" action="Desactivar" danger
-          text="Tu cuenta quedará protegida solo con la contraseña. Tus códigos de recuperación dejarán de valer."
+        <PasswordSheet title={t('ajustes:desactivar-la-verificacion-en-dos')} action={t('ajustes:desactivar')} danger
+          text={t('ajustes:tu-cuenta-quedara-protegida-solo-con')}
           onClose={close} onConfirm={async (password) => { setUser(await api('/api/me/2fa/disable', { method: 'POST', body: { password } })); close() }} />
       )}
       {sheet === 'codes' && (
-        <PasswordSheet title="Códigos de recuperación nuevos" action="Generar códigos nuevos"
-          text="Los códigos que tenías dejarán de valer."
+        <PasswordSheet title={t('ajustes:codigos-de-recuperacion-nuevos')} action={t('ajustes:generar-codigos-nuevos')}
+          text={t('ajustes:los-codigos-que-tenias-dejaran-de')}
           onClose={close} onConfirm={(password) => api('/api/me/2fa/recovery-codes', { method: 'POST', body: { password } })} />
       )}
     </>
@@ -235,13 +237,13 @@ function Sessions() {
   async function close(s) {
     setErr(''); setMsg('')
     if (s.current) {
-      if (!confirm('Vas a cerrar la sesión en este dispositivo. ¿Continuar?')) return
+      if (!confirm(t('ajustes:vas-a-cerrar-la-sesion-en-este'))) return
     }
     try {
       await api(`/api/me/sessions/${s.id}`, { method: 'DELETE', invalidate: false })
       if (s.current) { logout(); navigate('/login', { replace: true }); return }
       setData((list) => list.filter((x) => x.id !== s.id))
-      setMsg(`Sesión cerrada en ${s.device}.`)
+      setMsg(t('ajustes:sesion-cerrada-en', { device: s.device }))
     } catch (e) { setErr(e.message) }
   }
 
@@ -261,8 +263,8 @@ function Sessions() {
       <ErrorBox error={err || error} />
       {msg && <div className="alert alert-ok" role="status">{msg}</div>}
       <table className="sessions-table">
-        <caption className="sr-only">Dispositivos con la sesión iniciada</caption>
-        <thead className="sr-only"><tr><th scope="col">Dispositivo</th><th scope="col">Último uso</th><th scope="col">Acción</th></tr></thead>
+        <caption className="sr-only">{t('ajustes:dispositivos-con-la-sesion-iniciada')}</caption>
+        <thead className="sr-only"><tr><th scope="col">{t('ajustes:dispositivo')}</th><th scope="col">{t('ajustes:ultimo-uso')}</th><th scope="col">{t('ajustes:accion')}</th></tr></thead>
         <tbody>
           {(sessions || []).map((s) => (
             <tr key={s.id}>
@@ -270,20 +272,20 @@ function Sessions() {
                 <span className="session-device">
                   <Icon name={/iphone|android|ipad/i.test(s.device || '') ? 'phone' : 'laptop'} size={20} />
                   <span>
-                    <strong>{s.device || 'Dispositivo'}</strong>
-                    {s.current && <span className="set-badge small">Este dispositivo</span>}
+                    <strong>{s.device || t('ajustes:dispositivo')}</strong>
+                    {s.current && <span className="set-badge small">{t('ajustes:este-dispositivo')}</span>}
                     {s.city && <small>{s.city}</small>}
                   </span>
                 </span>
               </th>
               <td><small>{lastUsedText(s.last_used_at)}</small></td>
               <td><button type="button" className="btn-text danger" onClick={() => close(s)}
-                aria-label={`Cerrar sesión en ${s.device}${s.current ? ' (este dispositivo)' : ''}`}>Cerrar sesión</button></td>
+                aria-label={s.current ? t('ajustes:cerrar-sesion-en-este-dispositivo', { device: s.device }) : t('ajustes:cerrar-sesion-en', { device: s.device })}>{t('ajustes:cerrar-sesion')}</button></td>
             </tr>
           ))}
         </tbody>
       </table>
-      {others > 0 && <button type="button" className="btn btn-ghost" onClick={closeOthers}>Cerrar todas las demás</button>}
+      {others > 0 && <button type="button" className="btn btn-ghost" onClick={closeOthers}>{t('ajustes:cerrar-todas-las-demas')}</button>}
     </div>
   )
 }
@@ -293,21 +295,20 @@ function Recovery() {
   return (
     <div className="stack recovery-help">
       <div>
-        <strong><Icon name="mail" size={18} /> Si olvidas tu contraseña</strong>
+        <strong><Icon name="mail" size={18} /> {t('ajustes:si-olvidas-tu-contrasena')}</strong>
         <p className="muted small">
-          En la pantalla de inicio de sesión toca <b>«¿Olvidaste tu contraseña?»</b>. Te enviaremos a <b>{user.email}</b> un código de
-          6 dígitos para crear una nueva; sirve una sola vez y caduca en 15 minutos. Al cambiarla se cierran todas tus sesiones.
+          <Rich k="ajustes:en-la-pantalla-de-inicio-de-sesion" v={{ email: user.email }} c={[<b />, <b />]} />
         </p>
       </div>
       <div>
-        <strong><Icon name="key" size={18} /> Si tienes la verificación en dos pasos y pierdes el móvil</strong>
+        <strong><Icon name="key" size={18} /> {t('ajustes:si-tienes-la-verificacion-en-dos-pasos')}</strong>
         <p className="muted small">
           {user.two_factor_enabled
-            ? 'Entra con uno de tus 8 códigos de recuperación (cada uno sirve una vez) y, desde aquí, genera códigos nuevos o vuelve a activar la verificación en el móvil nuevo.'
-            : 'Cuando la actives, guarda los 8 códigos de recuperación: te permitirán entrar sin el móvil.'}
+            ? t('ajustes:entra-con-uno-de-tus-8-codigos-de')
+            : t('ajustes:cuando-la-actives-guarda-los-8-codigos')}
         </p>
       </div>
-      <p className="muted small">¿Tu correo ya no es el mismo? Cámbialo en <Link to="/ajustes/datos">Datos personales</Link> para no perder el acceso.</p>
+      <p className="muted small"><Rich k="ajustes:tu-correo-ya-no-es-el-mismo-cambialo" c={[<Link to="/ajustes/datos" />]} /></p>
     </div>
   )
 }
@@ -316,24 +317,24 @@ function Recovery() {
 export default function AccountSecurity() {
   return (
     <AppShell>
-      <TopBar title="Seguridad de la cuenta" deco />
+      <TopBar title={t('ajustes:seguridad-de-la-cuenta')} deco />
       <div className="card set-list">
-        <Fold icon="lock" title="Cambiar contraseña" subtitle="Actualiza la contraseña de tu cuenta." defaultOpen>
+        <Fold icon="lock" title={t('ajustes:cambiar-contrasena')} subtitle={t('ajustes:actualiza-la-contrasena-de-tu-cuenta')} defaultOpen>
           <ChangePassword />
         </Fold>
       </div>
       <div className="card set-list">
         <TwoFactor />
-        <Fold icon="phone" title="Dispositivos y sesiones" subtitle="Revisa dónde has iniciado sesión y cierra el acceso si no lo reconoces.">
+        <Fold icon="phone" title={t('ajustes:dispositivos-y-sesiones')} subtitle={t('ajustes:revisa-donde-has-iniciado-sesion-y')}>
           <Sessions />
         </Fold>
-        <Fold icon="key" title="Recuperar tu cuenta" subtitle="Opciones para restablecer el acceso si olvidas tu contraseña.">
+        <Fold icon="key" title={t('ajustes:recuperar-tu-cuenta')} subtitle={t('ajustes:opciones-para-restablecer-el-acceso-si')}>
           <Recovery />
         </Fold>
       </div>
       <div className="private-note">
         <Icon name="shield" size={20} />
-        <span><strong>Mantén tu cuenta segura y tus recuerdos protegidos.</strong></span>
+        <span><strong>{t('ajustes:manten-tu-cuenta-segura-y-tus')}</strong></span>
       </div>
     </AppShell>
   )

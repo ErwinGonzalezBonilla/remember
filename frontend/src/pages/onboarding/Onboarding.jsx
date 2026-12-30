@@ -10,6 +10,7 @@ import { ChoiceStep, NameStep } from './PersonSteps'
 import MemoryStep from './MemoryStep'
 import { clearDraft, loadDraft, saveFile, saveState } from './draft'
 import { COUNTED, isInvite, nextStep, ownedBy, prevStep, skipStep, startStep } from './flow'
+import { t } from '../../i18n/index.js'
 
 /*
  * Registro nuevo según el Manual Maestro (pantallas 1 a 12). El orden y las reglas están en flow.js.
@@ -124,21 +125,21 @@ function Flow({ start }) {
       {!['welcome', 'resume', 'sync', 'profile'].includes(step) && (
         <div className="ob-top">
           {prev || invited ? (
-            <button type="button" className="icon-btn ob-back" aria-label="Volver al paso anterior"
+            <button type="button" className="icon-btn ob-back" aria-label={t('registro:volver-al-paso-anterior')}
               onClick={() => (prev ? go(prev) : navigate(draft.next))}>
               <Icon name="back" />
             </button>
           ) : <span />}
           {counted > 0 ? (
             <div className="ob-step">
-              <span aria-hidden="true">Paso {counted} de {COUNTED.length}</span>
-              <div className="ob-progress" role="progressbar" aria-label={`Paso ${counted} de ${COUNTED.length}`}
+              <span aria-hidden="true">{t('registro:paso-de', { n: counted, total: COUNTED.length })}</span>
+              <div className="ob-progress" role="progressbar" aria-label={t('registro:paso-de', { n: counted, total: COUNTED.length })}
                 aria-valuemin={1} aria-valuemax={COUNTED.length} aria-valuenow={counted}>
                 <span style={{ width: `${(counted / COUNTED.length) * 100}%` }} />
               </div>
             </div>
           ) : <span />}
-          {canSkip ? <button type="button" className="ob-skip" onClick={skip}>Omitir</button> : <span />}
+          {canSkip ? <button type="button" className="ob-skip" onClick={skip}>{t('registro:omitir')}</button> : <span />}
         </div>
       )}
       <main className="ob-body" key={step}>{steps[step]()}</main>

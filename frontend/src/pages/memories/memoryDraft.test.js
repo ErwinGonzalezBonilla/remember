@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { canRetry, hasChanges, onBack, overall } from './memoryDraft.js'
+import { useTestLanguage } from '../../i18n/testing.js'
+
+await useTestLanguage('es')
 
 const start = { form: { title: '', description: '', location: '', happened_on: '2026-12-30', milestone: '' }, tagged: [3] }
 const now = (changes = {}) => ({ form: { ...start.form, ...changes.form }, tagged: changes.tagged || [3], album: changes.album || [],

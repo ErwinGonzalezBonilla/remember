@@ -12,6 +12,7 @@ from fastapi import Request
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from .i18n import tr
 from .models import User, UserSession
 from .security import create_access_token
 
@@ -59,6 +60,17 @@ def device_label(user_agent: str | None) -> str:
     else:
         browser = "Navegador"
     return f"{browser} en {system}" if system else browser
+
+
+def device_text(device: str | None) -> str | None:
+    """Se guarda en español ("Safari en iPhone") y se enseña en el idioma de quien lo mira."""
+    if not device:
+        return device
+    if device == "Dispositivo desconocido":
+        return tr("errores.dispositivo-desconocido")
+    browser, _, system = device.partition(" en ")
+    browser = tr("errores.navegador") if browser == "Navegador" else browser
+    return tr("errores.navegador-en", browser=browser, system=system) if system else browser
 
 
 def approximate_city(request: Request | None) -> str | None:

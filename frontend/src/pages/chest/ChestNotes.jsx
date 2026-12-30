@@ -8,6 +8,7 @@ import { MemoryThumb } from '../memories/MemoryCard'
 import { useChestPerson } from './ChestPages'
 import { ChestBar, DateBlock, Fold, PeriodSwitch, TwoTabs, groupByPeriod, usePeriod } from './chestKit'
 import { memoryDate } from './chestUtils'
+import { t } from '../../i18n/index.js'
 
 const PREVIEW = 110
 const preview = (t = '') => (t.length > PREVIEW ? `${t.slice(0, PREVIEW).trimEnd()}…` : t)
@@ -37,12 +38,12 @@ function lettersAndNotes(capsules, ideas) {
   const letters = capsules ? [...capsules.sent, ...capsules.received].filter((c) => c.message && !c.locked).map((c) => ({
     key: `c${c.id}`, to: `/capsula/${c.id}`, icon: 'mail', tone: c.is_author ? 'tone-coral' : 'tone-teal', title: c.title,
     date: new Date(c.status === 'open' ? c.open_at : c.sealed_at || c.created_at),
-    meta: c.status === 'draft' ? 'Borrador de cápsula' : c.status === 'sealed' ? 'Cápsula sellada' : 'Carta de una cápsula',
+    meta: c.status === 'draft' ? t('cofre:borrador-de-capsula') : c.status === 'sealed' ? t('cofre:capsula-sellada') : t('cofre:carta-de-una-capsula'),
   })) : []
   const notes = ideas ? ideas.filter((i) => i.text).map((i) => ({
     key: `i${i.id}`, to: `/idea/${i.id}`, icon: 'note', tone: 'tone-lavender',
     title: i.text.split('\n')[0].slice(0, 80), date: new Date(i.shared_at || i.created_at),
-    meta: i.mine ? 'Nota compartida' : `Nota de ${i.author_name.split(' ')[0]}`,
+    meta: i.mine ? t('cofre:nota-compartida') : t('cofre:nota-de', { name: i.author_name.split(' ')[0] }),
   })) : []
   return [...letters, ...notes]
 }
@@ -79,10 +80,10 @@ export function ChestNotes() {
 
   return (
     <AppShell>
-      <ChestBar title={`Notas con ${name}`} addTo={createTo}
-        addLabel={isDiary ? `Escribir en el diario de ${name}` : `Escribir una carta para ${name}`} />
-      <TwoTabs label="Tipo de notas" value={tab} onChange={setTab}
-        tabs={[{ key: 'diary', icon: 'book', label: 'Diario' }, { key: 'letters', icon: 'feather', label: 'Cartas y notas' }]} />
+      <ChestBar title={t('cofre:notas-con', { name })} addTo={createTo}
+        addLabel={isDiary ? t('cofre:escribir-en-el-diario-de', { name }) : t('cofre:escribir-una-carta-para', { name })} />
+      <TwoTabs label={t('cofre:tipo-de-notas')} value={tab} onChange={setTab}
+        tabs={[{ key: 'diary', icon: 'book', label: t('cofre:diario') }, { key: 'letters', icon: 'feather', label: t('cofre:cartas-y-notas') }]} />
       <PeriodSwitch value={period} onChange={setPeriod} />
 
       {isDiary ? (
@@ -90,17 +91,17 @@ export function ChestNotes() {
           <section className="diary-hero">
             <span className="diary-hero-icon" aria-hidden="true"><Icon name="book" size={26} /></span>
             <div>
-              <h2>Diario de {name}</h2>
-              <p>Un espacio para escribir pensamientos, emociones y momentos del día a día.</p>
+              <h2>{t('cofre:diario-de', { name })}</h2>
+              <p>{t('cofre:un-espacio-para-escribir-pensamientos')}</p>
             </div>
             <Notebook className="diary-hero-illus" />
           </section>
           <ErrorBox error={diaryError} />
           {!diary && !diaryError && <Spinner />}
           {diary && !diary.length && (
-            <EmptyState icon="book" title="El diario está en blanco"
-              text={`Escribe lo que ha pasado hoy, lo que sientes o lo que no quieres olvidar de ${name}.`}
-              action={<Link to={createTo} className="btn btn-primary">Escribir la primera nota</Link>} />
+            <EmptyState icon="book" title={t('cofre:el-diario-esta-en-blanco')}
+              text={t('cofre:escribe-lo-que-ha-pasado-hoy-lo-que', { name })}
+              action={<Link to={createTo} className="btn btn-primary">{t('cofre:escribir-la-primera-nota')}</Link>} />
           )}
           {diaryGroups.map((g) => (
             <Fold key={g.key} title={g.label}>
@@ -113,9 +114,9 @@ export function ChestNotes() {
           <ErrorBox error={capError || ideaError} />
           {!lettersReady && !capError && !ideaError && <Spinner />}
           {lettersReady && !letters.length && (
-            <EmptyState icon="mail" title="Aún no hay cartas ni notas"
-              text={`Aquí estarán las cartas de vuestras cápsulas y las notas que compartáis con ${name}.`}
-              action={<Link to={createTo} className="btn btn-primary">Escribir una carta</Link>} />
+            <EmptyState icon="mail" title={t('cofre:aun-no-hay-cartas-ni-notas')}
+              text={t('cofre:aqui-estaran-las-cartas-de-vuestras', { name })}
+              action={<Link to={createTo} className="btn btn-primary">{t('cofre:escribir-una-carta')}</Link>} />
           )}
           {letterGroups.map((g) => (
             <Fold key={g.key} title={g.label}>

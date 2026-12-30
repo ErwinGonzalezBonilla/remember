@@ -7,15 +7,17 @@ import { useApi } from '../../hooks'
 import { ChestBar, PeriodSwitch, TwoTabs, groupByPeriod, usePeriod } from '../chest/chestKit'
 import CapsuleCard from './CapsuleCard'
 import { isReady, remainingText } from './capsuleUtils'
+import { language, t } from '../../i18n/index.js'
+import Rich from '../../i18n/Rich'
 
-const STATUS = [['all', 'Todas'], ['sealed', 'Selladas'], ['open', 'Abiertas'], ['draft', 'Borradores']]
+const statusOptions = () => [['all', t('capsulas:todas')], ['sealed', t('capsulas:selladas')], ['open', t('capsulas:abiertas')], ['draft', t('capsulas:borradores')]]
 const plain = (s = '') => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 const time = (c) => new Date(c.open_at).getTime()
 
 /** Con quién es cada cápsula: quien te la dejó (Recibidas) o para quién es (Enviadas). */
 function connectionOf(c) {
   if (!c.is_author) return { key: `de:${c.author_id}`, name: c.author_name, photo: c.author_avatar }
-  if (!c.person) return { key: 'nadie', name: 'Sin destinatario', photo: null }
+  if (!c.person) return { key: 'nadie', name: t('capsulas:sin-destinatario'), photo: null }
   return { key: `para:${c.person.id}`, name: c.person.name, photo: c.person.photo_url }
 }
 
@@ -41,21 +43,17 @@ function buildGroups(list, now) {
   // Las que se pueden abrir ya, arriba; después, la que antes se abra.
   return groups.sort((a, b) => (b.ready > 0) - (a.ready > 0)
     || (a.next ? time(a.next) : Infinity) - (b.next ? time(b.next) : Infinity)
-    || a.name.localeCompare(b.name, 'es'))
+    || a.name.localeCompare(b.name, language()))
 }
 
 function summary(g, received) {
   const n = g.capsules.length
-  const count = `${n} ${n === 1 ? 'cápsula' : 'cápsulas'}`
-  if (g.ready) {
-    const what = received ? (g.ready === 1 ? '¡una ya se puede abrir!' : `${g.ready} listas para abrir`)
-      : (g.ready === 1 ? 'una ya se abrió' : `${g.ready} ya se abrieron`)
-    return `${count} · ${what}`
-  }
-  if (g.next) return `${count} · ${n === 1 ? 'se abre' : 'la próxima se abre'} ${remainingText(g.next.open_at)}`
+  const count = t('capsulas:n-capsulas', { count: n })
+  if (g.ready) return `${count} · ${t(received ? 'capsulas:listas-recibidas' : 'capsulas:listas-enviadas', { count: g.ready })}`
+  if (g.next) return `${count} · ${t(n === 1 ? 'capsulas:se-abre' : 'capsulas:la-proxima-se-abre', { when: remainingText(g.next.open_at) })}`
   const drafts = g.capsules.filter((c) => c.status === 'draft').length
-  if (drafts === n) return `${count} · en borrador`
-  return `${count} · ${n === 1 ? 'ya abierta' : 'ya abiertas'}`
+  if (drafts === n) return `${count} · ${t('capsulas:en-borrador')}`
+  return `${count} · ${t('capsulas:ya-abiertas', { count: n })}`
 }
 
 function FilterMenu({ status, onStatus, query, onQuery, options }) {
@@ -75,19 +73,19 @@ function FilterMenu({ status, onStatus, query, onQuery, options }) {
   return (
     <div className="cal-filter" ref={ref}>
       <button type="button" ref={button} className={`icon-btn ${active ? 'on' : ''}`} onClick={() => setOpen((o) => !o)}
-        aria-label="Filtrar cápsulas" aria-haspopup="dialog" aria-expanded={open}>
+        aria-label={t('capsulas:filtrar-capsulas')} aria-haspopup="dialog" aria-expanded={open}>
         <Icon name="sliders" />
         {active && <span className="cal-filter-dot" aria-hidden="true" />}
       </button>
       {open && (
-        <div className="cal-filter-menu capsule-filter-menu glass glass-thick" role="dialog" aria-label="Filtrar cápsulas">
+        <div className="cal-filter-menu capsule-filter-menu glass glass-thick" role="dialog" aria-label={t('capsulas:filtrar-capsulas')}>
           <label className="capsule-search">
             <Icon name="user" size={16} />
-            <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Buscar persona"
-              aria-label="Buscar persona por nombre" autoFocus />
+            <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder={t('capsulas:buscar-persona')}
+              aria-label={t('capsulas:buscar-persona-por-nombre')} autoFocus />
           </label>
-          <small className="capsule-filter-label">Estado</small>
-          <div role="radiogroup" aria-label="Estado">
+          <small className="capsule-filter-label">{t('capsulas:estado')}</small>
+          <div role="radiogroup" aria-label={t('capsulas:estado')}>
             {options.map(([id, label]) => (
               <button key={id} type="button" role="radio" aria-checked={status === id} onClick={() => onStatus(id)}>
                 <span>{label}</span>{status === id && <Icon name="check" size={16} />}
@@ -97,7 +95,7 @@ function FilterMenu({ status, onStatus, query, onQuery, options }) {
           {active && (
             <button type="button" className="capsule-filter-clear"
               onClick={() => { onStatus('all'); onQuery(''); setOpen(false); button.current?.focus() }}>
-              Quitar filtros
+              {t('capsulas:quitar-filtros')}
             </button>
           )}
         </div>
@@ -123,7 +121,7 @@ function Group({ g, open, onToggle, received, period }) {
       <button type="button" className="capsule-group-head" aria-expanded={open} aria-controls={id} onClick={onToggle}>
         <Avatar name={g.name} src={g.photo} size={46} />
         <span className="capsule-group-text">
-          <strong>{g.key === 'nadie' ? g.name : `${received ? 'De' : 'Para'} ${g.name}`}</strong>
+          <strong>{g.key === 'nadie' ? g.name : received ? t('capsulas:de-4', { name: g.name }) : t('capsulas:para', { name: g.name })}</strong>
           <small>{summary(g, received)}</small>
         </span>
         {g.ready > 0 && <span className="capsule-group-badge" aria-hidden="true"><Icon name="gift" size={16} /></span>}
@@ -151,7 +149,7 @@ export default function CapsulesPage({ person = null }) {
   const current = tab || (data?.received.length ? 'received' : 'sent')
   const received = current === 'received'
   const list = data?.[current] || []
-  const options = received ? STATUS.filter(([id]) => id !== 'draft') : STATUS
+  const options = received ? statusOptions().filter(([id]) => id !== 'draft') : statusOptions()
   const now = Date.now()
 
   const shown = status === 'all' ? list
@@ -170,22 +168,22 @@ export default function CapsulesPage({ person = null }) {
   return (
     <AppShell>
       {person
-        ? <ChestBar title="Cápsulas del tiempo" addTo={createTo} addLabel={`Crear una cápsula para ${name}`} />
-        : <TopBar title="Cápsulas del tiempo"
-            right={<Link to={createTo} className="icon-btn" aria-label="Crear una cápsula"><Icon name="plus" /></Link>} />}
+        ? <ChestBar title={t('capsulas:capsulas-del-tiempo')} addTo={createTo} addLabel={t('capsulas:crear-una-capsula-para', { name })} />
+        : <TopBar title={t('capsulas:capsulas-del-tiempo')}
+            right={<Link to={createTo} className="icon-btn" aria-label={t('capsulas:crear-una-capsula')}><Icon name="plus" /></Link>} />}
       {person && <PeriodSwitch value={period} onChange={setPeriod} />}
       <section className="capsule-hero">
         <span className="capsule-hero-icon"><Icon name="hourglass" size={24} /></span>
-        <h2>Un regalo para el futuro</h2>
-        <p>Guarda una carta, fotos, videos o audios y elige el día en que se abrirá. Hasta entonces, nadie podrá verla.</p>
+        <h2>{t('capsulas:un-regalo-para-el-futuro')}</h2>
+        <p>{t('capsulas:guarda-una-carta-fotos-videos-o-audios')}</p>
         <Jar className="capsule-hero-illus" />
-        <Link to={createTo} className="btn btn-coral"><Icon name="plus" size={18} /> Crear una cápsula</Link>
+        <Link to={createTo} className="btn btn-coral"><Icon name="plus" size={18} /> {t('capsulas:crear-una-capsula')}</Link>
       </section>
 
       <div className="capsule-tabs">
-        <TwoTabs label="Cápsulas" value={current} onChange={changeTab} tabs={[
-          { key: 'sent', icon: 'send', label: `Enviadas${data ? ` (${data.sent.length})` : ''}` },
-          { key: 'received', icon: 'inbox', label: `Recibidas${data ? ` (${data.received.length})` : ''}` },
+        <TwoTabs label={t('capsulas:capsulas')} value={current} onChange={changeTab} tabs={[
+          { key: 'sent', icon: 'send', label: t('capsulas:enviadas') + (data ? ` (${data.sent.length})` : '') },
+          { key: 'received', icon: 'inbox', label: t('capsulas:recibidas') + (data ? ` (${data.received.length})` : '') },
         ]} />
         {data && list.length > 0 && !person && (
           <FilterMenu status={status} onStatus={setStatus} query={query} onQuery={setQuery} options={options} />
@@ -196,19 +194,19 @@ export default function CapsulesPage({ person = null }) {
       {loading && !data && <Spinner />}
       {data && !list.length && (
         received
-          ? <EmptyState icon="gift" title="Aún no te han dejado ninguna"
+          ? <EmptyState icon="gift" title={t('capsulas:aun-no-te-han-dejado-ninguna')}
               text={person
-                ? (person.is_linked ? `Cuando ${name} selle una cápsula para ti, aparecerá aquí con su cuenta atrás.`
-                  : `${name} podrá dejarte cápsulas cuando se conecte contigo.`)
-                : 'Cuando alguien conectado contigo selle una cápsula para ti, aparecerá aquí con su cuenta atrás.'} />
-          : <EmptyState icon="lock" title="Todavía no has creado ninguna"
-              text="Una carta para su cumpleaños número 18, un audio para vuestro aniversario… Tú eliges cuándo se abre."
-              action={<Link to={createTo} className="btn btn-primary">Crear mi primera cápsula</Link>} />
+                ? (person.is_linked ? t('capsulas:cuando-selle-una-capsula-para-ti', { name })
+                  : t('capsulas:podra-dejarte-capsulas-cuando-se', { name }))
+                : t('capsulas:cuando-alguien-conectado-contigo-selle')} />
+          : <EmptyState icon="lock" title={t('capsulas:todavia-no-has-creado-ninguna')}
+              text={t('capsulas:una-carta-para-su-cumpleanos-numero-18')}
+              action={<Link to={createTo} className="btn btn-primary">{t('capsulas:crear-mi-primera-capsula')}</Link>} />
       )}
       {data && list.length > 0 && !groups.length && (
         <div className="capsule-none">
-          <p className="muted">Ninguna cápsula coincide con el filtro.</p>
-          <button type="button" className="btn-text" onClick={() => { setStatus('all'); setQuery('') }}>Quitar filtros</button>
+          <p className="muted">{t('capsulas:ninguna-capsula-coincide-con-el-filtro')}</p>
+          <button type="button" className="btn-text" onClick={() => { setStatus('all'); setQuery('') }}>{t('capsulas:quitar-filtros')}</button>
         </div>
       )}
       <div className="stack-sm" role="tabpanel" id={`panel-${current}`} aria-labelledby={`tab-${current}`}>
@@ -222,7 +220,7 @@ export default function CapsulesPage({ person = null }) {
 
       <aside className="private-note">
         <Icon name="shield" size={28} />
-        <p><strong>Espacio privado</strong> Solo la persona destinataria podrá abrirla, y solo cuando llegue el día.</p>
+        <p><Rich k="capsulas:espacio-privado-solo-la-persona" c={[<strong />]} /></p>
       </aside>
     </AppShell>
   )

@@ -1,5 +1,6 @@
 import { newKey } from '../../api/idempotency.js'
 import { personBody } from './flow.js'
+import { t } from '../../i18n/index.js'
 
 /** El recuerdo tenía un archivo, pero ya no está en este dispositivo: hay que elegirlo otra vez. */
 export class MissingFileError extends Error {}
@@ -51,7 +52,7 @@ export async function syncDraft({ state, file, api, uploadFile, videoPoster, sav
   if (!m?.confirmed || m.saved) return draft
 
   if (m.kind !== 'text' && !m.key) {
-    if (!file) throw new MissingFileError('El archivo de tu recuerdo ya no está en este dispositivo. Elígelo otra vez.')
+    if (!file) throw new MissingFileError(t('registro:el-archivo-de-tu-recuerdo-ya-no-esta'))
     const key = await step('upload', () => uploadFile(file, m.kind, (pct) => onProgress({ phase: 'upload', pct })))
     putMemory({ key })
     if (m.kind === 'video') {

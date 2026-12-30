@@ -1,6 +1,7 @@
 import Icon from '../components/Icon'
 import { parseDay } from '../components/ui'
 import { statusText } from './capsules/capsuleUtils'
+import { t } from '../i18n/index.js'
 
 /*
  * Lo que sale en el calendario:
@@ -12,18 +13,18 @@ import { statusText } from './capsules/capsuleUtils'
 
 export const TYPE_ORDER = ['birthday', 'special', 'capsule', 'memory']
 const MEMORY_ICON = { photo: 'camera', video: 'video', audio: 'mic', text: 'note' }
-const MEMORY_KIND = { photo: 'Foto', video: 'Video', audio: 'Audio', text: 'Nota' }
+const MEMORY_KIND = { get photo() { return t('calendario:foto') }, get video() { return t('calendario:video') }, get audio() { return t('calendario:audio') }, get text() { return t('calendario:nota') } }
 
 /** Cumpleaños y fechas especiales (sin año: se repiten cada año). */
 export function buildYearly(user, people) {
   const events = []
   if (user.birth_date) {
-    events.push({ key: 'me', type: 'birthday', iso: user.birth_date, me: true, label: 'Tu cumpleaños', to: '/perfil', name: user.full_name, photo: user.avatar_url })
+    events.push({ key: 'me', type: 'birthday', iso: user.birth_date, me: true, label: t('calendario:tu-cumpleanos'), to: '/perfil', name: user.full_name, photo: user.avatar_url })
   }
   for (const p of people || []) {
     const base = { name: p.name, photo: p.photo_url, to: `/personas/${p.id}` }
-    if (p.birth_date) events.push({ ...base, key: `b${p.id}`, type: 'birthday', iso: p.birth_date, label: 'Cumpleaños' })
-    if (p.special_date) events.push({ ...base, key: `s${p.id}`, type: 'special', iso: p.special_date, label: p.special_label || 'Fecha especial' })
+    if (p.birth_date) events.push({ ...base, key: `b${p.id}`, type: 'birthday', iso: p.birth_date, label: t('calendario:cumpleanos') })
+    if (p.special_date) events.push({ ...base, key: `s${p.id}`, type: 'special', iso: p.special_date, label: p.special_label || t('calendario:fecha-especial') })
   }
   return events
 }
@@ -33,9 +34,9 @@ export function buildDated(capsules, memories, me) {
   const events = []
   for (const c of [...(capsules?.received || []), ...(capsules?.sent || [])]) {
     const d = new Date(c.open_at)
-    const who = c.is_author ? (c.person ? `Para ${c.person.name}` : 'Sin destinatario') : `De ${c.author_name}`
+    const who = c.is_author ? (c.person ? t('calendario:para', { name: c.person.name }) : t('calendario:sin-destinatario')) : t('calendario:de', { name: c.author_name })
     events.push({
-      key: `c${c.id}`, type: 'capsule', status: c.status, label: 'Cápsula', name: c.title, to: `/capsula/${c.id}`,
+      key: `c${c.id}`, type: 'capsule', status: c.status, label: t('calendario:capsula'), name: c.title, to: `/capsula/${c.id}`,
       date: new Date(d.getFullYear(), d.getMonth(), d.getDate()),
       detail: `${who} · ${statusText(c)}`,
       who: c.is_author ? c.person?.name || c.title : c.author_name,
@@ -45,9 +46,9 @@ export function buildDated(capsules, memories, me) {
   for (const m of memories || []) {
     if (!m.happened_on) continue
     events.push({
-      key: `m${m.id}`, type: 'memory', kind: m.kind, label: 'Recuerdo', name: m.title, to: `/recuerdo/${m.id}`,
+      key: `m${m.id}`, type: 'memory', kind: m.kind, label: t('calendario:recuerdo'), name: m.title, to: `/recuerdo/${m.id}`,
       date: parseDay(m.happened_on),
-      detail: [MEMORY_KIND[m.kind], m.author_id !== me?.id && `guardado por ${m.author_name}`].filter(Boolean).join(' · '),
+      detail: [MEMORY_KIND[m.kind], m.author_id !== me?.id && t('calendario:guardado-por', { name: m.author_name })].filter(Boolean).join(' · '),
       who: m.title,
     })
   }

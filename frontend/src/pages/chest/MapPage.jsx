@@ -7,6 +7,7 @@ import Icon from '../../components/Icon'
 import { AppShell, EmptyState, ErrorBox, Spinner, TopBar, formatDate } from '../../components/ui'
 import { useApi } from '../../hooks'
 import { useChestPerson } from './ChestPages'
+import { t } from '../../i18n/index.js'
 
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
@@ -37,7 +38,7 @@ function LeafletMap({ points, onOpen }) {
     ro.observe(box.current)
     return () => { ro.disconnect(); map.remove() }
   }, [points, onOpen])
-  return <div ref={box} className="map-box" role="region" aria-label="Mapa de vuestros recuerdos" />
+  return <div ref={box} className="map-box" role="region" aria-label={t('cofre:mapa-de-vuestros-recuerdos')} />
 }
 
 /** Mapa del cofre: dónde ocurrieron los recuerdos compartidos. */
@@ -51,21 +52,21 @@ export default function MapPage() {
   const places = new Set(points?.map((p) => p.location.toLowerCase())).size
   return (
     <AppShell>
-      <TopBar title={`Mapa con ${name}`} />
+      <TopBar title={t('cofre:mapa-con', { name })} />
       <ErrorBox error={error} />
       {!points && !error && <Spinner />}
       {points && !points.length && (
-        <EmptyState icon="map" title="Aún no hay lugares"
-          text={`Cuando guardes un recuerdo con ${name} y escribas dónde fue, aparecerá aquí como un punto en el mapa.`}
-          action={<Link to={`/recuerdos/nuevo?persona=${id}`} className="btn btn-primary">Guardar un recuerdo</Link>} />
+        <EmptyState icon="map" title={t('cofre:aun-no-hay-lugares')}
+          text={t('cofre:cuando-guardes-un-recuerdo-con-y', { name })}
+          action={<Link to={`/recuerdos/nuevo?persona=${id}`} className="btn btn-primary">{t('cofre:guardar-un-recuerdo')}</Link>} />
       )}
       {points?.length > 0 && (
         <>
-          <p className="muted small">{points.length} {points.length === 1 ? 'recuerdo' : 'recuerdos'} en {places} {places === 1 ? 'lugar' : 'lugares'}. Toca un punto para abrirlo.</p>
+          <p className="muted small">{t('cofre:mapa-resumen', { memories: t('comun:n-recuerdos', { count: points.length }), places: t('cofre:n-lugares', { count: places }) })}</p>
           <LeafletMap points={points} onOpen={openRef.current} />
           {/* La misma información en lista: para el lector de pantalla y para quien prefiera no usar el mapa */}
           <section aria-labelledby="map-list-title">
-            <h2 id="map-list-title" className="chest-h2">Lugares</h2>
+            <h2 id="map-list-title" className="chest-h2">{t('cofre:lugares')}</h2>
             <ul className="map-list">
               {points.map((p) => (
                 <li key={p.memory_id}>

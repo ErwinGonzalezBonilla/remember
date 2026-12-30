@@ -7,6 +7,7 @@ from .chat import remove_user_chat
 from .ideas import remove_user_ideas
 from ..database import get_db
 from ..deps import get_current_user
+from ..i18n import tr
 from ..models import (ChestInvite, Comment, ConnectionRequest, EmailChange, IdempotencyKey, MediaFile, Memory, Notification, PasswordReset,
                       Person, PushSubscription, Reaction, RecoveryCode, Song, User, UserSession,
                       CollectionItem, LinkPreviewLog, RecommendationDismissal)
@@ -29,7 +30,7 @@ def update_me(data: UserUpdate, user: User = Depends(get_current_user), db: Sess
     user.full_name = data.full_name.strip()
     if data.username is not None and data.username != user.username:
         if db.scalar(select(User.id).where(User.username == data.username, User.id != user.id)):
-            raise HTTPException(409, f"El @{data.username} ya está en uso. Prueba con otro.")
+            raise HTTPException(409, tr("errores.usuario-en-uso", username=data.username))
         user.username = data.username
     user.bio = (data.bio or "").strip() or None
     user.birth_date = data.birth_date
@@ -95,15 +96,15 @@ def remove_avatar(user: User = Depends(get_current_user), db: Session = Depends(
 def change_password(data: ChangePasswordIn, request: Request, user: User = Depends(get_current_user),
                     db: Session = Depends(get_db)):
     """Cambia la contraseña y cierra todas las demás sesiones (este dispositivo sigue dentro)."""
-    check_password(user, data.current_password, db, "La contraseña actual no es correcta.")
+    check_password(user, data.current_password, db, tr("errores.la-contrasena-actual-no-es-correcta"))
     if data.current_password == data.new_password:
-        raise HTTPException(400, "La nueva contraseña tiene que ser distinta de la actual.")
+        raise HTTPException(400, tr("errores.la-nueva-contrasena-tiene-que-ser-distinta-de-la"))
     user.password_hash = hash_password(data.new_password)
     db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))   # un código pedido antes ya no vale
     current = request.state.session_id
     revoke_sessions(db, user, keep=current)
     db.commit()
-    out = {"message": "Contraseña actualizada. Hemos cerrado la sesión en tus otros dispositivos."}
+    out = {"message": tr("errores.contrasena-actualizada-hemos-cerrado-la-sesion")}
     if current is None:   # token antiguo (sin sesión): también ha caducado, así que este dispositivo recibe uno nuevo
         out["access_token"] = start_session(db, user, request)
     return out

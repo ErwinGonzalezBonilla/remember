@@ -4,6 +4,7 @@ from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import Session
 
 from .database import get_db
+from .i18n import tr
 from .models import Idea, Memory, MemoryTag, Person, User, UserSession
 from .security import decode_access_token
 from .sessions import touch
@@ -11,7 +12,7 @@ from .sessions import touch
 bearer = HTTPBearer(auto_error=False)
 
 
-EXPIRED = "Tu sesión ha caducado. Vuelve a iniciar sesión."
+EXPIRED = tr("errores.tu-sesion-ha-caducado-vuelve-a-iniciar-sesion")
 
 
 def get_current_user(
@@ -59,14 +60,14 @@ def get_visible_memory(memory_id: int, user: User, db: Session, options=()) -> M
     """404 (no 403) si no puedes verlo: ni siquiera revelamos que existe. `options`: lo que se carga en bloque."""
     memory = db.scalar(select(Memory).where(Memory.id == memory_id, visible_to(user)).options(*options))
     if not memory:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Recuerdo no encontrado.")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, tr("errores.recuerdo-no-encontrado"))
     return memory
 
 
 def get_own_person(person_id: int, user: User, db: Session) -> Person:
     person = db.get(Person, person_id)
     if not person or person.owner_id != user.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Persona no encontrada.")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, tr("errores.persona-no-encontrada"))
     return person
 
 
@@ -84,7 +85,7 @@ def get_visible_idea(idea_id: int, user: User, db: Session) -> Idea:
     """404 si no puedes verla: una idea privada ni siquiera existe para la otra persona."""
     idea = db.scalar(select(Idea).where(Idea.id == idea_id, idea_visible_to(user)))
     if not idea:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Idea no encontrada.")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, tr("errores.idea-no-encontrada"))
     return idea
 
 
@@ -92,5 +93,5 @@ def get_own_idea(idea_id: int, user: User, db: Session) -> Idea:
     """Solo su autor la cambia. A quien solo puede verla, 403; a cualquier otra persona, 404."""
     idea = get_visible_idea(idea_id, user, db)
     if idea.author_id != user.id:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo quien guardó esta idea puede cambiarla.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, tr("errores.solo-quien-guardo-esta-idea-puede-cambiarla"))
     return idea

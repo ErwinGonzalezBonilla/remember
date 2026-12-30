@@ -4,27 +4,20 @@
  * Sin React: se prueba con npm test (timezones.test.js).
  */
 import { formatLongDate } from './dates.js'
+import { exists, t } from './i18n/index.js'
 
 const FALLBACK = 'Europe/Madrid'
 export function localZone() {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || FALLBACK } catch { return FALLBACK }
 }
 
-/** Ciudades cuyo nombre en español no es el de la zona. La misma lista está en backend/app/routers/capsules.py */
-const CITIES = {
-  Mexico_City: 'Ciudad de México', New_York: 'Nueva York', Los_Angeles: 'Los Ángeles', London: 'Londres',
-  Bogota: 'Bogotá', Panama: 'Panamá', Sao_Paulo: 'São Paulo', Asuncion: 'Asunción', Havana: 'La Habana',
-  Paris: 'París', Rome: 'Roma', Berlin: 'Berlín', Brussels: 'Bruselas', Lisbon: 'Lisboa',
-  Zurich: 'Zúrich', Canary: 'Canarias', Santo_Domingo: 'Santo Domingo', Costa_Rica: 'Costa Rica',
-  Tokyo: 'Tokio', Moscow: 'Moscú', Athens: 'Atenas', Cairo: 'El Cairo', Warsaw: 'Varsovia', Copenhagen: 'Copenhague',
-  Stockholm: 'Estocolmo', Vienna: 'Viena', Prague: 'Praga', Istanbul: 'Estambul', Cancun: 'Cancún',
-}
-
 /** "Europe/Madrid" → "hora de Madrid" */
 export function zoneName(tz) {
-  if (!tz.includes('/') || tz.startsWith('Etc/')) return `hora ${tz.replace(/^Etc\//, '')}`
+  if (!tz.includes('/') || tz.startsWith('Etc/')) return t('comun:hora-zona', { zone: tz.replace(/^Etc\//, '') })
   const city = tz.split('/').at(-1)
-  return `hora de ${CITIES[city] || city.replaceAll('_', ' ')}`
+  // Las ciudades que cambian de nombre, en comun.json. La misma lista está en backend/app/i18n
+  const key = `comun:ciudad-${city.replaceAll('_', '-')}`
+  return t('comun:hora-de-ciudad', { city: exists(key) ? t(key) : city.replaceAll('_', ' ') })
 }
 
 const two = (n) => String(n).padStart(2, '0')
@@ -59,7 +52,7 @@ export function zonedInstant(date, time, tz) {
 /** "10 de diciembre de 2027 a las 9:00, hora de Madrid": como lo escribió quien creó la cápsula. */
 export function openingText(instant, tz) {
   const { date, time } = zonedParts(instant, tz)
-  return `${formatLongDate(date)} a las ${time.replace(/^0/, '')}, ${zoneName(tz)}`
+  return t('comun:fecha-hora-zona', { date: formatLongDate(date), time: time.replace(/^0/, ''), zone: zoneName(tz) })
 }
 
 /** Si quien mira está en otra zona con otra hora: "en tu zona, el 10 de diciembre de 2027 a las 3:00". Si no, "". */
@@ -67,5 +60,5 @@ export function yourTimeText(instant, tz, here = localZone()) {
   const a = zonedParts(instant, tz)
   const b = zonedParts(instant, here)
   if (a.date === b.date && a.time === b.time) return ''
-  return `en tu zona, el ${formatLongDate(b.date)} a las ${b.time.replace(/^0/, '')}`
+  return t('comun:en-tu-zona', { date: formatLongDate(b.date), time: b.time.replace(/^0/, '') })
 }

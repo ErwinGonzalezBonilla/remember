@@ -13,6 +13,7 @@ from .config import settings  # noqa: E402
 from . import localfiles, models  # noqa: F401 - registra todas las tablas antes de revisar la base de datos
 from .database import ensure_schema
 from .routers.collection import migrate_songs
+from .i18n import LanguageMiddleware, tr
 from .idempotency import IdempotencyMiddleware
 from .timing import TimingMiddleware
 from .routers import account, auth, capsules, chat, connect, ideas, invites, memories, notifications, people, push, recommendations, uploads, users, collection
@@ -32,31 +33,32 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Server-Timing"],
 )
+app.add_middleware(LanguageMiddleware)      # antes que la de idempotencia, que también contesta con textos
 # La última en añadirse es la más externa: mide la petición entera (Server-Timing y registro de las lentas)
 app.add_middleware(TimingMiddleware)
 
 
 @app.exception_handler(RequestValidationError)
 async def friendly_validation(_: Request, exc: RequestValidationError):
-    """Devuelve el primer error en español y claro, como pide el mapa de Login."""
+    """Devuelve el primer error claro y en el idioma de la persona."""
     err = exc.errors()[0]
     field = err["loc"][-1] if err.get("loc") else ""
-    msg = err.get("msg", "Datos no válidos.").removeprefix("Value error, ")
+    msg = err.get("msg", tr("errores.datos-no-validos")).removeprefix("Value error, ")
     kind = err.get("type", "")
     if field == "email":
-        msg = "Ingresa un correo electrónico válido."
+        msg = tr("errores.ingresa-un-correo-electronico-valido")
     elif kind == "missing":
-        msg = "Completa todos los campos obligatorios."
+        msg = tr("errores.completa-todos-los-campos-obligatorios")
     elif field == "full_name":
-        msg = "Escribe tu nombre completo (mínimo 2 caracteres)."
+        msg = tr("errores.escribe-tu-nombre-completo-minimo-2-caracteres")
     elif kind == "string_too_short":
-        msg = "Este campo no puede estar vacío."
+        msg = tr("errores.este-campo-no-puede-estar-vacio")
     elif kind == "string_too_long":
-        msg = f"El texto es demasiado largo (máximo {err.get('ctx', {}).get('max_length', '')} caracteres)."
+        msg = tr("errores.texto-largo", max=err.get("ctx", {}).get("max_length", ""))
     elif kind in ("date_from_datetime_parsing", "date_parsing"):
-        msg = "La fecha no es válida."
+        msg = tr("errores.la-fecha-no-es-valida")
     elif kind == "literal_error":
-        msg = "Elige una de las opciones disponibles."
+        msg = tr("errores.elige-una-de-las-opciones-disponibles")
     return JSONResponse(status_code=422, content={"detail": msg, "field": field})
 
 

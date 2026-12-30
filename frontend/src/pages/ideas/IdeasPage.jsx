@@ -12,6 +12,7 @@ import { questionOfDay } from './dailyQuestions'
 import IdeaCard from './IdeaCard'
 import { CATEGORIES, NO_CHEST } from './ideaUtils'
 import { useQuickIdea } from './QuickIdea'
+import { t } from '../../i18n/index.js'
 
 /** "Idea para hoy": la pregunta del día, igual para todo el mundo, con el botón para responderla. */
 function IdeaOfTheDay({ onAnswer }) {
@@ -19,10 +20,10 @@ function IdeaOfTheDay({ onAnswer }) {
   return (
     <section className="idea-today" aria-labelledby="idea-today-title">
       <div className="idea-today-text">
-        <h2 id="idea-today-title"><span className="idea-today-icon" aria-hidden="true"><Icon name="bulb" size={22} /></span> Idea para hoy</h2>
+        <h2 id="idea-today-title"><span className="idea-today-icon" aria-hidden="true"><Icon name="bulb" size={22} /></span> {t('ideas:idea-para-hoy')}</h2>
         <p>{question}</p>
         <button type="button" className="btn btn-coral" onClick={() => onAnswer({ question })} aria-haspopup="dialog">
-          Guardar mi respuesta
+          {t('ideas:guardar-mi-respuesta')}
         </button>
       </div>
       <Notebook className="idea-today-illus" />
@@ -64,30 +65,30 @@ export default function IdeasPage() {
 
   return (
     <AppShell>
-      <TopBar title="Ideas" deco
-        right={<button type="button" className="icon-btn" onClick={openIdea} aria-label="Guardar una idea"><Icon name="plus" /></button>} />
+      <TopBar title={t('ideas:ideas')} deco
+        right={<button type="button" className="icon-btn" onClick={openIdea} aria-label={t('ideas:guardar-una-idea')}><Icon name="plus" /></button>} />
 
-      <p className="idea-intro">Pensamientos, experiencias y enseñanzas que quieres conservar.</p>
+      <p className="idea-intro">{t('ideas:pensamientos-experiencias-y-ensenanzas')}</p>
 
       {/* Ajustes → Preferencias → Preguntas diarias (se guarda en el servidor) */}
       {user.daily_questions !== false && <IdeaOfTheDay onAnswer={openIdea} />}
 
       <div className="idea-saved-head">
-        <h2 id="mis-ideas">Mis ideas guardadas</h2>
-        {ideas && <span className="muted" aria-live="polite">{count} {count === 1 ? 'idea' : 'ideas'}</span>}
+        <h2 id="mis-ideas">{t('ideas:mis-ideas-guardadas')}</h2>
+        {ideas && <span className="muted" aria-live="polite">{t('comun:n-ideas', { count })}</span>}
       </div>
 
       <div className="idea-filters" role="search" aria-labelledby="mis-ideas">
         <label className="idea-search">
           <Icon name="search" size={18} className="muted" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar en tus ideas"
-            aria-label="Buscar en tus ideas" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('ideas:buscar-en-tus-ideas')}
+            aria-label={t('ideas:buscar-en-tus-ideas')} />
         </label>
         {people?.length > 0 && (
-          <div className="chips scroll" role="group" aria-label="Filtrar por persona">
-            <button type="button" className={`chip ${!person ? 'active' : ''}`} aria-pressed={!person} onClick={() => setPerson(null)}>Todos</button>
+          <div className="chips scroll" role="group" aria-label={t('ideas:filtrar-por-persona')}>
+            <button type="button" className={`chip ${!person ? 'active' : ''}`} aria-pressed={!person} onClick={() => setPerson(null)}>{t('ideas:todos')}</button>
             <button type="button" className={`chip ${person === NO_CHEST ? 'active' : ''}`} aria-pressed={person === NO_CHEST}
-              onClick={() => setPerson(person === NO_CHEST ? null : NO_CHEST)}><Icon name="lock" size={15} /> Solo para mí</button>
+              onClick={() => setPerson(person === NO_CHEST ? null : NO_CHEST)}><Icon name="lock" size={15} /> {t('ideas:solo-para-mi')}</button>
             {people.map((p) => (
               <button type="button" key={p.id} className={`chip with-avatar ${person === p.id ? 'active' : ''}`}
                 aria-pressed={person === p.id} onClick={() => setPerson(person === p.id ? null : p.id)}>
@@ -96,7 +97,7 @@ export default function IdeasPage() {
             ))}
           </div>
         )}
-        <div className="chips scroll" role="group" aria-label="Filtrar por categoría">
+        <div className="chips scroll" role="group" aria-label={t('ideas:filtrar-por-categoria')}>
           {CATEGORIES.map((c) => (
             <button type="button" key={c} className={`chip ${category === c ? 'active' : ''}`} aria-pressed={category === c}
               onClick={() => setCategory(category === c ? '' : c)}>{c}</button>
@@ -107,10 +108,10 @@ export default function IdeasPage() {
       <ErrorBox error={error} />
       {loading && !ideas && <Spinner />}
       {ideas && !ideas.length && (filtered
-        ? <p className="muted center">No hay ideas con estos filtros.</p>
-        : <EmptyState icon="bulb" title="Aún no has guardado ideas"
-            text="Graba en segundos lo que piensas, lo que aprendiste o lo que quieres enseñar algún día."
-            action={<button type="button" className="btn btn-primary" onClick={openIdea}><Icon name="mic" size={18} /> Guardar una idea</button>} />)}
+        ? <p className="muted center">{t('ideas:no-hay-ideas-con-estos-filtros')}</p>
+        : <EmptyState icon="bulb" title={t('ideas:aun-no-has-guardado-ideas')}
+            text={t('ideas:graba-en-segundos-lo-que-piensas-lo')}
+            action={<button type="button" className="btn btn-primary" onClick={openIdea}><Icon name="mic" size={18} /> {t('ideas:guardar-una-idea')}</button>} />)}
       {ideas?.length > 0 && (
         <ul className="idea-list" aria-labelledby="mis-ideas">
           {ideas.map((i) => <li key={i.id}><IdeaCard idea={i} /></li>)}
@@ -134,15 +135,15 @@ export function ChestIdeas() {
   const groups = ideas ? groupByPeriod(ideas, (i) => new Date(i.shared_at || i.created_at), period) : []
   return (
     <AppShell>
-      <ChestBar title={`Ideas con ${name}`} onAdd={openIdea} addLabel={`Guardar una idea para ${name}`} />
+      <ChestBar title={t('ideas:ideas-con', { name })} onAdd={openIdea} addLabel={t('ideas:guardar-una-idea-para', { name })} />
       <PeriodSwitch value={period} onChange={setPeriod} />
       <ErrorBox error={error} />
       {!ideas && !error && <Spinner />}
       {ideas && !ideas.length && (
-        <EmptyState icon="bulb" title="Sin ideas compartidas" text="Guarda una idea para más adelante: es solo tuya hasta que decidas compartirla, y entonces aparecerá aquí."
+        <EmptyState icon="bulb" title={t('ideas:sin-ideas-compartidas')} text={t('ideas:guarda-una-idea-para-mas-adelante-es')}
           action={<>
-            <button type="button" className="btn btn-primary" onClick={openIdea}><Icon name="bulb" size={18} /> Guardar una idea</button>
-            <Link to="/ideas" className="btn btn-ghost">Ver mis ideas</Link>
+            <button type="button" className="btn btn-primary" onClick={openIdea}><Icon name="bulb" size={18} /> {t('ideas:guardar-una-idea')}</button>
+            <Link to="/ideas" className="btn btn-ghost">{t('ideas:ver-mis-ideas')}</Link>
           </>} />
       )}
       {groups.map((g) => (
@@ -150,7 +151,7 @@ export function ChestIdeas() {
           <ul className="idea-list">{g.items.map((i) => <li key={i.id}><IdeaCard idea={i} /></li>)}</ul>
         </Fold>
       ))}
-      {ideas?.length > 0 && <Link to="/ideas" className="create-more center-link"><Icon name="bulb" size={18} /> Ver mis ideas</Link>}
+      {ideas?.length > 0 && <Link to="/ideas" className="create-more center-link"><Icon name="bulb" size={18} /> {t('ideas:ver-mis-ideas')}</Link>}
       {ideaSheet}
       {toast}
     </AppShell>

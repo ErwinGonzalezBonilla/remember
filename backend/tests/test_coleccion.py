@@ -9,6 +9,7 @@ from test_flujo import ADULT, add_person, client, connect_users, register, save
 
 from app import linkpreview as lp
 from app import recommendations as rec
+from app.i18n import tr
 
 
 # ---------- Red simulada ----------
@@ -329,11 +330,11 @@ def test_regla_preguntas():
     r = rec.questions(ctx(relation="pareja"))
     assert len(r) == 2 and all(x.question and x.to is None and x.cta == "Responder" for x in r)
     assert all("{name}" not in x.title for x in r)
-    assert all(x.title in [q.format(name="Allison") for q in rec.QUESTIONS["pareja"]] for x in r)
+    assert all(x.title in [tr(f"preguntas.pareja-{i}", name="Allison") for i in range(rec.PER_BANK)] for x in r)
     # Una pregunta ya respondida como idea en este cofre no vuelve a salir
     r2 = rec.questions(ctx(asked={r[0].title}, relation="pareja"))
     assert r[0].title not in [x.title for x in r2] and len(r2) == 2
-    assert rec.questions(ctx(relation="otro"))[0].title in [q.format(name="Allison") for q in rec.GENERAL]
+    assert rec.questions(ctx(relation="otro"))[0].title in [tr(f"preguntas.general-{i}", name="Allison") for i in range(rec.PER_BANK)]
 
 
 def test_claves_validas_para_la_url():

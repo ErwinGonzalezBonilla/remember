@@ -9,6 +9,7 @@ import { downloadItem } from '../memories/share'
 import { useChestPerson } from './ChestPages'
 import { ChestBar, Fold, PeriodSwitch, groupByPeriod, usePeriod } from './chestKit'
 import { memoryDate } from './chestUtils'
+import { t } from '../../i18n/index.js'
 
 const isHighlight = (it) => it.starred || !!it.milestone
 
@@ -40,18 +41,18 @@ export function ChestGallery({ kind }) {
   const groups = items ? groupByPeriod(items, (it) => parseDay(it.happened_on), period) : []
   return (
     <AppShell>
-      <ChestBar title={photo ? `Fotos con ${name}` : `Videos con ${name}`} addTo={createTo}
-        addLabel={photo ? `Guardar una foto con ${name}` : `Guardar un video con ${name}`} />
+      <ChestBar title={photo ? t('cofre:fotos-con', { name }) : t('cofre:videos-con', { name })} addTo={createTo}
+        addLabel={photo ? t('cofre:guardar-una-foto-con', { name }) : t('cofre:guardar-un-video-con', { name })} />
       <PeriodSwitch value={period} onChange={setPeriod} />
       <ErrorBox error={error} />
       {!items && !error && <Spinner />}
       {items && !items.length && (
-        <EmptyState icon={photo ? 'camera' : 'video'} title={photo ? 'Aún no hay fotos' : 'Aún no hay videos'}
-          text={`${photo ? 'Las fotos' : 'Los videos'} de los recuerdos que compartís con ${name} aparecerán aquí.`}
-          action={<Link to={createTo} className="btn btn-primary">{photo ? 'Guardar una foto' : 'Guardar un video'}</Link>} />
+        <EmptyState icon={photo ? 'camera' : 'video'} title={photo ? t('cofre:aun-no-hay-fotos') : t('cofre:aun-no-hay-videos')}
+          text={photo ? t('cofre:las-fotos-de-los-recuerdos-que', { name }) : t('cofre:los-videos-de-los-recuerdos-que', { name })}
+          action={<Link to={createTo} className="btn btn-primary">{photo ? t('cofre:guardar-una-foto') : t('cofre:guardar-un-video')}</Link>} />
       )}
       {highlights.length > 0 && (
-        <Fold tone="highlight" title="Momentos destacados" count={highlights.length}>
+        <Fold tone="highlight" title={t('cofre:momentos-destacados')} count={highlights.length}>
           <ul className="media-strip">
             {highlights.map((it, i) => <li key={`${it.memory_id}-${it.position}-${i}`}><MediaTile it={it} photo={photo} /></li>)}
           </ul>
@@ -88,14 +89,14 @@ function AudioRow({ m, index }) {
       </Link>
       <audio {...audioProps} />
       <button type="button" className={`audio-play ${on ? 'on' : ''} ${loading ? 'is-loading' : ''}`} onClick={toggle} aria-busy={loading || undefined}
-        aria-label={on ? `Pausar «${m.title}»` : `Escuchar «${m.title}»`}>
+        aria-label={on ? t('cofre:pausar', { title: m.title }) : t('cofre:escuchar', { title: m.title })}>
         <Icon name={on ? 'pause' : 'play'} size={18} filled />
       </button>
-      <IOSMenu align="right" label={`Opciones de «${m.title}»`} items={[
-        { label: 'Ver el recuerdo', icon: 'chevron', onSelect: () => navigate(`/recuerdo/${m.id}`) },
-        { label: 'Descargar', icon: 'download', onSelect: () => downloadItem({ url: m.media_url, kind: 'audio' }, m, 0) },
+      <IOSMenu align="right" label={t('cofre:opciones-de', { title: m.title })} items={[
+        { label: t('cofre:ver-el-recuerdo'), icon: 'chevron', onSelect: () => navigate(`/recuerdo/${m.id}`) },
+        { label: t('cofre:descargar'), icon: 'download', onSelect: () => downloadItem({ url: m.media_url, kind: 'audio' }, m, 0) },
       ]}>
-        {(props) => <button type="button" className="icon-btn audio-more" aria-label={`Más opciones de «${m.title}»`} {...props}><Icon name="more" /></button>}
+        {(props) => <button type="button" className="icon-btn audio-more" aria-label={t('cofre:mas-opciones-de', { title: m.title })} {...props}><Icon name="more" /></button>}
       </IOSMenu>
       {error && <small className="clip-error" role="alert">{error}</small>}
     </li>
@@ -114,17 +115,17 @@ export function ChestAudios() {
   const row = (m, i) => <AudioRow key={m.id} m={m} index={i} />
   return (
     <AppShell>
-      <ChestBar title={`Audios con ${name}`} addTo={createTo} addLabel={`Grabar un audio para ${name}`} />
+      <ChestBar title={t('cofre:audios-con', { name })} addTo={createTo} addLabel={t('cofre:grabar-un-audio-para', { name })} />
       <PeriodSwitch value={period} onChange={setPeriod} />
       <ErrorBox error={error} />
       {!audios && !error && <Spinner />}
       {audios && !audios.length && (
-        <EmptyState icon="mic" title="Aún no hay audios"
-          text={`Tu voz contando una historia, una canción o unas palabras para ${name}.`}
-          action={<Link to={createTo} className="btn btn-primary">Grabar un audio</Link>} />
+        <EmptyState icon="mic" title={t('cofre:aun-no-hay-audios')}
+          text={t('cofre:tu-voz-contando-una-historia-una', { name })}
+          action={<Link to={createTo} className="btn btn-primary">{t('cofre:grabar-un-audio')}</Link>} />
       )}
       {highlights.length > 0 && (
-        <Fold tone="highlight" icon="mic" title="Audios destacados" count={highlights.length}>
+        <Fold tone="highlight" icon="mic" title={t('cofre:audios-destacados')} count={highlights.length}>
           <ul className="audio-list in-highlight">{highlights.map(row)}</ul>
         </Fold>
       )}

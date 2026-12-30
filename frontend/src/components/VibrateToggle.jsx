@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { buzz, setVibrateEnabled, vibrateEnabled } from '../vibration'
 import Icon from './Icon'
+import { t } from '../i18n/index.js'
 
 /** Ajustes → "Vibrar con las notificaciones" (en este móvil; activado por defecto). `row`: fila de la lista de Ajustes. */
 export default function VibrateToggle({ row = false }) {
@@ -20,10 +21,10 @@ export default function VibrateToggle({ row = false }) {
       {row ? <span className="set-icon" aria-hidden="true"><Icon name="wave" size={22} /></span>
         : <span className="hl-icon"><Icon name="bell" size={20} /></span>}
       <span className={row ? 'set-text' : 'push-text'}>
-        <strong id={labelId}>{row ? 'Vibración' : 'Vibrar con las notificaciones'}</strong>
+        <strong id={labelId}>{row ? t('ajustes:vibracion') : t('ajustes:vibrar-con-las-notificaciones')}</strong>
         <small id={helpId}>
-          {row ? 'Vibrar al recibir un aviso. En iPhone depende de Ajustes → Notificaciones → Rehomi → Sonidos.'
-            : 'En iPhone, la vibración depende de Ajustes → Notificaciones → Rehomi → Sonidos. Añade Rehomi a la pantalla de inicio para recibir avisos.'}
+          {row ? t('ajustes:vibrar-al-recibir-un-aviso-en-iphone')
+            : t('ajustes:en-iphone-la-vibracion-depende-de')}
         </small>
       </span>
       <button type="button" role="switch" aria-checked={on} aria-labelledby={labelId} aria-describedby={helpId}

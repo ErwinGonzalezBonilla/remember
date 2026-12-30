@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import Logo from '../../components/Logo'
+import { t } from '../../i18n/index.js'
 
 /** Onda de arena (decorativa). `line`: solo la franja que cruza por debajo del lema. */
 function Wave({ line = false }) {
@@ -35,13 +36,13 @@ export default function AuthLayout({ title, subtitle, hero = false, art, onBack,
   const back = onBack || (() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/registro')))
   return (
     <div className="auth">
-      <button type="button" className="icon-btn auth-back" onClick={back} aria-label="Volver"><Icon name="back" /></button>
+      <button type="button" className="icon-btn auth-back" onClick={back} aria-label={t('acceso:volver')}><Icon name="back" /></button>
       <header className="auth-brand">
         <Logo size={58} tagline={false} />
-        <p className="auth-claim">Guarda · Conecta · Comparte</p>
+        <p className="auth-claim">{t('acceso:guarda-conecta-comparte')}</p>
         {hero && (
           <p className="handwritten auth-hero">
-            Tu historia, en un solo lugar
+            {t('acceso:tu-historia-en-un-solo-lugar')}
             <svg viewBox="0 0 280 60" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 50c60-16 120-6 172-4 42 1 66-8 78-20" />
               <path d="M254 26c-20-10-22-24-12-25 6 0 10 4 11 9 2-6 7-10 13-8 9 3 4 16-12 24Z" />

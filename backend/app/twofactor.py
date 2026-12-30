@@ -14,6 +14,7 @@ from fastapi import HTTPException
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from .i18n import tr
 from .models import User
 from .security import decrypt, hash_recovery_code
 from .sessions import aware
@@ -30,7 +31,7 @@ def provisioning_uri(secret: str, user: User) -> str:
 def check_not_locked(user: User):
     if (user.two_factor_fails or 0) >= MAX_FAILS and user.two_factor_failed_at:
         if datetime.now(timezone.utc) - aware(user.two_factor_failed_at) < timedelta(minutes=LOCK_MINUTES):
-            raise HTTPException(429, f"Demasiados códigos incorrectos. Espera {LOCK_MINUTES} minutos y vuelve a intentarlo.")
+            raise HTTPException(429, tr("errores.demasiados-codigos", minutes=LOCK_MINUTES))
         user.two_factor_fails = 0
 
 

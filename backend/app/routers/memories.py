@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from ..i18n import msg, tr
 from ..later import Later, get_later
 from ..database import get_db
 from ..deps import get_current_user, get_own_person, get_visible_memory, visible_to
@@ -72,11 +73,11 @@ def _parse_media_keys(raw: str) -> list[MediaKeyIn]:
     try:
         items = TypeAdapter(list[MediaKeyIn]).validate_json(raw)
     except ValidationError:
-        raise HTTPException(422, "La lista de archivos no es válida.")
+        raise HTTPException(422, tr("errores.la-lista-de-archivos-no-es-valida"))
     if not items:
-        raise HTTPException(422, "Adjunta al menos una foto o un video.")
+        raise HTTPException(422, tr("errores.adjunta-al-menos-una-foto-o-un-video"))
     if len(items) > MEDIA_MAX:
-        raise HTTPException(422, f"Un recuerdo puede tener como mucho {MEDIA_MAX} fotos y videos.")
+        raise HTTPException(422, tr("errores.album-lleno", max=MEDIA_MAX))
     return items
 
 
@@ -118,7 +119,7 @@ def _own_people(person_ids: list[int], user: User, db: Session) -> list[Person]:
         return []
     people = db.scalars(select(Person).where(Person.id.in_(ids), Person.owner_id == user.id)).all()
     if len(people) != len(ids):
-        raise HTTPException(422, "Alguna de las personas etiquetadas no está en tu lista.")
+        raise HTTPException(422, tr("errores.alguna-de-las-personas-etiquetadas-no-esta-en-tu"))
     return list(people)
 
 
@@ -128,12 +129,12 @@ def _parse_ids(raw: str | None) -> list[int]:
     try:
         return [int(x) for x in raw.split(",") if x.strip()]
     except ValueError:
-        raise HTTPException(422, "Etiquetas no válidas.")
+        raise HTTPException(422, tr("errores.etiquetas-no-validas"))
 
 
 def _require_author(memory: Memory, user: User):
     if memory.author_id != user.id:
-        raise HTTPException(403, "Solo quien guardó este recuerdo puede cambiarlo.")
+        raise HTTPException(403, tr("errores.solo-quien-guardo-este-recuerdo-puede-cambiarlo"))
 
 
 def locate_memory(memory_id: int, location: str):
@@ -251,7 +252,7 @@ async def create_memory(
     db: Session = Depends(get_db),
 ):
     if kind not in KINDS:
-        raise HTTPException(422, "Tipo de recuerdo no válido.")
+        raise HTTPException(422, tr("errores.tipo-de-recuerdo-no-valido"))
     if kind == "audio":
         check_feature(user, "notas_de_voz")
     try:
@@ -265,12 +266,12 @@ async def create_memory(
         album = await _resolve_items(_parse_media_keys(media_keys), user)
     elif kind == "text":
         if not (description or "").strip():
-            raise HTTPException(422, "Escribe el texto de tu nota.")
+            raise HTTPException(422, tr("errores.escribe-el-texto-de-tu-nota"))
     elif kind == "audio" and idea_audio and not file and not media_key:
         media_url = idea_audio_for(idea_audio, user, db)   # la idea convertida en recuerdo (la idea se queda)
     else:
         if not file and not media_key:
-            raise HTTPException(422, "Adjunta el archivo del recuerdo.")
+            raise HTTPException(422, tr("errores.adjunta-el-archivo-del-recuerdo"))
         media_url = await media_from(file, media_key, user.id, kind, f"u{user.id}")
         if kind == "video":
             poster_url = await poster_from(poster_key, user.id)
@@ -360,7 +361,7 @@ def _album_memory(memory_id: int, user: User, db: Session) -> Memory:
     memory = get_visible_memory(memory_id, user, db)
     _require_author(memory, user)
     if memory.kind not in ALBUM_KINDS:
-        raise HTTPException(422, "Solo los recuerdos de fotos y videos tienen álbum.")
+        raise HTTPException(422, tr("errores.solo-los-recuerdos-de-fotos-y-videos-tienen"))
     if not memory.media and memory.media_url:  # recuerdo antiguo: su foto pasa a ser la primera fila
         memory.media.append(MemoryMedia(kind=memory.kind, url=memory.media_url, poster_url=memory.poster_url))
         db.flush()
@@ -379,7 +380,7 @@ async def add_media(memory_id: int, data: MediaAddIn, user: User = Depends(get_c
                     db: Session = Depends(get_db)):
     memory = _album_memory(memory_id, user, db)
     if len(memory.media) + len(data.items) > MEDIA_MAX:
-        raise HTTPException(422, f"Un recuerdo puede tener como mucho {MEDIA_MAX} fotos y videos.")
+        raise HTTPException(422, tr("errores.album-lleno", max=MEDIA_MAX))
     memory.media.extend(await _resolve_items(data.items, user))
     return _album_saved(memory, user, db)
 
@@ -389,9 +390,9 @@ def remove_media(memory_id: int, media_id: int, user: User = Depends(get_current
     memory = _album_memory(memory_id, user, db)
     item = next((m for m in memory.media if m.id == media_id), None)
     if not item:
-        raise HTTPException(404, "Esa foto no está en el recuerdo.")
+        raise HTTPException(404, tr("errores.esa-foto-no-esta-en-el-recuerdo"))
     if len(memory.media) == 1:
-        raise HTTPException(422, "El recuerdo necesita al menos una foto o un video.")
+        raise HTTPException(422, tr("errores.el-recuerdo-necesita-al-menos-una-foto-o-un"))
     memory.media.remove(item)
     return _album_saved(memory, user, db)
 
@@ -402,7 +403,7 @@ def reorder_media(memory_id: int, data: MediaOrderIn, user: User = Depends(get_c
     memory = _album_memory(memory_id, user, db)
     by_id = {m.id: m for m in memory.media}
     if len(data.ids) != len(by_id) or set(data.ids) != set(by_id):
-        raise HTTPException(422, "El orden debe incluir todas las fotos del recuerdo, una vez cada una.")
+        raise HTTPException(422, tr("errores.el-orden-debe-incluir-todas-las-fotos-del"))
     memory.media = [by_id[i] for i in data.ids]
     return _album_saved(memory, user, db)
 
@@ -428,8 +429,8 @@ def react(memory_id: int, data: ReactionIn, later: Later = Depends(get_later), u
         memory.reactions.append(Reaction(user_id=user.id, emoji=data.emoji))
     db.commit()
     if memory.author_id != user.id:
-        send_push(db, [memory.author_id], f"{user.full_name.split(' ')[0]} reaccionó {data.emoji} a tu recuerdo",
-                  f"«{memory.title}»", f"/recuerdo/{memory.id}", tag=f"reaction-{memory.id}", later=later)
+        send_push(db, [memory.author_id], msg("push.reaccion", name=user.full_name.split(" ")[0], emoji=data.emoji),
+                  msg("push.entre-comillas", text=memory.title), f"/recuerdo/{memory.id}", tag=f"reaction-{memory.id}", later=later)
     return to_out(memory, user)
 
 
@@ -452,7 +453,7 @@ def add_comment(memory_id: int, data: CommentIn, later: Later = Depends(get_late
     if data.parent_id is not None:
         parent = db.get(Comment, data.parent_id)
         if not parent or parent.memory_id != memory.id:
-            raise HTTPException(422, "Ese comentario no es de este recuerdo.")
+            raise HTTPException(422, tr("errores.ese-comentario-no-es-de-este-recuerdo"))
         if parent.parent_id:  # responder a una respuesta la cuelga del mismo comentario principal
             parent = db.get(Comment, parent.parent_id)
     memory.comments.append(Comment(author_id=user.id, body=data.body.strip(), parent_id=parent.id if parent else None))
@@ -466,9 +467,9 @@ def add_comment(memory_id: int, data: CommentIn, later: Later = Depends(get_late
 def delete_comment(comment_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     comment = db.get(Comment, comment_id)
     if not comment:
-        raise HTTPException(404, "Comentario no encontrado.")
+        raise HTTPException(404, tr("errores.comentario-no-encontrado"))
     memory = get_visible_memory(comment.memory_id, user, db)
     if comment.author_id != user.id and memory.author_id != user.id:
-        raise HTTPException(403, "No puedes eliminar este comentario.")
+        raise HTTPException(403, tr("errores.no-puedes-eliminar-este-comentario"))
     db.delete(comment)
     db.commit()

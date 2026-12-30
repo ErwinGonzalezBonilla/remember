@@ -3,29 +3,20 @@ import { Link } from 'react-router-dom'
 import { api, cache } from '../api/client'
 import ConnectionNotices from '../components/ConnectionNotices'
 import Icon from '../components/Icon'
+import Rich from '../i18n/Rich'
+import { timeAgo } from '../dates'
 import { AppShell, Avatar, EmptyState, ErrorBox, Spinner, TopBar } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks'
 import PushToggle from '../components/PushToggle'
+import { t } from '../i18n/index.js'
 
-const KIND = { photo: 'una foto', video: 'un video', audio: 'un audio', text: 'una nota' }
-
-export function timeAgo(iso) {
-  const s = Math.max(0, (Date.now() - new Date(iso)) / 1000)
-  if (s < 60) return 'ahora'
-  if (s < 3600) return `hace ${Math.floor(s / 60)} min`
-  if (s < 86400) return `hace ${Math.floor(s / 3600)} h`
-  const d = Math.floor(s / 86400)
-  return d === 1 ? 'ayer' : `hace ${d} días`
-}
 
 export function noticeText(n) {
-  const first = n.actor_name.split(' ')[0]
-  if (n.kind === 'comment') return <><b>{first}</b> comentó en <q>«{n.memory_title}»</q></>
-  if (n.kind === 'idea_shared') return <><b>{first}</b> compartió una idea contigo</>
-  if (n.kind === 'collection') return <><b>{first}</b> añadió a vuestra colección: <q>«{n.item_title}»</q></>
-  if (n.kind === 'reply') return <><b>{first}</b> respondió a tu comentario en <q>«{n.memory_title}»</q></>
-  return <><b>{first}</b> guardó {KIND[n.memory_kind] || 'un recuerdo'} contigo: <q>«{n.memory_title}»</q></>
+  const key = { comment: 'avisos:comento', idea_shared: 'avisos:compartio-idea', collection: 'avisos:anadio-coleccion', reply: 'avisos:respondio' }[n.kind]
+    || { photo: 'avisos:guardo-foto', video: 'avisos:guardo-video', audio: 'avisos:guardo-audio', text: 'avisos:guardo-nota' }[n.memory_kind]
+    || 'avisos:guardo-recuerdo'
+  return <Rich k={key} v={{ name: n.actor_name.split(' ')[0], title: n.kind === 'collection' ? n.item_title : n.memory_title }} c={[<b />, <q />]} />
 }
 
 /** El icono de cada notificación, junto a la foto de quien la causó. */
@@ -66,15 +57,15 @@ export default function Notifications() {
 
   return (
     <AppShell>
-      <TopBar title="Notificaciones" deco />
+      <TopBar title={t('avisos:notificaciones')} deco />
       <ConnectionNotices requests={requests} />
       <PushToggle />
       {(!user.avatar_url || !user.username) && (
         <Link to="/perfil" className="highlight profile-nudge">
           <span className="hl-icon"><Icon name={user.username ? 'camera' : 'user'} size={20} /></span>
           <span>
-            <strong>{user.username ? 'Completa tu perfil' : 'Elige tu @usuario'}</strong>
-            <small>{user.username ? 'Añade tu foto para que tus personas te reconozcan.' : 'Así tus personas podrán encontrarte y conectar contigo.'}</small>
+            <strong>{user.username ? t('avisos:completa-tu-perfil') : t('avisos:elige-tu-usuario')}</strong>
+            <small>{user.username ? t('avisos:anade-tu-foto-para-que-tus-personas-te') : t('avisos:asi-tus-personas-podran-encontrarte-y')}</small>
           </span>
           <Icon name="chevron" className="muted" />
         </Link>
@@ -82,8 +73,8 @@ export default function Notifications() {
       <ErrorBox error={error} />
       {loading && !data && <Spinner />}
       {data && !data.items.length && !waiting && (
-        <EmptyState icon="bell" title="Todavía no tienes notificaciones"
-          text="Cuando alguien guarde un recuerdo contigo, comente en uno vuestro, comparta una idea o añada algo a vuestra colección, te avisaremos aquí." />
+        <EmptyState icon="bell" title={t('avisos:todavia-no-tienes-notificaciones')}
+          text={t('avisos:cuando-alguien-guarde-un-recuerdo')} />
       )}
       {data?.items.length > 0 && (
         <div className="card list">
@@ -97,7 +88,7 @@ export default function Notifications() {
                 <span>{noticeText(n)}</span>
                 <small>{timeAgo(n.created_at)}</small>
               </span>
-              {fresh.has(n.id) && <span className="sr-only">Nueva</span>}
+              {fresh.has(n.id) && <span className="sr-only">{t('avisos:nueva')}</span>}
               <Icon name="chevron" size={20} className="notice-go" />
             </Link>
           ))}

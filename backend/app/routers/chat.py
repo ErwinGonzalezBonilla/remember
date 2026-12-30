@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from ..i18n import msg, tr
 from ..later import Later, get_later
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
@@ -48,7 +49,7 @@ def _connected(person_id: int, user: User, db: Session) -> tuple[Person, User]:
     person = get_own_person(person_id, user, db)
     other = other_user(person, user, db)
     if not other:
-        raise HTTPException(409, f"Podréis chatear cuando {person.name.split(' ')[0]} se conecte contigo.")
+        raise HTTPException(409, tr("errores.chat-sin-conectar", name=person.name.split(' ')[0]))
     return person, other
 
 
@@ -84,20 +85,20 @@ async def send(person_id: int, data: ChatIn, later: Later = Depends(get_later), 
     media_url = None
     if data.kind == "text":
         if not body:
-            raise HTTPException(422, "Escribe un mensaje.")
+            raise HTTPException(422, tr("errores.escribe-un-mensaje"))
     else:
         if not data.media_key:
-            raise HTTPException(422, "Adjunta la foto o la nota de voz.")
+            raise HTTPException(422, tr("errores.adjunta-la-foto-o-la-nota-de-voz"))
         media_url = await media_from(None, data.media_key, user.id, data.kind, f"u{user.id}/chat")
-    msg = ChatMessage(sender_id=user.id, recipient_id=other.id, kind=data.kind, body=body, media_url=media_url)
-    db.add(msg)
+    message = ChatMessage(sender_id=user.id, recipient_id=other.id, kind=data.kind, body=body, media_url=media_url)
+    db.add(message)
     db.commit()
-    db.refresh(msg)
+    db.refresh(message)
     # Aviso en su móvil, que abre el chat desde su cofre (un aviso por conversación: el nuevo sustituye al anterior)
     theirs = db.scalar(select(Person.id).where(Person.owner_id == other.id, Person.linked_user_id == user.id))
-    preview = body if data.kind == "text" else ("📷 Foto" if data.kind == "photo" else "🎤 Nota de voz")
-    send_push(db, [other.id], user.full_name.split(" ")[0], preview[:120], f"/personas/{theirs}/chat", tag=f"chat-{user.id}", later=later)
-    return to_out(msg, user)
+    preview = body[:120] if data.kind == "text" else msg("push.foto" if data.kind == "photo" else "push.nota-de-voz")
+    send_push(db, [other.id], user.full_name.split(" ")[0], preview, f"/personas/{theirs}/chat", tag=f"chat-{user.id}", later=later)
+    return to_out(message, user)
 
 
 @router.delete("/chat/{message_id}", status_code=204)
@@ -105,7 +106,7 @@ def delete_message(message_id: int, user: User = Depends(get_current_user), db: 
     """Borrar un mensaje propio (para los dos). Uno ajeno o inexistente: 404, sin revelar nada."""
     msg = db.get(ChatMessage, message_id)
     if not msg or msg.sender_id != user.id:
-        raise HTTPException(404, "Mensaje no encontrado.")
+        raise HTTPException(404, tr("errores.mensaje-no-encontrado"))
     db.delete(msg)
     db.commit()
 

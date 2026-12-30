@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import AudioClip from '../../audio/AudioClip'
 import Icon from '../../components/Icon'
+import { t } from '../../i18n/index.js'
 
 /**
  * Formatos en orden de preferencia. MP4 con AAC suena en todas partes: lo graban Safari y Chrome actuales. Hay que
@@ -24,7 +25,7 @@ export const canRecord = () => typeof window !== 'undefined' && !!navigator.medi
  * Con `instant`, la entrega en cuanto se termina de grabar (sin el paso de escuchar y añadir).
  * `onStateChange(estado)` avisa de idle | recording | paused | done.
  */
-export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCancel, instant = false, onStateChange }) {
+export default function VoiceRecorder({ onRecorded, addLabel = t('recuerdos:anadir'), onCancel, instant = false, onStateChange }) {
   const [state, setState] = useState('idle')   // idle | recording | paused | done
   const [seconds, setSeconds] = useState(0)
   const secondsRef = useRef(0)
@@ -54,7 +55,7 @@ export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCanc
 
   async function start() {
     setError('')
-    if (!canRecord()) return setError('Este navegador no puede grabar audio. Elige un archivo.')
+    if (!canRecord()) return setError(t('recuerdos:este-navegador-no-puede-grabar-audio'))
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const type = pickType()
@@ -67,7 +68,7 @@ export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCanc
         if (discard.current) { discard.current = false; return }
         const mime = (rec.mimeType || type || 'audio/webm').split(';')[0]   // sin ";codecs=…" para el servidor
         const f = new File(chunks, `nota-de-voz.${EXT[mime] || 'weba'}`, { type: mime })
-        if (!f.size) { setState('idle'); setError('No se grabó nada. Inténtalo de nuevo.'); return }
+        if (!f.size) { setState('idle'); setError(t('recuerdos:no-se-grabo-nada-intentalo-de-nuevo')); return }
         if (latest.current.instant) { setState('idle'); setSeconds(0); latest.current.onRecorded(f, secondsRef.current); return }
         setFile(f)
         setUrl(URL.createObjectURL(f))
@@ -81,7 +82,7 @@ export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCanc
       setState('recording')
       tick()
     } catch {
-      setError('No se pudo acceder al micrófono. Revisa los permisos del navegador.')
+      setError(t('recuerdos:no-se-pudo-acceder-al-microfono-revisa'))
     }
   }
 
@@ -118,43 +119,43 @@ export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCanc
     <div className={`recorder is-${state}`}>
       {state === 'idle' && (
         <>
-          <button type="button" className="rec-btn" onClick={start} aria-label="Empezar a grabar una nota de voz">
+          <button type="button" className="rec-btn" onClick={start} aria-label={t('recuerdos:empezar-a-grabar-una-nota-de-voz')}>
             <Icon name="mic" size={28} />
           </button>
-          <span>Toca para grabar</span>
+          <span>{t('recuerdos:toca-para-grabar')}</span>
         </>
       )}
 
       {live && (
         <>
-          <div className="rec-live" role="timer" aria-label={`${state === 'paused' ? 'En pausa' : 'Grabando'}: ${clock(seconds)}`}>
+          <div className="rec-live" role="timer" aria-label={`${state === 'paused' ? t('recuerdos:en-pausa') : t('recuerdos:grabando')}: ${clock(seconds)}`}>
             <span className={`rec-dot ${state}`} aria-hidden="true" />
             <strong>{clock(seconds)}</strong>
-            <span className="muted">{state === 'paused' ? 'En pausa' : 'Grabando…'}</span>
+            <span className="muted">{state === 'paused' ? t('recuerdos:en-pausa') : t('recuerdos:grabando-2')}</span>
           </div>
           <div className="rec-controls">
             {canPause && (state === 'recording'
-              ? <button type="button" className="rec-ctrl" onClick={pause}><Icon name="pause" size={20} filled /> Pausar</button>
-              : <button type="button" className="rec-ctrl" onClick={resume}><Icon name="mic" size={20} /> Seguir</button>)}
-            <button type="button" className="rec-ctrl primary" onClick={stop}><Icon name="check" size={20} /> Terminar</button>
+              ? <button type="button" className="rec-ctrl" onClick={pause}><Icon name="pause" size={20} filled /> {t('recuerdos:pausar')}</button>
+              : <button type="button" className="rec-ctrl" onClick={resume}><Icon name="mic" size={20} /> {t('recuerdos:seguir')}</button>)}
+            <button type="button" className="rec-ctrl primary" onClick={stop}><Icon name="check" size={20} /> {t('recuerdos:terminar')}</button>
           </div>
         </>
       )}
 
       {state === 'done' && url && (
         <>
-          <p className="rec-ready">Nota de voz de {clock(seconds)}. Escúchala antes de añadirla.</p>
-          <AudioClip src={url} className="rec-audio" label="Escuchar la grabación" seconds={seconds} />
+          <p className="rec-ready">{t('recuerdos:nota-de-voz-de-escuchala-antes-de', { clock: clock(seconds) })}</p>
+          <AudioClip src={url} className="rec-audio" label={t('recuerdos:escuchar-la-grabacion')} seconds={seconds} />
           <div className="rec-controls">
-            <button type="button" className="rec-ctrl" onClick={again}><Icon name="refresh" size={18} /> Repetir</button>
+            <button type="button" className="rec-ctrl" onClick={again}><Icon name="refresh" size={18} /> {t('recuerdos:repetir')}</button>
             <button type="button" className="rec-ctrl primary" onClick={add}><Icon name="plus" size={18} /> {addLabel}</button>
           </div>
         </>
       )}
 
-      {onCancel && state === 'idle' && <button type="button" className="btn-text" onClick={onCancel}>Cancelar</button>}
+      {onCancel && state === 'idle' && <button type="button" className="btn-text" onClick={onCancel}>{t('recuerdos:cancelar')}</button>}
       <p className="sr-only" aria-live="polite">
-        {state === 'recording' ? 'Grabando' : state === 'paused' ? 'Grabación en pausa' : state === 'done' ? 'Grabación lista para escuchar' : ''}
+        {state === 'recording' ? t('recuerdos:grabando') : state === 'paused' ? t('recuerdos:grabacion-en-pausa') : state === 'done' ? t('recuerdos:grabacion-lista-para-escuchar') : ''}
       </p>
       {error && <small className="error-text" role="alert">{error}</small>}
     </div>

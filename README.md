@@ -33,7 +33,7 @@ rehomi/
         ├── components/         Logo, Icon, ui (botones, avatar, nav inferior…)
         ├── pages/auth/         Login, Recuperar (código), Restablecer (enlaces antiguos)
         ├── pages/onboarding/   Registro del Manual Maestro (/registro y /bienvenida; orden en flow.js, borrador en draft.js) e invitación al cofre de un menor
-        ├── pages/legal/        Términos, Privacidad y Normas (textos provisionales en legalTexts.js)
+        ├── pages/legal/        Términos, Privacidad y Normas (textos provisionales en locales/*/legal.json)
         ├── pages/people/       Tus personas, Añadir/editar persona, Cofre (línea de tiempo)
         ├── pages/memories/     Galería con filtros, Nuevo recuerdo (con etiquetas y grabadora), Detalle
         ├── pages/ideas/        Captura rápida, Ideas (por día, con filtros), Detalle, Ideas del cofre
@@ -53,7 +53,7 @@ uvicorn app.main:app --reload
 ```
 API en http://localhost:8000 · documentación interactiva en http://localhost:8000/docs
 
-Tests: `pytest -q` (backend) y `npm test` en `frontend` (registro, fechas de fotos, audio e idempotencia)
+Tests: `pytest -q` (backend) y `npm test` en `frontend` (idiomas, registro, fechas de fotos, audio e idempotencia)
 
 ### Frontend
 ```bash
@@ -73,9 +73,10 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 | Cuenta | ✅ Registro en 7 pasos (edad mínima comprobada en el servidor, primer cofre y primera memoria; retoma donde se quedó), login, recuperar contraseña (código de 6 dígitos, 15 min y un solo uso), cambio de contraseña, eliminar cuenta |
 | Perfil | ✅ Foto, frase, cumpleaños y familia; el @usuario nace del correo y se cambia aquí |
 | Colección y Recomendaciones | ✅ Colección del cofre (Música y dedicatorias, Videos, Aprendizaje, Otros) con vista previa de enlaces en el servidor y reproductor oficial dentro de la app; las canciones de antes se migran solas. Recomendaciones del cofre a partir de reglas (`backend/app/recommendations.py`: añadir o quitar una regla es tocar la lista `RULES`), con Descartar / Ya lo hice |
-| Ajustes y seguridad | ✅ Datos personales (apellido, @usuario, cambio de correo con código), cambio de contraseña que cierra las demás sesiones, verificación en dos pasos (TOTP + 8 códigos de recuperación), dispositivos y sesiones, espacio usado (`FREE_STORAGE_GB`, sin bloquear subidas), preguntas diarias, formato de fecha (en `frontend/src/dates.js`), permisos del navegador y centro de ayuda (`frontend/src/pages/settings/helpFaq.js`) |
+| Ajustes y seguridad | ✅ Datos personales (apellido, @usuario, cambio de correo con código), cambio de contraseña que cierra las demás sesiones, verificación en dos pasos (TOTP + 8 códigos de recuperación), dispositivos y sesiones, espacio usado (`FREE_STORAGE_GB`, sin bloquear subidas), preguntas diarias, formato de fecha (en `frontend/src/dates.js`), permisos del navegador y centro de ayuda (`frontend/src/locales/*/ayuda.json`) |
 | Cofres de menores | ✅ Marca de menor en hijo/a, apertura estimada, invitación de un solo uso (enlace y código) que se puede anular; no se conectan por la vía normal |
-| Textos legales | ⚠️ /terminos, /privacidad y /normas con texto provisional ("pendiente de revisión legal") en `frontend/src/pages/legal/legalTexts.js` |
+| Textos legales | ⚠️ /terminos, /privacidad y /normas con texto provisional ("pendiente de revisión legal") en `frontend/src/locales/*/legal.json`; qué falta por revisar, en `frontend/src/locales/PENDIENTE_REVISION_LEGAL.md` |
+| Idiomas | ✅ Español e inglés: app, errores, correos, avisos push y recomendaciones (ver «Idiomas») |
 | Inicio | ✅ Tus personas, Pregunta de hoy, Cápsulas del tiempo (avisa si hay una abierta sin ver) y Tus recuerdos. Solicitudes y avisos, en la campana; próximas fechas y "Un día como hoy", en Calendario |
 | Personas y cofre | ✅ Personas sin cuenta (bebé, pareja, amigos), su cofre como línea de tiempo por años |
 | Recuerdos | ✅ Foto, video, audio (grabado o subido) y nota; etiquetas a 0..n personas; "solo para mí"; galería con filtros |
@@ -85,6 +86,16 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 | Cápsula del tiempo | ✅ Borrador → sellada (cuenta atrás) → abierta; carta + 10 archivos; reacciones y comentarios al abrirse |
 | Ideas | ✅ Captura rápida por voz o texto en el cofre de una persona o "Solo para mí" (sin cofre no se puede compartir), categoría y referencias; privadas por defecto; compartir y dejar de compartir con aviso; convertir en nota, carta, foto, video, audio o cápsula sin perder la idea |
 | Correos reales | ✅ Bienvenida, recuperar contraseña, solicitud de conexión, cofre abierto, cápsula recibida y cápsula abierta (Resend o SMTP) |
+
+## Idiomas
+
+- **App**: `frontend/src/locales/<idioma>/<pantalla>.json`. En el código, `t('capsulas:de', { name })`; con negritas o enlaces dentro, `<Rich k="…" c={[<b />]} />`. Cada ruta de `App.jsx` dice qué archivos usa (`ns="…"`) y se descargan al abrirla.
+- **Servidor**: `backend/app/i18n/<idioma>.json`. `tr("clave")` va en el idioma de la petición; `tr("clave", lang_of(persona))` y `msg("clave")`, en el de quien lo recibe.
+- **Cambiar un texto**: edita la misma clave en `es` y `en`. Los tests avisan si falta alguna o si queda texto escrito a mano.
+- **Añadir un idioma** (p. ej. francés), sin tocar las pantallas:
+  1. App: copia `src/locales/es/` a `src/locales/fr/`, tradúcela y añade una línea en `src/i18n/languages.js`.
+  2. Servidor: `app/i18n/fr.json`, `"fr"` en `LANGUAGES` (`app/i18n/__init__.py`) y en `Language` (`app/schemas.py`).
+- **Legales**: su traducción también está pendiente de revisión (`frontend/src/locales/PENDIENTE_REVISION_LEGAL.md`).
 
 ## Decisiones de privacidad y seguridad
 

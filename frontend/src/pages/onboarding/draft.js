@@ -15,7 +15,7 @@ let opening = null
 
 function open() {
   opening ||= new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('IndexedDB no responde')), OPEN_TIMEOUT)
+    const timer = setTimeout(() => reject(new Error('indexeddb-timeout')), OPEN_TIMEOUT)
     const req = indexedDB.open(DB, 1)
     req.onupgradeneeded = () => req.result.createObjectStore(STORE)
     req.onsuccess = () => {

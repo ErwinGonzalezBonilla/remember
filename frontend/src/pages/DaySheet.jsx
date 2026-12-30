@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
+import Rich from '../i18n/Rich'
 import Icon from '../components/Icon'
 import { Avatar, ErrorBox, formatDate } from '../components/ui'
 import { formatDayMonth, formatLongDate } from '../dates'
 import { EventIcon, title } from './calendarEvents'
 import { useSheetDrag } from './memories/CommentsSheet'
+import { t } from '../i18n/index.js'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -43,13 +45,13 @@ function AddDateForm({ date, people, onSaved, onCancel }) {
 
   async function save(e) {
     e.preventDefault()
-    if (!person) return setError('Elige a qué persona se lo anotas.')
+    if (!person) return setError(t('calendario:elige-a-que-persona-se-lo-anotas'))
     const y = Number(year)
     if (!Number.isInteger(y) || y < 1900 || y > 2100) {
-      return setError(type === 'birthday' ? 'Escribe el año en que nació (por ejemplo, 1990).' : 'Escribe el año (por ejemplo, 2015).')
+      return setError(type === 'birthday' ? t('calendario:escribe-el-ano-en-que-nacio-por') : t('calendario:escribe-el-ano-por-ejemplo-2015'))
     }
     const day = new Date(y, date.getMonth(), date.getDate())
-    if (day.getMonth() !== date.getMonth()) return setError(`${y} no tiene 29 de febrero. Elige otro año.`)
+    if (day.getMonth() !== date.getMonth()) return setError(t('calendario:no-tiene-29-de-febrero-elige-otro-ano', { y }))
     const body = { ...personBody(person), [field]: isoDay(day) }
     if (type === 'special') body.special_label = label.trim() || null
     setError('')
@@ -64,8 +66,8 @@ function AddDateForm({ date, people, onSaved, onCancel }) {
 
   return (
     <form className="day-form" onSubmit={save} aria-labelledby="day-form-title">
-      <h3 id="day-form-title" className="day-form-title" ref={heading} tabIndex={-1}>Anotar una fecha especial</h3>
-      <div className="recipient-row" role="radiogroup" aria-label="¿De quién es?">
+      <h3 id="day-form-title" className="day-form-title" ref={heading} tabIndex={-1}>{t('calendario:anotar-una-fecha-especial')}</h3>
+      <div className="recipient-row" role="radiogroup" aria-label={t('calendario:de-quien-es')}>
         {people.map((p) => {
           const on = p.id === personId
           return (
@@ -81,8 +83,8 @@ function AddDateForm({ date, people, onSaved, onCancel }) {
         })}
       </div>
 
-      <div className="chips" role="radiogroup" aria-label="Tipo de fecha">
-        {[['birthday', 'Cumpleaños'], ['special', 'Fecha especial']].map(([t, text]) => (
+      <div className="chips" role="radiogroup" aria-label={t('calendario:tipo-de-fecha')}>
+        {[['birthday', t('calendario:cumpleanos')], ['special', t('calendario:fecha-especial')]].map(([t, text]) => (
           <button key={t} type="button" role="radio" aria-checked={type === t} className={`chip ${type === t ? 'active' : ''}`}
             onClick={() => changeType(t)}>{text}</button>
         ))}
@@ -91,34 +93,34 @@ function AddDateForm({ date, people, onSaved, onCancel }) {
       <div className={type === 'special' ? 'day-form-row' : ''}>
         {type === 'special' && (
           <div className="field">
-            <label htmlFor="day-label">Nombre</label>
-            <input id="day-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} placeholder="Aniversario" />
+            <label htmlFor="day-label">{t('calendario:nombre')}</label>
+            <input id="day-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} placeholder={t('calendario:aniversario')} />
           </div>
         )}
         <div className="field">
-          <label htmlFor="day-year">{type === 'birthday' ? 'Año en que nació' : 'Año'}</label>
+          <label htmlFor="day-year">{type === 'birthday' ? t('calendario:ano-en-que-nacio') : t('calendario:ano')}</label>
           <input id="day-year" inputMode="numeric" pattern="[0-9]*" maxLength={4} value={year} required
             onChange={(e) => setYear(e.target.value.replace(/\D/g, ''))} placeholder={type === 'birthday' ? '1990' : String(date.getFullYear())}
             aria-describedby="day-year-hint" />
         </div>
       </div>
       <small id="day-year-hint" className="hint">
-        Se repetirá cada {formatDayMonth(date)}{type === 'birthday' ? '; con el año sabremos cuántos cumple' : ''}.
+        {type === 'birthday' ? t('calendario:se-repetira-cumple', { day: formatDayMonth(date) }) : t('calendario:se-repetira', { day: formatDayMonth(date) })}
       </small>
 
       {current && (
         <p className="day-replace" role="status">
           <Icon name="refresh" size={16} />
           <span>
-            {person.name.split(' ')[0]} ya tiene {type === 'birthday' ? 'su cumpleaños' : <>una fecha especial{person.special_label ? <> (“{person.special_label}”)</> : ''}</>} el{' '}
-            <b>{formatDate(current)}</b>. Si guardas, se reemplazará por esta.
+            <Rich k={type === 'birthday' ? 'calendario:ya-tiene-cumple' : person.special_label ? 'calendario:ya-tiene-fecha-llamada' : 'calendario:ya-tiene-fecha'}
+              v={{ name: person.name.split(' ')[0], label: person.special_label, date: formatDate(current) }} c={[<b />]} />
           </span>
         </p>
       )}
       <ErrorBox error={error} />
       <div className="row-actions">
-        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>Cancelar</button>
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Guardando…' : current ? 'Reemplazar fecha' : 'Guardar fecha'}</button>
+        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>{t('calendario:cancelar')}</button>
+        <button className="btn btn-primary" disabled={busy}>{busy ? t('calendario:guardando') : current ? t('calendario:reemplazar-fecha') : t('calendario:guardar-fecha')}</button>
       </div>
     </form>
   )
@@ -171,7 +173,8 @@ export default function DaySheet({ date, events, people, today, onClose, onPerso
     onPersonSaved(person)
     setAdding(false)
     focusTitle()
-    setSaved(`Anotado: ${type === 'birthday' ? 'cumpleaños' : (person.special_label || 'fecha especial').toLowerCase()} de ${person.name.split(' ')[0]}.`)
+    setSaved(t(type === 'birthday' ? 'calendario:anotado-cumple' : person.special_label ? 'calendario:anotado-fecha-llamada' : 'calendario:anotado-fecha',
+      { name: person.name.split(' ')[0], label: person.special_label }))
   }
 
   return (
@@ -185,11 +188,11 @@ export default function DaySheet({ date, events, people, today, onClose, onPerso
         <div className="sheet-body">
           <header className="day-head">
             <h2 id="day-title" className="sheet-title" tabIndex={-1}>{longDate(date)}</h2>
-            <button type="button" className="icon-btn day-close" onClick={onClose} aria-label="Cerrar"><Icon name="x" size={20} /></button>
+            <button type="button" className="icon-btn day-close" onClick={onClose} aria-label={t('calendario:cerrar')}><Icon name="x" size={20} /></button>
           </header>
 
           {events.length ? (
-            <ul className="day-events" aria-label="Anotado este día">
+            <ul className="day-events" aria-label={t('calendario:anotado-este-dia')}>
               {events.map((e) => (
                 <li key={e.key}>
                   {/* Cápsulas: título, quién y su estado (de las recibidas cerradas no se sabe nada más) */}
@@ -204,7 +207,7 @@ export default function DaySheet({ date, events, people, today, onClose, onPerso
                 </li>
               ))}
             </ul>
-          ) : <p className="muted day-none">Nada anotado este día</p>}
+          ) : <p className="muted day-none">{t('calendario:nada-anotado-este-dia-2')}</p>}
           {saved && <p className="alert alert-ok" role="status">{saved}</p>}
 
           {!adding && (
@@ -212,24 +215,24 @@ export default function DaySheet({ date, events, people, today, onClose, onPerso
               {canCapsule && (
                 <Link to={`/capsulas/nueva?fecha=${iso}${forWho}`} className="day-action">
                   <span className="day-action-icon is-capsule"><Icon name="lock" size={20} /></span>
-                  <span>Crear una cápsula que se abra este día</span>
+                  <span>{t('calendario:crear-una-capsula-que-se-abra-este-dia')}</span>
                 </Link>
               )}
               {canMemory && (
                 <Link to={`/recuerdos/nuevo?fecha=${iso}${forWho}`} className="day-action">
                   <span className="day-action-icon is-memory"><Icon name="camera" size={20} /></span>
-                  <span>Guardar un recuerdo de este día</span>
+                  <span>{t('calendario:guardar-un-recuerdo-de-este-dia')}</span>
                 </Link>
               )}
               {people.length > 0 ? (
                 <button type="button" className="day-action" onClick={() => { setAdding(true); setSaved('') }}>
                   <span className="day-action-icon is-date"><Icon name="cake" size={20} /></span>
-                  <span>Anotar una fecha especial</span>
+                  <span>{t('calendario:anotar-una-fecha-especial')}</span>
                 </button>
               ) : (
                 <Link to="/personas/nueva" className="day-action">
                   <span className="day-action-icon is-date"><Icon name="cake" size={20} /></span>
-                  <span>Para anotar una fecha, primero añade a una persona</span>
+                  <span>{t('calendario:para-anotar-una-fecha-primero-anade-a')}</span>
                 </Link>
               )}
             </div>

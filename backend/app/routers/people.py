@@ -12,6 +12,7 @@ from ..ages import minor_by_birth, minor_opens_at
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, get_own_person
+from ..i18n import tr
 from ..models import (ChestInvite, CollectionItem, ConnectionRequest, Memory, MemoryTag, Notification, Person,
                       RecommendationDismissal, Song, User)
 from ..schemas import AboutFamily, AboutMember, AboutOut, Family, PersonIn, PersonOut, SeenAs
@@ -80,7 +81,7 @@ def _clean(data: PersonIn) -> dict:
     if d["relation"] != "otro":
         d["relation_label"] = None
     if d.get("known_since") and d["known_since"] > datetime.now(timezone.utc).year:
-        raise HTTPException(422, "El año en que os conocisteis no puede ser en el futuro.")
+        raise HTTPException(422, tr("errores.el-ano-en-que-os-conocisteis-no-puede-ser-en-el"))
     if not d["nickname"]:
         d["nickname_emoji"] = None
     return d

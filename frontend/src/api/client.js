@@ -1,4 +1,5 @@
 import { isCreate, keyFor, settle, signature } from './idempotency'
+import { language, t } from '../i18n/index.js'
 
 export const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 const TOKEN_KEY = 'rehomi_token'
@@ -152,7 +153,7 @@ export async function api(path, options = {}) {
 }
 
 async function request(path, { method = 'GET', body, form, invalidate = true, raw = false } = {}, idempotencyKey) {
-  const headers = {}
+  const headers = { 'Accept-Language': language() }
   const token = tokenStore.get()
   if (token) headers.Authorization = `Bearer ${token}`
   if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey
@@ -167,18 +168,18 @@ async function request(path, { method = 'GET', body, form, invalidate = true, ra
   try {
     res = await fetch(`${BASE}${path}`, { method, headers, body: payload })
   } catch {
-    throw new ApiError('No hay conexión con el servidor. Inténtalo de nuevo.', 0)
+    throw new ApiError(t('errores:no-hay-conexion-con-el-servidor'), 0)
   }
 
   if (res.status === 204) return null
   if (raw && res.ok) return res.arrayBuffer()
   const data = await res.json().catch(() => ({}))
   if (res.status === 413 && typeof data.detail !== 'string') {
-    throw new ApiError('El archivo es demasiado grande para subirlo. Prueba con uno más pequeño.', 413)
+    throw new ApiError(t('errores:el-archivo-es-demasiado-grande-para'), 413)
   }
   if (!res.ok) {
     if (res.status === 401 && token) onUnauthorized()
-    const detail = typeof data.detail === 'string' ? data.detail : 'Algo salió mal. Inténtalo de nuevo.'
+    const detail = typeof data.detail === 'string' ? data.detail : t('errores:algo-salio-mal-intentalo-de-nuevo')
     throw new ApiError(detail, res.status, data.field)
   }
   if (method !== 'GET' && invalidate) cache.invalidate(affectedBy(path))

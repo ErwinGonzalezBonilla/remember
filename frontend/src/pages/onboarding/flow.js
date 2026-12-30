@@ -8,15 +8,17 @@
  * puede elegir a la persona: choice → space → name → memory → sync → profile.
  * Quien llega con una invitación no crea ningún cofre: age → account → profile → aceptar la invitación.
  */
+import { t } from '../../i18n/index.js'
+
 
 /** Opciones de "¿Con quién quieres compartir tu historia?" → la relación que ya usan las personas (Person.relation). */
 export const CHOICES = [
-  { key: 'hijo', label: 'Hijo/a', relation: 'hijo/a', icon: 'baby' },
-  { key: 'pareja', label: 'Pareja', relation: 'pareja', icon: 'heart' },
-  { key: 'padres', label: 'Madre o padre', relation: 'padre/madre', icon: 'users' },
-  { key: 'hermanos', label: 'Hermano/a', relation: 'hermano/a', icon: 'family' },
-  { key: 'amistad', label: 'Amistad', relation: 'amistad', icon: 'friends' },
-  { key: 'otro', label: 'Otro vínculo', relation: 'otro', icon: 'more' },
+  { key: 'hijo', get label() { return t('comun:relacion-hijo') }, relation: 'hijo/a', icon: 'baby' },
+  { key: 'pareja', get label() { return t('registro:pareja') }, relation: 'pareja', icon: 'heart' },
+  { key: 'padres', get label() { return t('registro:madre-o-padre') }, relation: 'padre/madre', icon: 'users' },
+  { key: 'hermanos', get label() { return t('comun:relacion-hermano') }, relation: 'hermano/a', icon: 'family' },
+  { key: 'amistad', get label() { return t('registro:amistad') }, relation: 'amistad', icon: 'friends' },
+  { key: 'otro', get label() { return t('registro:otro-vinculo') }, relation: 'otro', icon: 'more' },
 ]
 
 /** Los cuatro pasos numerados de la maqueta ("Paso 1 de 4"). El resto no lleva contador. */

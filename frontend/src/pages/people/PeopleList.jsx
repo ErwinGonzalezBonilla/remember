@@ -4,9 +4,10 @@ import ConnectionNotices from '../../components/ConnectionNotices'
 import Icon from '../../components/Icon'
 import { relationText, AppShell, EmptyState, ErrorBox, PageHead, Spinner } from '../../components/ui'
 import { useApi } from '../../hooks'
+import { t } from '../../i18n/index.js'
 
 /** Por qué lleva candado: es de un menor, o esa persona aún no está conectada (solo lo ves tú). */
-const lockText = (p) => (p.is_minor ? 'Cofre de un menor, protegido' : !p.is_linked ? 'Privado: solo lo ves tú' : '')
+const lockText = (p) => (p.is_minor ? t('cofre:cofre-de-un-menor-protegido') : !p.is_linked ? t('cofre:privado-solo-lo-ves-tu') : '')
 
 function PersonTile({ p }) {
   const lock = lockText(p)
@@ -18,7 +19,7 @@ function PersonTile({ p }) {
       </span>
       <strong>{p.name.split(' ')[0]}</strong>
       <small className="tile-relation">{relationText(p)}</small>
-      <small className="tile-count"><Icon name="image" size={13} /> {p.memory_count} {p.memory_count === 1 ? 'recuerdo' : 'recuerdos'}</small>
+      <small className="tile-count"><Icon name="image" size={13} /> {t('comun:n-recuerdos', { count: p.memory_count })}</small>
     </Link>
   )
 }
@@ -30,26 +31,26 @@ export default function PeopleList() {
 
   return (
     <AppShell>
-      <PageHead title="Tus personas" back>
-        <p className="muted">Cada persona tiene su cofre: todo lo que guardas con ella. No necesitan tener cuenta.</p>
+      <PageHead title={t('cofre:tus-personas')} back>
+        <p className="muted">{t('cofre:cada-persona-tiene-su-cofre-todo-lo')}</p>
       </PageHead>
       <div className="row-actions">
-        <Link to="/personas/nueva" className="btn btn-coral-strong"><Icon name="plus" size={18} /> Añadir persona</Link>
-        <Link to="/conectar" className="btn btn-ghost"><Icon name="link" size={18} /> Conectar</Link>
+        <Link to="/personas/nueva" className="btn btn-coral-strong"><Icon name="plus" size={18} /> {t('cofre:anadir-persona')}</Link>
+        <Link to="/conectar" className="btn btn-ghost"><Icon name="link" size={18} /> {t('cofre:conectar')}</Link>
       </div>
       <ConnectionNotices requests={requests} />
       <ErrorBox error={error} />
       {loading && !people && <Spinner />}
       {people && !people.length && (
-        <EmptyState icon="users" title="Aún no has añadido a nadie"
-          text="Añade a tu pareja, a tu bebé, a tu madre o a tu mejor amigo. Solo necesitas su nombre." />
+        <EmptyState icon="users" title={t('cofre:aun-no-has-anadido-a-nadie')}
+          text={t('cofre:anade-a-tu-pareja-a-tu-bebe-a-tu-madre')} />
       )}
       {people?.length > 0 && (
         <div className="people-grid">
           {people.map((p) => <PersonTile key={p.id} p={p} />)}
           <Link to="/personas/nueva" className="person-tile add">
             <span className="tile-add"><Icon name="plus" size={26} /></span>
-            <strong>Añadir persona</strong>
+            <strong>{t('cofre:anadir-persona')}</strong>
           </Link>
         </div>
       )}

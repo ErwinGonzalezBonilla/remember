@@ -13,6 +13,8 @@ import { EmailSheet, latestBirth, useUsernameCheck } from '../settings/PersonalD
 import { ageOn, todayIso } from './flow'
 import { Cta, Head, Info, Optional } from './obKit'
 import { MissingFileError, syncDraft } from './syncDraft'
+import { t } from '../../i18n/index.js'
+import Rich from '../../i18n/Rich'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -32,8 +34,8 @@ export function AgeStep({ title, draft, update, onNext }) {
 
   function submit(e) {
     e.preventDefault()
-    if (!birth) return setError('Escribe tu fecha de nacimiento.')
-    if (!valid) return setError('Revisa tu fecha de nacimiento.')
+    if (!birth) return setError(t('registro:escribe-tu-fecha-de-nacimiento'))
+    if (!valid) return setError(t('registro:revisa-tu-fecha-de-nacimiento'))
     if (tooYoung) return
     onNext()
   }
@@ -41,11 +43,11 @@ export function AgeStep({ title, draft, update, onNext }) {
   return (
     <form onSubmit={submit} noValidate className="ob-form">
       <Head title={title} icon="shield"
-        sub="Rehomi es una aplicación para personas adultas que desean conservar y compartir sus recuerdos.">
-        Verificación de edad
+        sub={t('registro:rehomi-es-una-aplicacion-para-personas')}>
+        {t('registro:verificacion-de-edad')}
       </Head>
       <ErrorBox error={error} />
-      <Field label="¿Cuál es tu fecha de nacimiento?" htmlFor="ob-birth">
+      <Field label={t('registro:cual-es-tu-fecha-de-nacimiento')} htmlFor="ob-birth">
         <input id="ob-birth" type="date" value={birth} max={todayIso()} min="1900-01-01" autoComplete="bday"
           aria-describedby="ob-birth-info" aria-invalid={tooYoung || undefined}
           onChange={(e) => { update({ birth: e.target.value }); setError('') }} />
@@ -54,16 +56,15 @@ export function AgeStep({ title, draft, update, onNext }) {
         <div className="ob-young" role="alert" id="ob-birth-info">
           <Icon name="heart" size={22} />
           <div>
-            <strong>Todavía es pronto para tener tu cuenta</strong>
-            <p>Con esa fecha aún no cumples los requisitos de edad para crear una cuenta. Si alguien de tu familia quiere guardar
-              tus recuerdos, puede crear tu cofre desde su cuenta e invitarte a abrirlo cuando llegue el momento.</p>
+            <strong>{t('registro:todavia-es-pronto-para-tener-tu-cuenta')}</strong>
+            <p>{t('registro:con-esa-fecha-aun-no-cumples-los')}</p>
           </div>
         </div>
       ) : (
-        <Info id="ob-birth-info">Esta información nos permite confirmar que cumples los requisitos de edad de tu país para crear una cuenta.</Info>
+        <Info id="ob-birth-info">{t('registro:esta-informacion-nos-permite-confirmar')}</Info>
       )}
-      <Cta type="submit" disabled={tooYoung}>Continuar</Cta>
-      <p className="ob-legal">Al continuar, declaras que esta es tu fecha de nacimiento.</p>
+      <Cta type="submit" disabled={tooYoung}>{t('registro:continuar')}</Cta>
+      <p className="ob-legal">{t('registro:al-continuar-declaras-que-esta-es-tu')}</p>
     </form>
   )
 }
@@ -80,8 +81,8 @@ export function AccountStep({ title, draft, update }) {
   async function submit(e) {
     e.preventDefault()
     if (busy) return
-    if (!EMAIL_RE.test(email)) return setError('Escribe un correo electrónico válido.')
-    if (!passwordOk(password)) return setError('La contraseña debe tener al menos 8 caracteres, con letras y números.')
+    if (!EMAIL_RE.test(email)) return setError(t('registro:escribe-un-correo-electronico-valido'))
+    if (!passwordOk(password)) return setError(t('registro:la-contrasena-debe-tener-al-menos-8'))
     setBusy(true); setError(''); setExists(false)
     try {
       await register({ email, password, birth_date: draft.birth, accept_terms: true })
@@ -95,21 +96,20 @@ export function AccountStep({ title, draft, update }) {
 
   return (
     <form onSubmit={submit} noValidate className="ob-form">
-      <Head title={title} icon="mail" sub="Crea tu cuenta para guardar tus recuerdos de forma segura y sincronizada.">Configura tu cuenta</Head>
+      <Head title={title} icon="mail" sub={t('registro:crea-tu-cuenta-para-guardar-tus')}>{t('registro:configura-tu-cuenta')}</Head>
       <ErrorBox error={error} />
-      {exists && <Link to="/login" state={draft.next ? { from: draft.next } : undefined} className="ob-link">Entrar con esa cuenta</Link>}
-      <Field label="Correo electrónico" htmlFor="ob-email">
+      {exists && <Link to="/login" state={draft.next ? { from: draft.next } : undefined} className="ob-link">{t('registro:entrar-con-esa-cuenta')}</Link>}
+      <Field label={t('registro:correo-electronico')} htmlFor="ob-email">
         <input id="ob-email" type="email" autoComplete="email" inputMode="email" value={email} placeholder="nombre@email.com"
           onChange={(e) => update({ email: e.target.value.trim() })} />
       </Field>
-      <Field label="Contraseña" htmlFor="ob-pw">
+      <Field label={t('registro:contrasena')} htmlFor="ob-pw">
         <PasswordInput id="ob-pw" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <PasswordChecklist password={password} />
       </Field>
-      <Cta type="submit" disabled={busy} arrow={!busy}>{busy ? 'Creando tu cuenta…' : 'Crear mi cuenta'}</Cta>
+      <Cta type="submit" disabled={busy} arrow={!busy}>{busy ? t('registro:creando-tu-cuenta') : t('registro:crear-mi-cuenta')}</Cta>
       <p className="ob-legal">
-        Al crear tu cuenta, aceptas nuestros <Link to="/terminos">Términos de uso</Link> y
-        la <Link to="/privacidad">Política de privacidad</Link>.
+        <Rich k="registro:al-crear-tu-cuenta-aceptas-nuestros" c={[<Link to="/terminos" />, <Link to="/privacidad" />]} />
       </p>
     </form>
   )
@@ -120,13 +120,13 @@ export function ResumeStep({ title, draft, onStartOver }) {
   return (
     <div className="ob-form ob-center">
       <Chest className="ob-illus" />
-      <Head title={title} sub="Entra con tu correo y tu contraseña para terminar. Lo que elegiste sigue guardado en este dispositivo.">
-        Tu cuenta ya está creada
+      <Head title={title} sub={t('registro:entra-con-tu-correo-y-tu-contrasena')}>
+        {t('registro:tu-cuenta-ya-esta-creada')}
       </Head>
-      <Link to="/login" className="btn btn-primary ob-cta">Entrar <Icon name="chevron" size={18} /></Link>
+      <Link to="/login" className="btn btn-primary ob-cta">{t('registro:entrar')} <Icon name="chevron" size={18} /></Link>
       <button type="button" className="ob-link" onClick={() => {
-        if (!draft.person?.name || confirm('Se borrará de este dispositivo lo que aún no se haya guardado en la otra cuenta. ¿Empezar de nuevo?')) onStartOver()
-      }}>Crear otra cuenta</button>
+        if (!draft.person?.name || confirm(t('registro:se-borrara-de-este-dispositivo-lo-que'))) onStartOver()
+      }}>{t('registro:crear-otra-cuenta')}</button>
     </div>
   )
 }
@@ -156,35 +156,35 @@ export function SyncStep({ title, draft, update, file, setFile, getDraft, onNext
   useEffect(() => { run() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function withoutMemory() {
-    if (!confirm('El recuerdo que elegiste no se guardará y se quitará de este dispositivo. ¿Continuar sin él?')) return
+    if (!confirm(t('registro:el-recuerdo-que-elegiste-no-se'))) return
     setFile(null)
     update({ memory: null })
     run()
   }
 
   const { phase, pct, retrying } = progress
-  const text = retrying ? 'La conexión va lenta. Lo intentamos otra vez…'
+  const text = retrying ? t('registro:la-conexion-va-lenta-lo-intentamos')
     : phase === 'upload' ? progressText(draft.memory?.kind || 'photo', pct)
-      : phase === 'memory' ? 'Guardando tu primer recuerdo…' : `Creando el cofre de ${name}…`
+      : phase === 'memory' ? t('registro:guardando-tu-primer-recuerdo') : t('registro:creando-el-cofre-de', { name })
   const value = phase === 'person' ? 10 : phase === 'upload' ? 20 + (pct || 0) * 0.7 : 95
   const memoryFailed = withMemory && Boolean(draft.personId)
 
   return (
     <div className="ob-form ob-center">
       <Chest className="ob-illus" />
-      <Head title={title} sub={error ? 'Tu cuenta ya está creada y lo que elegiste sigue guardado en este dispositivo.' : 'No cierres la app: es solo un momento.'}>
-        {error ? 'No hemos podido terminar de guardar' : `Preparando el cofre de ${name}`}
+      <Head title={title} sub={error ? t('registro:tu-cuenta-ya-esta-creada-y-lo-que') : t('registro:no-cierres-la-app-es-solo-un-momento')}>
+        {error ? t('registro:no-hemos-podido-terminar-de-guardar') : t('registro:preparando-el-cofre-de', { name })}
       </Head>
       {error ? (
         <>
           <ErrorBox error={error.message} />
-          {!(error instanceof MissingFileError) && <Cta onClick={run} arrow={false}>Reintentar</Cta>}
-          {memoryFailed && <button type="button" className="btn btn-ghost ob-cta" onClick={onChange}>Elegir otro recuerdo</button>}
-          {memoryFailed && <button type="button" className="ob-link" onClick={withoutMemory}>Continuar sin este recuerdo</button>}
+          {!(error instanceof MissingFileError) && <Cta onClick={run} arrow={false}>{t('registro:reintentar')}</Cta>}
+          {memoryFailed && <button type="button" className="btn btn-ghost ob-cta" onClick={onChange}>{t('registro:elegir-otro-recuerdo')}</button>}
+          {memoryFailed && <button type="button" className="ob-link" onClick={withoutMemory}>{t('registro:continuar-sin-este-recuerdo')}</button>}
         </>
       ) : (
         <>
-          <div className="ob-progress is-big" role="progressbar" aria-label="Guardando" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
+          <div className="ob-progress is-big" role="progressbar" aria-label={t('registro:guardando')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
             <span style={{ width: `${value}%` }} />
           </div>
           <p className="ob-text" role="status">{text}</p>
@@ -220,7 +220,7 @@ export function ProfileStep({ title, draft, finish, invited }) {
   async function pick(raw) {
     setError('')
     if (!raw) return
-    if (!raw.type.startsWith('image/')) return setError('Elige una imagen (JPG, PNG, WEBP…).')
+    if (!raw.type.startsWith('image/')) return setError(t('registro:elige-una-imagen-jpg-png-webp'))
     const f = await compressImage(raw, 800)
     const big = tooBig(f, 'photo')
     if (big) return setError(big)
@@ -237,10 +237,10 @@ export function ProfileStep({ title, draft, finish, invited }) {
   function submit(e) {
     e.preventDefault()
     const fail = (m) => { setError(m); window.scrollTo(0, 0) }
-    if (form.full_name.trim().length < 2) return fail('Escribe tu nombre (mínimo 2 caracteres).')
-    if (!/^[a-z0-9_.]{3,30}$/.test(form.username)) return fail('El @usuario debe tener de 3 a 30 caracteres: letras, números, punto o guion bajo.')
-    if (check && !check.available) return fail(check.reason || 'Ese @usuario no está disponible.')
-    if (form.birth_date && form.birth_date > latestBirth(minAge)) return fail('Con esa fecha no cumplirías los requisitos de edad para tener una cuenta.')
+    if (form.full_name.trim().length < 2) return fail(t('registro:escribe-tu-nombre-minimo-2-caracteres'))
+    if (!/^[a-z0-9_.]{3,30}$/.test(form.username)) return fail(t('registro:el-usuario-debe-tener-de-3-a-30'))
+    if (check && !check.available) return fail(check.reason || t('registro:ese-usuario-no-esta-disponible'))
+    if (form.birth_date && form.birth_date > latestBirth(minAge)) return fail(t('registro:con-esa-fecha-no-cumplirias-los'))
     run(async () => {
       if (file) {
         const fd = new FormData()
@@ -257,22 +257,22 @@ export function ProfileStep({ title, draft, finish, invited }) {
     <>
       <div className="ob-top">
         <span /><span />
-        <button type="button" className="ob-skip" disabled={busy} onClick={() => run(async () => {})}>Omitir</button>
+        <button type="button" className="ob-skip" disabled={busy} onClick={() => run(async () => {})}>{t('registro:omitir')}</button>
       </div>
       <form onSubmit={submit} noValidate className="ob-form">
-        <Head title={title}>Completa tus datos personales</Head>
+        <Head title={title}>{t('registro:completa-tus-datos-personales')}</Head>
         <div className="profile-photo">
           <label className="avatar-picker round">
-            {photo ? <img src={photo} alt="Tu foto de perfil" /> : <span className="avatar-initial">{form.full_name.trim().charAt(0).toUpperCase() || '?'}</span>}
+            {photo ? <img src={photo} alt={t('registro:tu-foto-de-perfil')} /> : <span className="avatar-initial">{form.full_name.trim().charAt(0).toUpperCase() || '?'}</span>}
             <span className="avatar-cam"><Icon name="camera" size={18} /></span>
-            <input type="file" accept="image/*" className="sr-only" aria-label="Elegir tu foto de perfil" onChange={(e) => pick(e.target.files[0])} />
+            <input type="file" accept="image/*" className="sr-only" aria-label={t('registro:elegir-tu-foto-de-perfil')} onChange={(e) => pick(e.target.files[0])} />
           </label>
         </div>
         <ErrorBox error={error} />
-        <Field label="Nombre" htmlFor="ob-name" hint="Así te verán las personas con las que te conectes.">
+        <Field label={t('registro:nombre')} htmlFor="ob-name" hint={t('registro:asi-te-veran-las-personas-con-las-que')}>
           <input id="ob-name" autoComplete="name" value={form.full_name} maxLength={120} onChange={set('full_name')} />
         </Field>
-        <Field label="Usuario" htmlFor="ob-user" hint={check ? (check.available ? `@${form.username} está libre.` : check.reason) : 'Así te encuentran tus personas.'}>
+        <Field label={t('registro:usuario')} htmlFor="ob-user" hint={check ? (check.available ? t('registro:esta-libre', { username: form.username }) : check.reason) : t('registro:asi-te-encuentran-tus-personas')}>
           <div className="input-prefix">
             <span>@</span>
             <input id="ob-user" value={form.username} maxLength={30} autoCapitalize="none" autoCorrect="off" spellCheck={false}
@@ -281,24 +281,24 @@ export function ProfileStep({ title, draft, finish, invited }) {
           </div>
         </Field>
         <div className="field">
-          <span className="field-label" id="ob-mail-label">Correo electrónico</span>
+          <span className="field-label" id="ob-mail-label">{t('registro:correo-electronico')}</span>
           <button type="button" className="input-like" aria-labelledby="ob-mail-label ob-mail" onClick={() => setEmailOpen(true)}>
             <span id="ob-mail">{user.email}</span>
             <Icon name="edit" size={18} />
           </button>
-          <small className="hint">Lo usaremos para recuperar tu contraseña y enviarte avisos importantes.</small>
+          <small className="hint">{t('registro:lo-usaremos-para-recuperar-tu')}</small>
         </div>
-        <Field label={<>Fecha de nacimiento <Optional /></>} htmlFor="ob-mybirth"
-          hint="Es la que escribiste para verificar tu edad. Tus personas conectadas verán tu cumpleaños; bórrala si no quieres.">
+        <Field label={<>{t('registro:fecha-de-nacimiento')} <Optional /></>} htmlFor="ob-mybirth"
+          hint={t('registro:es-la-que-escribiste-para-verificar-tu')}>
           <input id="ob-mybirth" type="date" value={form.birth_date} max={latestBirth(minAge)} min="1900-01-01" onChange={set('birth_date')} />
         </Field>
-        <Field label={<>Algo sobre ti <Optional /></>} htmlFor="ob-bio">
-          <textarea id="ob-bio" rows={3} maxLength={160} value={form.bio} placeholder="Cuéntanos un poco sobre ti…" onChange={set('bio')} />
+        <Field label={<>{t('registro:algo-sobre-ti')} <Optional /></>} htmlFor="ob-bio">
+          <textarea id="ob-bio" rows={3} maxLength={160} value={form.bio} placeholder={t('registro:cuentanos-un-poco-sobre-ti')} onChange={set('bio')} />
         </Field>
         <Cta type="submit" disabled={busy} arrow={!busy}>
-          {busy ? 'Guardando…' : invited || !name ? 'Guardar' : `Guardar y abrir el cofre de ${name}`}
+          {busy ? t('registro:guardando-2') : invited || !name ? t('registro:guardar') : t('registro:guardar-y-abrir-el-cofre-de', { name })}
         </Cta>
-        <Info>Puedes actualizar esta información más adelante desde tu perfil.</Info>
+        <Info>{t('registro:puedes-actualizar-esta-informacion-mas')}</Info>
       </form>
       {emailOpen && (
         <EmailSheet current={user.email} onClose={() => setEmailOpen(false)} onChanged={(u) => { setUser(u); setEmailOpen(false) }} />

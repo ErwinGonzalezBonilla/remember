@@ -1,6 +1,7 @@
 /* De dónde sale el sonido: enlaces que caducan y formatos que este navegador no abre. */
 import { ApiError, api, mediaUrl } from '../api/client'
 import { opusFrames, wavOf } from './opusFile'
+import { t } from '../i18n/index.js'
 
 /** La dirección de un archivo sin la firma: el mismo archivo tiene un enlace distinto cada hora. */
 export const pathOf = (url) => (url || '').split('?')[0]
@@ -56,7 +57,7 @@ async function read(url) {
   try {
     const res = await fetch(full, { credentials: 'omit' })
     if (res.ok) return await res.arrayBuffer()
-    if (!/X-Amz-Signature=/.test(full)) throw new ApiError('El audio no está disponible.', res.status)
+    if (!/X-Amz-Signature=/.test(full)) throw new ApiError(t('errores:el-audio-no-esta-disponible'), res.status)
   } catch (e) {
     if (e instanceof ApiError || isLocal(url) || !/X-Amz-Signature=/.test(full)) throw e
   }

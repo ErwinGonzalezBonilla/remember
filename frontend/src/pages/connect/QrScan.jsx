@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import QrScanner from 'qr-scanner'
 import Icon from '../../components/Icon'
+import { t } from '../../i18n/index.js'
 
 /** Saca el @usuario de lo que lee la cámara: un enlace .../c/<usuario> o el texto "@usuario". */
 export function handleFromCode(text = '') {
@@ -66,21 +67,21 @@ export default function QrScan({ runKey, onHandle, onSearch }) {
         {blocked && (
           <div className="scan-msg">
             <Icon name="camera" size={28} />
-            <strong>{status === 'denied' ? 'No tenemos permiso para usar la cámara' : 'No encontramos ninguna cámara'}</strong>
+            <strong>{status === 'denied' ? t('conectar:no-tenemos-permiso-para-usar-la-camara') : t('conectar:no-encontramos-ninguna-camara')}</strong>
             <small>
               {status === 'denied'
-                ? 'Permite el acceso a la cámara en los ajustes del navegador y vuelve a intentarlo, o busca a la persona por su @usuario.'
-                : 'Puedes buscar a la persona por su @usuario o su correo.'}
+                ? t('conectar:permite-el-acceso-a-la-camara-en-los')
+                : t('conectar:puedes-buscar-a-la-persona-por-su')}
             </small>
-            <button type="button" className="btn btn-ghost small" onClick={onSearch}>Buscar por @usuario</button>
+            <button type="button" className="btn btn-ghost small" onClick={onSearch}>{t('conectar:buscar-por-usuario')}</button>
           </div>
         )}
       </div>
       <p className="scan-hint muted" aria-live="polite">
-        {status === 'starting' && 'Abriendo la cámara…'}
-        {status === 'scanning' && 'Apunta al código QR de tu persona especial'}
-        {status === 'invalid' && 'Ese código no es de REHOMI. Prueba con el de “Mi código QR”.'}
-        {status === 'done' && 'Código leído'}
+        {status === 'starting' && t('conectar:abriendo-la-camara')}
+        {status === 'scanning' && t('conectar:apunta-al-codigo-qr-de-tu-persona')}
+        {status === 'invalid' && t('conectar:ese-codigo-no-es-de-rehomi-prueba-con')}
+        {status === 'done' && t('conectar:codigo-leido')}
       </p>
     </div>
   )

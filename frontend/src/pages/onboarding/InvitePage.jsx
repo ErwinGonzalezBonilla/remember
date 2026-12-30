@@ -6,6 +6,7 @@ import Logo from '../../components/Logo'
 import { Avatar, ErrorBox, Spinner } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks'
+import { t } from '../../i18n/index.js'
 
 /**
  * /invitacion/:code — el enlace que el padre o la madre comparte con su hijo o hija.
@@ -42,10 +43,10 @@ export default function InvitePage() {
           <section className="ob-form">
             <header className="ob-head">
               <span className="ob-icon"><Icon name="lock" size={34} stroke={1.8} /></span>
-              <h1>Esta invitación ya no es válida</h1>
+              <h1>{t('registro:esta-invitacion-ya-no-es-valida')}</h1>
               <p className="muted">{error}</p>
             </header>
-            <Link to="/" className="btn btn-ghost ob-cta">Ir a Rehomi</Link>
+            <Link to="/" className="btn btn-ghost ob-cta">{t('registro:ir-a-rehomi')}</Link>
           </section>
         )}
         {inv && (
@@ -55,25 +56,24 @@ export default function InvitePage() {
                 <Avatar name={inv.person_name} src={inv.photo_url} size={88} />
                 <span className="invite-heart" aria-hidden="true"><Icon name="heart" size={18} filled /></span>
               </span>
-              <h1>{inv.from_name} te invita a abrir tu cofre</h1>
+              <h1>{t('registro:te-invita-a-abrir-tu-cofre', { from: inv.from_name })}</h1>
               <p className="muted">
-                {inv.from_name} ha guardado recuerdos para ti en «El cofre de {inv.person_name}». Al aceptar, el cofre pasa
-                a ser vuestro: un espacio privado solo para vosotros.
+                {t('registro:ha-guardado-recuerdos-para-ti-en-el', { from: inv.from_name, name: inv.person_name })}
               </p>
             </header>
             <ErrorBox error={acceptError} />
             {user ? (
               <>
                 <button type="button" className="btn btn-primary ob-cta" onClick={accept} disabled={busy}>
-                  {busy ? 'Abriendo tu cofre…' : <>Abrir mi cofre <Icon name="chevron" size={18} /></>}
+                  {busy ? t('registro:abriendo-tu-cofre') : <>{t('registro:abrir-mi-cofre')} <Icon name="chevron" size={18} /></>}
                 </button>
-                <p className="ob-legal">Entrarás como {user.full_name}. ¿No eres tú? Cierra la sesión en Ajustes y vuelve a abrir el enlace.</p>
+                <p className="ob-legal">{t('registro:entraras-como-no-eres-tu-cierra-la', { name: user.full_name })}</p>
               </>
             ) : (
               <>
-                <Link to="/registro" state={from} className="btn btn-primary ob-cta">Crear mi cuenta <Icon name="chevron" size={18} /></Link>
-                <Link to="/login" state={from} className="ob-link">Ya tengo una cuenta</Link>
-                <p className="ob-legal">Para abrir tu cofre necesitas tu propia cuenta. La invitación solo se puede usar una vez.</p>
+                <Link to="/registro" state={from} className="btn btn-primary ob-cta">{t('registro:crear-mi-cuenta')} <Icon name="chevron" size={18} /></Link>
+                <Link to="/login" state={from} className="ob-link">{t('registro:ya-tengo-una-cuenta')}</Link>
+                <p className="ob-legal">{t('registro:para-abrir-tu-cofre-necesitas-tu')}</p>
               </>
             )}
           </section>

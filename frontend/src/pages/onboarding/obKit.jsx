@@ -1,4 +1,5 @@
 import Icon from '../../components/Icon'
+import { t } from '../../i18n/index.js'
 
 /** Título de cada paso (recibe el foco al entrar), con su icono y una frase. */
 export function Head({ title, icon, art, children, sub }) {
@@ -38,4 +39,4 @@ export function Info({ icon = 'info', id, children }) {
   return <p className="ob-info" id={id}><Icon name={icon} size={18} /><span>{children}</span></p>
 }
 
-export const Optional = () => <span className="ob-opt">Opcional</span>
+export const Optional = () => <span className="ob-opt">{t('registro:opcional')}</span>

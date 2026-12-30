@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query
 from sqlalchemy import false, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from ..i18n import catalog, lang_of, msg, tr
 from ..later import Later, get_later
 from ..config import settings
 from ..database import get_db
@@ -34,8 +35,6 @@ router = APIRouter(prefix="/api", tags=["cápsulas"])
 log = logging.getLogger("rehomi.cron")
 
 MAX_ITEMS = 10
-MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
-          "noviembre", "diciembre"]
 
 
 def utcnow() -> datetime:
@@ -61,31 +60,23 @@ def can_see(c: TimeCapsule, user: User) -> bool:
     return c.author_id == user.id or (c.sealed_at is not None and recipient_id(c) == user.id)
 
 
-def human_date(c: TimeCapsule) -> str:
+def human_date(c: TimeCapsule, lang: str | None = None) -> str:
     try:
         local = aware(c.open_at).astimezone(ZoneInfo(c.timezone))
     except Exception:  # noqa: BLE001 - zona horaria desconocida: se muestra en UTC
         local = aware(c.open_at)
-    return f"{local.day} de {MONTHS[local.month - 1]} de {local.year} a las {local:%H:%M}, {zone_name(c.timezone)}"
+    return tr("fechas.fecha-y-hora", lang, day=local.day, month=tr(f"fechas.mes-{local.month}", lang), year=local.year,
+              time=f"{local:%H:%M}", zone=zone_name(c.timezone, lang))
 
 
-# Ciudades cuyo nombre en español no es el de la zona horaria. La misma lista está en frontend/src/timezones.js
-ZONE_CITIES = {
-    "Mexico_City": "Ciudad de México", "New_York": "Nueva York", "Los_Angeles": "Los Ángeles", "London": "Londres",
-    "Bogota": "Bogotá", "Panama": "Panamá", "Sao_Paulo": "São Paulo", "Asuncion": "Asunción", "Havana": "La Habana",
-    "Paris": "París", "Rome": "Roma", "Berlin": "Berlín", "Brussels": "Bruselas", "Lisbon": "Lisboa",
-    "Zurich": "Zúrich", "Canary": "Canarias", "Santo_Domingo": "Santo Domingo", "Costa_Rica": "Costa Rica",
-    "Tokyo": "Tokio", "Moscow": "Moscú", "Athens": "Atenas", "Cairo": "El Cairo", "Warsaw": "Varsovia", "Copenhagen": "Copenhague",
-    "Stockholm": "Estocolmo", "Vienna": "Viena", "Prague": "Praga", "Istanbul": "Estambul", "Cancun": "Cancún",
-}
-
-
-def zone_name(tz: str) -> str:
-    """"Europe/Madrid" → "hora de Madrid"."""
+def zone_name(tz: str, lang: str | None = None) -> str:
+    """"Europe/Madrid" → "hora de Madrid". Las ciudades cuyo nombre no es el de la zona horaria están en app/i18n
+    ("ciudades.…"); la misma lista está en frontend/src/locales/*/comun.json."""
     if "/" not in tz or tz.startswith("Etc/"):
-        return f"hora {tz.removeprefix('Etc/')}"
+        return tr("fechas.hora-zona", lang, zone=tz.removeprefix("Etc/"))
     city = tz.rsplit("/", 1)[-1]
-    return f"hora de {ZONE_CITIES.get(city) or city.replace('_', ' ')}"
+    name = tr(f"ciudades.{city}", lang) if f"ciudades.{city}" in catalog("es") else city.replace("_", " ")
+    return tr("fechas.hora-de", lang, city=name)
 
 
 def to_out(c: TimeCapsule, user: User) -> CapsuleOut:
@@ -120,34 +111,34 @@ def to_detail(c: TimeCapsule, user: User) -> CapsuleDetailOut:
 def get_capsule(capsule_id: int, user: User, db: Session) -> TimeCapsule:
     c = db.get(TimeCapsule, capsule_id)
     if not c or not can_see(c, user):
-        raise HTTPException(404, "Cápsula no encontrada.")
+        raise HTTPException(404, tr("errores.capsula-no-encontrada"))
     return c
 
 
 def own_draft(capsule_id: int, user: User, db: Session) -> TimeCapsule:
     c = get_capsule(capsule_id, user, db)
     if c.author_id != user.id:
-        raise HTTPException(403, "Solo quien creó la cápsula puede cambiarla.")
+        raise HTTPException(403, tr("errores.solo-quien-creo-la-capsula-puede-cambiarla"))
     if c.sealed_at:
-        raise HTTPException(409, "La cápsula ya está sellada y no se puede modificar.")
+        raise HTTPException(409, tr("errores.la-capsula-ya-esta-sellada-y-no-se-puede"))
     return c
 
 
 def require_open(c: TimeCapsule):
     if status_of(c) != "open":
-        raise HTTPException(409, "Podrás reaccionar y comentar cuando la cápsula se abra.")
+        raise HTTPException(409, tr("errores.podras-reaccionar-y-comentar-cuando-la-capsula"))
 
 
 def check_future(open_at: datetime):
     if aware(open_at) <= utcnow():
-        raise HTTPException(422, "La fecha de apertura tiene que ser en el futuro.")
+        raise HTTPException(422, tr("errores.la-fecha-de-apertura-tiene-que-ser-en-el-futuro"))
 
 
 def check_timezone(tz: str):
     try:
         ZoneInfo(tz)
     except Exception:  # noqa: BLE001
-        raise HTTPException(422, "Zona horaria no válida.")
+        raise HTTPException(422, tr("errores.zona-horaria-no-valida"))
 
 
 # Carga en bloque lo que usa to_out(): sin esto, 3-4 consultas por cápsula
@@ -230,11 +221,11 @@ async def add_item(capsule_id: int, kind: str = Form(...), file: UploadFile | No
                    user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     c = own_draft(capsule_id, user, db)
     if kind not in {"photo", "video", "audio"}:
-        raise HTTPException(422, "Tipo de archivo no válido.")
+        raise HTTPException(422, tr("errores.tipo-de-archivo-no-valido"))
     if kind == "audio":
         check_feature(user, "notas_de_voz")
     if len(c.items) >= MAX_ITEMS:
-        raise HTTPException(422, f"Una cápsula puede tener como máximo {MAX_ITEMS} archivos.")
+        raise HTTPException(422, tr("errores.capsula-llena", max=MAX_ITEMS))
     if kind == "audio" and idea_id and not file and not media_key:
         url = idea_audio_for(idea_id, user, db)
     else:
@@ -251,7 +242,7 @@ def remove_item(capsule_id: int, item_id: int, user: User = Depends(get_current_
     c = own_draft(capsule_id, user, db)
     item = next((i for i in c.items if i.id == item_id), None)
     if not item:
-        raise HTTPException(404, "Archivo no encontrado.")
+        raise HTTPException(404, tr("errores.archivo-no-encontrado"))
     c.items.remove(item)
     db.commit()
     db.refresh(c)
@@ -280,9 +271,9 @@ def remove_cover(capsule_id: int, user: User = Depends(get_current_user), db: Se
 def seal(capsule_id: int, later: Later = Depends(get_later), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     c = own_draft(capsule_id, user, db)
     if not c.person:
-        raise HTTPException(422, "Elige para quién es la cápsula.")
+        raise HTTPException(422, tr("errores.elige-para-quien-es-la-capsula"))
     if not c.message and not c.items:
-        raise HTTPException(422, "Añade un mensaje o al menos una foto, video o audio antes de sellarla.")
+        raise HTTPException(422, tr("errores.anade-un-mensaje-o-al-menos-una-foto-video-o"))
     check_future(c.open_at)
     c.sealed_at = utcnow()
     db.commit()
@@ -290,14 +281,16 @@ def seal(capsule_id: int, later: Later = Depends(get_later), user: User = Depend
     to_id = recipient_id(c)
     if to_id:
         to = db.get(User, to_id)
+        lang = lang_of(to)
+        when = human_date(c, lang)
         later.add(send_email,
-            to.email, f"{c.author.full_name} te dejó una cápsula del tiempo", "Tienes una cápsula del tiempo 🎁",
-            [f"Hola, {first_name(to.full_name)}. <b>{first_name(c.author.full_name)}</b> guardó algo especial para ti en REHOMI.",
-             f"La cápsula está sellada y se abrirá el <b>{human_date(c)}</b>. Hasta entonces, es una sorpresa."],
-            button=("Ver la cuenta atrás", f"{settings.public_url}/capsula/{c.id}"),
+            to.email, tr("correo.capsula-asunto", lang, name=c.author.full_name), tr("correo.capsula-titulo", lang),
+            [tr("correo.capsula-texto", lang, name=first_name(to.full_name), from_name=first_name(c.author.full_name)),
+             tr("correo.capsula-sellada", lang, date=when)],
+            button=(tr("correo.capsula-boton", lang), f"{settings.public_url}/capsula/{c.id}"), lang=lang,
         )
-        send_push(db, [to.id], f"{c.author.full_name.split(' ')[0]} te dejó una cápsula del tiempo 🎁",
-                  f"Se abrirá el {human_date(c)}", f"/capsula/{c.id}", tag=f"capsule-{c.id}", later=later)
+        send_push(db, [to.id], msg("push.capsula", name=c.author.full_name.split(" ")[0]),
+                  msg("push.capsula-se-abrira", date=when), f"/capsula/{c.id}", tag=f"capsule-{c.id}", later=later)
     return to_detail(c, user)
 
 
@@ -305,13 +298,13 @@ def seal(capsule_id: int, later: Later = Depends(get_later), user: User = Depend
 def delete(capsule_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     c = get_capsule(capsule_id, user, db)
     if c.author_id != user.id:
-        raise HTTPException(403, "Solo quien creó la cápsula puede eliminarla.")
+        raise HTTPException(403, tr("errores.solo-quien-creo-la-capsula-puede-eliminarla"))
     db.delete(c)
     db.commit()
 
 
 # ---------- Reacciones y comentarios (solo cuando está abierta) ----------
-def notify_other_side(c: TimeCapsule, user: User, db: Session, title: str, body: str, tag: str, later=None):
+def notify_other_side(c: TimeCapsule, user: User, db: Session, title, body, tag: str, later=None):
     """Aviso a la otra persona de la cápsula: a quien la creó o a quien la recibió. Solo se llama con la cápsula
     abierta (require_open), así que el texto nunca adelanta nada de una cápsula cerrada."""
     other = recipient_id(c) if c.author_id == user.id else c.author_id
@@ -327,7 +320,8 @@ def react(capsule_id: int, data: ReactionIn, later: Later = Depends(get_later), 
     else:
         c.reactions.append(CapsuleReaction(user_id=user.id, emoji=data.emoji))
     db.commit()
-    notify_other_side(c, user, db, f"{user.full_name.split(' ')[0]} reaccionó {data.emoji} a la cápsula", f"«{c.title}»",
+    notify_other_side(c, user, db, msg("push.reaccion-capsula", name=user.full_name.split(" ")[0], emoji=data.emoji),
+                      msg("push.entre-comillas", text=c.title),
                       tag=f"capsule-reaction-{c.id}", later=later)
     return to_detail(c, user)
 
@@ -349,7 +343,7 @@ def comment(capsule_id: int, data: CommentIn, later: Later = Depends(get_later),
     c.comments.append(CapsuleComment(author_id=user.id, body=data.body.strip()))
     db.commit()
     db.refresh(c)
-    notify_other_side(c, user, db, f"{user.full_name.split(' ')[0]} comentó en la cápsula «{c.title}»",
+    notify_other_side(c, user, db, msg("push.comentario-capsula", name=user.full_name.split(" ")[0], title=c.title),
                       data.body.strip()[:120], tag=f"capsule-comment-{c.id}", later=later)
     return to_detail(c, user)
 
@@ -360,9 +354,9 @@ def delete_comment(capsule_id: int, comment_id: int, user: User = Depends(get_cu
     c = get_capsule(capsule_id, user, db)
     m = next((x for x in c.comments if x.id == comment_id), None)
     if not m:
-        raise HTTPException(404, "Comentario no encontrado.")
+        raise HTTPException(404, tr("errores.comentario-no-encontrado"))
     if m.author_id != user.id and c.author_id != user.id:
-        raise HTTPException(403, "No puedes eliminar este comentario.")
+        raise HTTPException(403, tr("errores.no-puedes-eliminar-este-comentario"))
     c.comments.remove(m)
     db.commit()
 
@@ -386,13 +380,14 @@ def notify_opened(authorization: str | None = Header(None), db: Session = Depend
         if not to_id:
             continue  # aún no tiene cuenta: la verá abierta cuando se conecte
         to = db.get(User, to_id)
+        lang = lang_of(to)
         ok = send_email(
-            to.email, "¡Tu cápsula del tiempo ya se puede abrir! 🎉", f"Llegó el día: “{c.title}”",
-            [f"Hola, {first_name(to.full_name)}. La cápsula que <b>{first_name(c.author.full_name)}</b> guardó para ti ya está abierta.",
-             "Entra para ver lo que te dejó y contarle qué te pareció."],
-            button=("Abrir mi cápsula", f"{settings.public_url}/capsula/{c.id}"),
+            to.email, tr("correo.abierta-asunto", lang), tr("correo.abierta-titulo", lang, title=c.title),
+            [tr("correo.abierta-texto", lang, name=first_name(to.full_name), from_name=first_name(c.author.full_name)),
+             tr("correo.abierta-entra", lang)],
+            button=(tr("correo.abierta-boton", lang), f"{settings.public_url}/capsula/{c.id}"), lang=lang,
         )
-        pushed = send_push(db, [to.id], "¡Tu cápsula del tiempo ya se puede abrir! 🎉", f"«{c.title}»",
+        pushed = send_push(db, [to.id], msg("push.capsula-abierta"), msg("push.entre-comillas", text=c.title),
                            f"/capsula/{c.id}", tag=f"capsule-open-{c.id}")
         if ok or pushed:
             c.open_notified = True

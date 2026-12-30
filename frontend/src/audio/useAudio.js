@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { mediaUrl } from '../api/client'
 import { cannotPlay, convert, freshUrl, isLocal, pathOf } from './source'
+import { t } from '../i18n/index.js'
 
 // Un solo audio a la vez en toda la app: al empezar uno, los demás (y los videos con sonido) se pausan donde estén.
 // "play" no burbujea, pero sí se puede escuchar en la captura.
@@ -11,9 +12,9 @@ if (typeof document !== 'undefined') {
   }, true)
 }
 
-const NO_CONNECTION = 'No hay conexión. Toca ▶ para volver a intentarlo.'
-const GONE = 'Este audio ya no está disponible.'
-const NO_FORMAT = 'Este navegador no puede reproducir este audio. Descárgalo para escucharlo.'
+const noConnection = () => t('errores:no-hay-conexion-toca-para-volver-a')
+const gone = () => t('errores:este-audio-ya-no-esta-disponible')
+const noFormat = () => t('errores:este-navegador-no-puede-reproducir')
 
 const IDLE = { playing: false, loading: false, time: 0, duration: 0, error: '' }
 
@@ -80,10 +81,10 @@ export function useAudio(url, { from = null, preload = 'metadata' } = {}) {
         n.fresh = true
         const fresh = source ? await freshUrl(source, known) : known
         if (stale()) return
-        if (!fresh) return fail(GONE)
+        if (!fresh) return fail(gone())
         if (fresh !== n.url) { n.url = fresh; use(mediaUrl(fresh)); return }
       }
-      if (n.converted) return fail(NO_FORMAT)
+      if (n.converted) return fail(noFormat())
       n.converted = true
       let wav
       try { wav = await convert(n.url) } catch (e) {
@@ -95,7 +96,7 @@ export function useAudio(url, { from = null, preload = 'metadata' } = {}) {
       }
       if (!stale()) use(wav)
     } catch (e) {
-      if (!stale()) fail(e.status === 0 || !navigator.onLine ? NO_CONNECTION : e.status === 404 ? GONE : NO_FORMAT)
+      if (!stale()) fail(e.status === 0 || !navigator.onLine ? noConnection() : e.status === 404 ? gone() : noFormat())
     }
   }
 

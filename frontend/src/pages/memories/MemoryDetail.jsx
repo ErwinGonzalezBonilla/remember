@@ -13,9 +13,10 @@ import { markNoticesRead } from '../Notifications'
 import { MilestoneBadge } from './Milestone'
 import { ReactionButton } from './Reactions'
 import { copyLink, downloadItem, shareMemory } from './share'
+import { t } from '../../i18n/index.js'
 
 // El enlace no abre nada por sí solo: hay que entrar con una cuenta que ya pueda ver el recuerdo
-const LINK_COPIED = 'Enlace copiado: solo lo abre quien ya puede ver este recuerdo'
+const linkCopied = () => t('recuerdos:enlace-copiado-solo-lo-abre-quien-ya')
 
 const DOUBLE_TAP_MS = 280
 const SWIPE_UP_PX = 50
@@ -88,12 +89,12 @@ function VoicePlayer({ url, from }) {
     <div className="viewer-voice">
       <audio {...audioProps} />
       <button type="button" className={`voice-play ${loading ? 'is-loading' : ''}`} onClick={toggle} aria-busy={loading || undefined}
-        aria-label={on ? 'Pausar la nota de voz' : 'Escuchar la nota de voz'}>
+        aria-label={on ? t('recuerdos:pausar-la-nota-de-voz') : t('recuerdos:escuchar-la-nota-de-voz')}>
         <Icon name={on ? 'pause' : 'play'} size={44} filled />
       </button>
       <input type="range" className="voice-range" min={0} max={known ? duration : 1} step={0.1} value={known ? time : 0}
         disabled={!known} onChange={(e) => seek(e.target.value)}
-        aria-label="Posición de la nota de voz" />
+        aria-label={t('recuerdos:posicion-de-la-nota-de-voz')} />
       <div className="voice-times"><span>{clock(time)}</span><span>{known ? clock(duration) : ''}</span></div>
       {error && <p className="voice-error" role="alert">{error}</p>}
     </div>
@@ -283,9 +284,9 @@ function Viewer({ memory: m, setMemory, me }) {
     if (busy) return
     setBusy(true)
     try {
-      if ((await shareMemory(current, m, index)) === 'copied') say(LINK_COPIED)
+      if ((await shareMemory(current, m, index)) === 'copied') say(linkCopied())
     } catch {
-      say('No se pudo compartir')
+      say(t('recuerdos:no-se-pudo-compartir'))
     } finally { setBusy(false) }
   }
 
@@ -295,7 +296,7 @@ function Viewer({ memory: m, setMemory, me }) {
     merge({ starred: next })
     try {
       merge(await api(`/api/memories/${m.id}/star`, { method: 'PUT', body: { starred: next } }))
-      say(next ? 'Destacado en el cofre' : 'Ya no está destacado')
+      say(next ? t('recuerdos:destacado-en-el-cofre') : t('recuerdos:ya-no-esta-destacado'))
     } catch (e) {
       merge({ starred: !next })
       say(e.message)
@@ -305,12 +306,12 @@ function Viewer({ memory: m, setMemory, me }) {
   async function doCopy() {
     setMenu(false)
     await copyLink(m)
-    say(LINK_COPIED)
+    say(linkCopied())
   }
 
   async function doDelete() {
     setMenu(false)
-    if (!confirm('¿Borrar este recuerdo? No se puede deshacer.')) return
+    if (!confirm(t('recuerdos:borrar-este-recuerdo-no-se-puede'))) return
     try {
       await api(`/api/memories/${m.id}`, { method: 'DELETE' })
       navigate('/recuerdos', { replace: true })
@@ -327,11 +328,11 @@ function Viewer({ memory: m, setMemory, me }) {
         onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
         {slides.length > 0 && (
           <div className="viewer-track" ref={track} onScroll={onScroll}
-            aria-roledescription="carrusel" aria-label={`${m.title}: ${slides.length} ${slides.length === 1 ? 'elemento' : 'elementos'}`}>
+            aria-roledescription={t('recuerdos:carrusel')} aria-label={`${m.title}: ${t('recuerdos:n-elementos', { count: slides.length })}`}>
             {slides.map((it, i) => {
               const k = slideKey(it, i)
               return (
-                <Slide key={k} item={it} title={multi ? `${m.title} (${i + 1} de ${slides.length})` : m.title}
+                <Slide key={k} item={it} title={multi ? t('recuerdos:de', { title: m.title, n: i + 1, total: slides.length }) : m.title}
                   near={Math.abs(i - index) <= 1} fit={fitAt(i)}
                   onRatio={(r) => setRatios((prev) => (prev[k] === r ? prev : { ...prev, [k]: r }))} />
               )
@@ -348,16 +349,16 @@ function Viewer({ memory: m, setMemory, me }) {
       </div>
 
       <div className="viewer-top">
-        <button type="button" className="viewer-btn glass-dark" onClick={back} aria-label="Volver"><Icon name="back" /></button>
+        <button type="button" className="viewer-btn glass-dark" onClick={back} aria-label={t('recuerdos:volver')}><Icon name="back" /></button>
         <div className="viewer-actions glass-dark">
           {current?.url && (
             <button type="button" className="viewer-btn" onClick={doDownload} disabled={busy}
-              aria-label={current.kind === 'video' ? 'Descargar video' : current.kind === 'audio' ? 'Descargar nota de voz' : 'Descargar foto'}>
+              aria-label={current.kind === 'video' ? t('recuerdos:descargar-video') : current.kind === 'audio' ? t('recuerdos:descargar-nota-de-voz') : t('recuerdos:descargar-foto')}>
               <Icon name="download" />
             </button>
           )}
-          <button type="button" className="viewer-btn" onClick={doShare} disabled={busy} aria-label="Compartir"><Icon name="share" /></button>
-          <button type="button" className="viewer-btn" onClick={() => setMenu((v) => !v)} aria-label="Más opciones"
+          <button type="button" className="viewer-btn" onClick={doShare} disabled={busy} aria-label={t('recuerdos:compartir')}><Icon name="share" /></button>
+          <button type="button" className="viewer-btn" onClick={() => setMenu((v) => !v)} aria-label={t('recuerdos:mas-opciones')}
             aria-haspopup="menu" aria-expanded={menu}>
             <Icon name="more" filled />
           </button>
@@ -368,14 +369,14 @@ function Viewer({ memory: m, setMemory, me }) {
         <div className="viewer-sub">
           {multi && (
             <div className="viewer-counter glass-dark">
-              <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Anterior"><Icon name="back" size={16} /></button>
+              <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label={t('recuerdos:anterior')}><Icon name="back" size={16} /></button>
               <span aria-live="polite">{index + 1} / {slides.length}</span>
-              <button type="button" onClick={() => go(index + 1)} disabled={index === slides.length - 1} aria-label="Siguiente"><Icon name="chevron" size={16} /></button>
+              <button type="button" onClick={() => go(index + 1)} disabled={index === slides.length - 1} aria-label={t('recuerdos:siguiente')}><Icon name="chevron" size={16} /></button>
             </div>
           )}
           <button type="button" className="viewer-fit glass-dark" onClick={() => setFitAt(index, currentFit === 'cover' ? 'contain' : 'cover')}
-            aria-label={currentFit === 'cover' ? 'Ver la foto entera' : 'Ver a pantalla completa'}
-            title={currentFit === 'cover' ? 'Ver entera' : 'Pantalla completa'}>
+            aria-label={currentFit === 'cover' ? t('recuerdos:ver-la-foto-entera') : t('recuerdos:ver-a-pantalla-completa')}
+            title={currentFit === 'cover' ? t('recuerdos:ver-entera') : t('recuerdos:pantalla-completa')}>
             <Icon name={currentFit === 'cover' ? 'shrink' : 'expand'} size={18} />
           </button>
         </div>
@@ -387,17 +388,17 @@ function Viewer({ memory: m, setMemory, me }) {
           <div className="viewer-menu glass-dark glass-thick" role="menu">
             {m.can_edit && (
               <button type="button" role="menuitem" onClick={() => { setMenu(false); setEditing(true) }}>
-                <Icon name="edit" size={18} /> Editar recuerdo
+                <Icon name="edit" size={18} /> {t('recuerdos:editar-recuerdo')}
               </button>
             )}
             {m.can_edit && (
               <button type="button" role="menuitem" onClick={doStar}>
-                <Icon name="star" size={18} filled={m.starred} /> {m.starred ? 'Quitar de destacados' : 'Destacar en el cofre'}
+                <Icon name="star" size={18} filled={m.starred} /> {m.starred ? t('recuerdos:quitar-de-destacados') : t('recuerdos:destacar-en-el-cofre')}
               </button>
             )}
-            <button type="button" role="menuitem" onClick={doCopy}><Icon name="link" size={18} /> Copiar enlace</button>
+            <button type="button" role="menuitem" onClick={doCopy}><Icon name="link" size={18} /> {t('recuerdos:copiar-enlace')}</button>
             {m.can_edit && (
-              <button type="button" role="menuitem" className="danger" onClick={doDelete}><Icon name="trash" size={18} /> Borrar</button>
+              <button type="button" role="menuitem" className="danger" onClick={doDelete}><Icon name="trash" size={18} /> {t('recuerdos:borrar')}</button>
             )}
           </div>
         </>
@@ -415,9 +416,9 @@ function Viewer({ memory: m, setMemory, me }) {
           <ReactionButton memory={m} onChange={merge} />
         </div>
         <button type="button" className="viewer-hint" onClick={() => { setChrome(true); setSheet(true) }}
-          aria-label={`Ver comentarios (${commentCount})`}>
+          aria-label={t('recuerdos:ver-comentarios', { n: commentCount })}>
           <Icon name="up" size={22} />
-          <span>Desliza para ver comentarios{commentCount ? ` · ${commentCount}` : ''}</span>
+          <span>{t('recuerdos:desliza-comentarios')}{commentCount ? ` · ${commentCount}` : ''}</span>
         </button>
       </div>
 
@@ -436,6 +437,6 @@ export default function MemoryDetail() {
   useEffect(() => { markNoticesRead((n) => String(n.memory_id) === id) }, [id])
 
   if (loading && !data) return <AppShell nav={false}><Spinner /></AppShell>
-  if (error && !data) return <AppShell nav={false}><TopBar title="Recuerdo" /><ErrorBox error={error} /></AppShell>
+  if (error && !data) return <AppShell nav={false}><TopBar title={t('recuerdos:recuerdo')} /><ErrorBox error={error} /></AppShell>
   return <Viewer key={data.id} memory={data} setMemory={setData} me={user} />
 }

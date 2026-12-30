@@ -4,6 +4,7 @@ import Icon from '../../components/Icon'
 import { compressImage, kindOf, tooBig, uploadFile, videoPoster, withMime } from '../../media'
 import { takenOn } from '../../takenOn'
 import { overall } from './memoryDraft'
+import { t } from '../../i18n/index.js'
 
 /** Fotos y videos por recuerdo (igual que el servidor). */
 export const ALBUM_MAX = 20
@@ -20,8 +21,8 @@ export async function prepareFiles(fileList, room) {
   const errors = []
   if (files.length > room) {
     errors.push(room > 0
-      ? `Un recuerdo puede tener como mucho ${ALBUM_MAX} fotos y videos: se añadieron solo ${room}.`
-      : `Un recuerdo puede tener como mucho ${ALBUM_MAX} fotos y videos.`)
+      ? t('recuerdos:un-recuerdo-puede-tener-como-mucho', { max: ALBUM_MAX, room })
+      : t('recuerdos:un-recuerdo-puede-tener-como-mucho-2', { max: ALBUM_MAX }))
   }
   const items = []
   for (const raw of files.slice(0, Math.max(0, room))) {
@@ -52,14 +53,14 @@ export async function uploadAlbum(items, onProgress, onItemDone, signal) {
   for (let i = 0; i < total; i++) {
     const it = items[i]
     if (it.key) continue
-    const label = (pct) => `Subiendo ${i + 1} de ${total}…${pct == null ? '' : ` ${pct} %`}`
+    const label = (pct) => t('recuerdos:subiendo-de', { n: i + 1, total }) + (pct == null ? '' : ` ${pct} %`)
     onProgress(label(), overall(i, total))
     try {
       it.key = await uploadFile(it.file, it.kind, (pct) => onProgress(label(pct), overall(i, total, pct)), signal)
     } catch (e) {
       it.failed = true
       onItemDone?.()
-      throw new ApiError(`No se pudo subir ${total > 1 ? `el archivo ${i + 1}` : 'el archivo'}: ${e.message}`, e.status)
+      throw new ApiError(total > 1 ? t('recuerdos:no-se-pudo-subir-el-archivo', { n: i + 1, message: e.message }) : t('recuerdos:no-se-pudo-subir-el-archivo-2', { message: e.message }), e.status)
     }
     it.failed = false
     onItemDone?.()
@@ -80,27 +81,27 @@ export function AlbumStrip({ items, onRemove, onMove, disabled }) {
   if (!items.length) return null
   return (
     <div className="album-strip-wrap">
-      <ol className="album-strip" aria-label="Fotos y videos del recuerdo">
+      <ol className="album-strip" aria-label={t('recuerdos:fotos-y-videos-del-recuerdo')}>
         {items.map((it, i) => (
           <li key={it.id} className={`album-thumb ${it.failed ? 'failed' : ''}`}>
             {it.kind === 'video'
               ? <video src={`${it.preview}#t=0.1`} muted playsInline preload="metadata" />
               : <img src={it.preview} alt="" />}
             {it.kind === 'video' && <span className="album-thumb-kind"><Icon name="play" size={14} filled /></span>}
-            {i === 0 && <span className="album-cover-tag">Portada</span>}
-            {it.key && <span className="album-thumb-done" aria-label="Subido"><Icon name="check" size={12} /></span>}
+            {i === 0 && <span className="album-cover-tag">{t('recuerdos:portada')}</span>}
+            {it.key && <span className="album-thumb-done" aria-label={t('recuerdos:subido')}><Icon name="check" size={12} /></span>}
             <button type="button" className="album-thumb-x" onClick={() => onRemove(it.id)} disabled={disabled}
-              aria-label={`Quitar ${it.kind === 'video' ? 'el video' : 'la foto'} ${i + 1}`}>
+              aria-label={it.kind === 'video' ? t('recuerdos:quitar-el-video', { n: i + 1 }) : t('recuerdos:quitar-la-foto', { n: i + 1 })}>
               <Icon name="x" size={14} />
             </button>
             <span className="album-thumb-move">
-              <button type="button" onClick={() => onMove(i, -1)} disabled={disabled || i === 0} aria-label={`Mover ${i + 1} a la izquierda`}>◀</button>
-              <button type="button" onClick={() => onMove(i, 1)} disabled={disabled || i === items.length - 1} aria-label={`Mover ${i + 1} a la derecha`}>▶</button>
+              <button type="button" onClick={() => onMove(i, -1)} disabled={disabled || i === 0} aria-label={t('recuerdos:mover-a-la-izquierda', { n: i + 1 })}>◀</button>
+              <button type="button" onClick={() => onMove(i, 1)} disabled={disabled || i === items.length - 1} aria-label={t('recuerdos:mover-a-la-derecha', { n: i + 1 })}>▶</button>
             </span>
           </li>
         ))}
       </ol>
-      <small className="hint">La primera es la portada · {items.length} de {ALBUM_MAX}</small>
+      <small className="hint">{t('recuerdos:la-primera-es-la-portada-de', { total: items.length, max: ALBUM_MAX })}</small>
     </div>
   )
 }

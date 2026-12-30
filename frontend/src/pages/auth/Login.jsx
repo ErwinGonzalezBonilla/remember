@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox, Field, IconInput } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import AuthLayout from './AuthLayout'
+import { t } from '../../i18n/index.js'
+import Rich from '../../i18n/Rich'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -19,8 +21,8 @@ function TwoFactorStep({ challenge, reset, onBack, onDone }) {
   async function submit(e) {
     e.preventDefault()
     const clean = recovery ? code.trim() : code.replace(/\D/g, '')
-    if (!recovery && clean.length !== 6) return setError('Escribe los 6 números de tu app de autenticación.')
-    if (recovery && clean.replace(/[^a-z0-9]/gi, '').length !== 8) return setError('Escribe uno de tus códigos de recuperación (como K7QM-3XPA).')
+    if (!recovery && clean.length !== 6) return setError(t('acceso:escribe-los-6-numeros-de-tu-app-de'))
+    if (recovery && clean.replace(/[^a-z0-9]/gi, '').length !== 8) return setError(t('acceso:escribe-uno-de-tus-codigos-de'))
     setBusy(true); setError('')
     try {
       await loginTwoFactor(challenge, clean)
@@ -35,16 +37,16 @@ function TwoFactorStep({ challenge, reset, onBack, onDone }) {
 
   return (
     <AuthLayout
-      title="Verificación en dos pasos"
-      subtitle={recovery ? 'Escribe uno de tus códigos de recuperación. Cada código sirve una sola vez.'
-        : 'Abre tu app de autenticación (Google Authenticator, Authy…) y escribe el código de Rehomi.'}
+      title={t('acceso:verificacion-en-dos-pasos')}
+      subtitle={recovery ? t('acceso:escribe-uno-de-tus-codigos-de-2')
+        : t('acceso:abre-tu-app-de-autenticacion-google')}
       onBack={onBack}
-      footer={<button type="button" className="btn-text" onClick={onBack}>Volver al inicio de sesión</button>}
+      footer={<button type="button" className="btn-text" onClick={onBack}>{t('acceso:volver-al-inicio-de-sesion')}</button>}
     >
       <form onSubmit={submit} noValidate className="stack">
-        {reset && <div className="alert alert-ok">Contraseña cambiada. Para entrar, falta el código.</div>}
+        {reset && <div className="alert alert-ok">{t('acceso:contrasena-cambiada-para-entrar-falta')}</div>}
         <ErrorBox error={error} />
-        <Field label={recovery ? 'Código de recuperación' : 'Código de 6 números'} htmlFor="otp">
+        <Field label={recovery ? t('acceso:codigo-de-recuperacion') : t('acceso:codigo-de-6-numeros')} htmlFor="otp">
           {recovery ? (
             <input id="otp" ref={input} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
               autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="K7QM-3XPA" maxLength={12} />
@@ -54,9 +56,9 @@ function TwoFactorStep({ challenge, reset, onBack, onDone }) {
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
           )}
         </Field>
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Comprobando…' : 'Entrar'}</button>
+        <button className="btn btn-primary" disabled={busy}>{busy ? t('acceso:comprobando') : t('acceso:entrar')}</button>
         <button type="button" className="btn-text" onClick={() => { setRecovery(!recovery); setCode(''); setError('') }}>
-          {recovery ? 'Usar el código de la app' : '¿No tienes el móvil? Usa un código de recuperación'}
+          {recovery ? t('acceso:usar-el-codigo-de-la-app') : t('acceso:no-tienes-el-movil-usa-un-codigo-de')}
         </button>
       </form>
     </AuthLayout>
@@ -77,8 +79,8 @@ export default function Login() {
 
   async function submit(e) {
     e.preventDefault()
-    if (!EMAIL_RE.test(email)) return setError('Ingresa un correo electrónico válido.')
-    if (!password) return setError('Escribe tu contraseña.')
+    if (!EMAIL_RE.test(email)) return setError(t('acceso:ingresa-un-correo-electronico-valido'))
+    if (!password) return setError(t('acceso:escribe-tu-contrasena'))
     setBusy(true); setError('')
     try {
       const step = await login(email, password)
@@ -97,19 +99,19 @@ export default function Login() {
 
   return (
     <AuthLayout
-      title="Iniciar sesión"
-      subtitle="Accede a tu cuenta"
+      title={t('acceso:iniciar-sesion')}
+      subtitle={t('acceso:accede-a-tu-cuenta')}
       hero
-      footer={<>¿Aún no tienes una cuenta? <Link className="coral" to="/registro" state={location.state}>Crear una cuenta</Link></>}
+      footer={<><Rich k="acceso:aun-no-tienes-una-cuenta-crear-una" c={[<Link className="coral" to="/registro" state={location.state} />]} /></>}
     >
       <form onSubmit={submit} noValidate className="stack">
         <ErrorBox error={error} />
-        <IconInput icon="mail" label="Correo electrónico" id="email" type="email" autoComplete="email" value={email}
+        <IconInput icon="mail" label={t('acceso:correo-electronico')} id="email" type="email" autoComplete="email" value={email}
           onChange={(e) => setEmail(e.target.value)} />
-        <IconInput icon="lock" label="Contraseña" id="password" password value={password}
+        <IconInput icon="lock" label={t('acceso:contrasena')} id="password" password value={password}
           onChange={(e) => setPassword(e.target.value)} />
-        <Link to="/recuperar" className="auth-forgot">¿Olvidaste tu contraseña?</Link>
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Entrando…' : 'Iniciar sesión'}</button>
+        <Link to="/recuperar" className="auth-forgot">{t('acceso:olvidaste-tu-contrasena')}</Link>
+        <button className="btn btn-primary" disabled={busy}>{busy ? t('acceso:entrando') : t('acceso:iniciar-sesion')}</button>
       </form>
     </AuthLayout>
   )
