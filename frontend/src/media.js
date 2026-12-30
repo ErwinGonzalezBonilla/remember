@@ -91,13 +91,17 @@ export function progressText(kind, pct) {
 /**
  * Sube un archivo directamente al almacén y devuelve su clave (para enviarla como media_key).
  * 1) Pide permiso a /api/uploads  2) PUT del archivo a la URL firmada, con progreso.
+ * `signal` (AbortController) corta la subida si se descarta lo que se estaba guardando.
  */
-export async function uploadFile(file, kind = kindOf(file), onProgress) {
+export async function uploadFile(file, kind = kindOf(file), onProgress, signal) {
   file = withMime(file)
   const up = await api('/api/uploads', { method: 'POST', body: { kind, content_type: file.type, size: file.size } })
   const url = up.upload_url.startsWith('/') ? `${BASE}${up.upload_url}` : up.upload_url
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
+    const cancelled = () => reject(new ApiError('Subida cancelada.', 0))
+    if (signal?.aborted) { cancelled(); return }
+    signal?.addEventListener('abort', () => { xhr.abort(); cancelled() }, { once: true })
     xhr.open('PUT', url)
     Object.entries(up.headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v))
     if (onProgress) {

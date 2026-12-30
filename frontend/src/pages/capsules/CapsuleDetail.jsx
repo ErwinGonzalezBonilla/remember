@@ -7,7 +7,8 @@ import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks'
 import { OpeningAnimation } from './CapsuleMagic'
 import CapsuleOpenView from './CapsuleOpenView'
-import { countsText, dayText, openDateText, useCountdown } from './capsuleUtils'
+import { openingText, yourTimeText } from '../../timezones'
+import { countsText, dayText, openDay, useCountdown } from './capsuleUtils'
 
 function Countdown({ iso, onDone }) {
   const r = useCountdown(iso, onDone)
@@ -52,6 +53,8 @@ export default function CapsuleDetail() {
   }
 
   const counts = countsText(c.item_counts)
+  const opensAt = openingText(c.open_at, c.timezone)
+  const mine = yourTimeText(c.open_at, c.timezone)   // si estás en otra zona, también tu hora
 
   // ----- Destinataria antes de la fecha: solo la cuenta atrás -----
   if (c.locked) {
@@ -62,7 +65,7 @@ export default function CapsuleDetail() {
           <div className="capsule-box" aria-hidden="true"><Icon name="lock" size={40} /></div>
           <small className="eyebrow light">De {c.author_name}</small>
           <h1>{c.title}</h1>
-          <p>Se abrirá el <b>{openDateText(c.open_at)}</b></p>
+          <p>Se abrirá el <b>{opensAt}</b>{mine && <small className="capsule-your-time">({mine})</small>}</p>
           <Countdown iso={c.open_at} onDone={reload} />
           {counts && <p className="capsule-contents">Dentro hay {counts}… y quién sabe qué más 🤫</p>}
         </section>
@@ -96,7 +99,7 @@ export default function CapsuleDetail() {
       <CapsuleOpenView capsule={c} setData={setData} me={user} onBack={back} menuItems={menuItems}>
         <ErrorBox error={err} />
         {location.state?.sealed && c.status === 'sealed' && (
-          <div className="alert alert-ok">¡Cápsula sellada! 🔒 {c.person?.name} la podrá abrir el {openDateText(c.open_at)}.</div>
+          <div className="alert alert-ok">¡Cápsula sellada! 🔒 {c.person?.name} la podrá abrir el {opensAt}.</div>
         )}
         {c.is_author && c.status !== 'open' && (
           <section className={`capsule-banner ${c.status}`}>
@@ -105,7 +108,7 @@ export default function CapsuleDetail() {
               <strong>{c.status === 'draft' ? 'Borrador: aún no está sellada' : `Sellada para ${c.person?.name || '—'}`}</strong>
               <small>{c.status === 'draft'
                 ? 'Nadie más la ve. Cuando esté lista, séllala para empezar la cuenta atrás.'
-                : `Solo tú ves su contenido hasta el ${openDateText(c.open_at)}.`}</small>
+                : `Solo tú ves su contenido hasta el ${opensAt}${mine && ` (${mine})`}.`}</small>
             </div>
             {c.status === 'sealed' && <Countdown iso={c.open_at} onDone={reload} />}
             {c.status === 'draft' && <Link to={`/capsulas/${id}/editar`} className="btn btn-primary">Continuar y sellar</Link>}
@@ -117,7 +120,7 @@ export default function CapsuleDetail() {
         {c.status === 'open' && (
           <p className="cv-meta">
             {c.is_author ? `Para ${c.person?.name || 'su destinatario'} · ` : ''}
-            Guardada el {formatDate(c.sealed_at || c.created_at)} · abierta el {formatDate(c.open_at)}
+            Guardada el {formatDate(c.sealed_at || c.created_at)} · abierta el {openDay(c)}
           </p>
         )}
       </CapsuleOpenView>

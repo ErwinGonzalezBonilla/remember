@@ -37,14 +37,14 @@ export const FAQ = [
   {
     q: '¿Qué son las ideas?',
     a: [
-      'Pensamientos, experiencias, aprendizajes o enseñanzas que capturas en segundos con una nota de voz o un texto, en el cofre de una persona.',
-      'Son privadas hasta que decides compartirlas, y puedes dejar de compartirlas. Más adelante puedes convertir una idea en un recuerdo o en una cápsula sin perderla.',
+      'Pensamientos, experiencias, aprendizajes o enseñanzas que capturas en segundos con una nota de voz o un texto, en el cofre de una persona o «Solo para mí».',
+      'Son privadas hasta que decides compartirlas, y puedes dejar de compartirlas. Las que son «Solo para mí» no se pueden compartir hasta que les eliges un cofre. Más adelante puedes convertir una idea en un recuerdo o en una cápsula sin perderla.',
     ],
   },
   {
     q: '¿Qué es «Idea para hoy»? ¿Puedo quitarla?',
     a: [
-      'Es una pregunta al día en Ideas para inspirarte (la misma para todo el mundo ese día). Con «Guardar mi respuesta» la respondes como una idea.',
+      'Es una pregunta al día, en el inicio y en Ideas, para inspirarte (la misma para todo el mundo ese día). Con «Guardar mi respuesta» la respondes como una idea.',
       'Si no la quieres ver, apágala en Ajustes → Preferencias → Preguntas diarias.',
     ],
   },

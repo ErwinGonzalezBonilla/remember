@@ -8,9 +8,9 @@ import { AppShell, Avatar, ErrorBox, Field, Spinner, TopBar, formatDate } from '
 import { useApi } from '../../hooks'
 import { progressText, tooBig, uploadFile, withMime } from '../../media'
 import VoiceRecorder from '../memories/VoiceRecorder'
-import { IdeaQuestion, IdeaStatus } from './IdeaCard'
-import { CONVERT, duration, referenceLines, timeText } from './ideaUtils'
-import { CategoryChips } from './QuickIdea'
+import { IdeaQuestion, IdeaStatus, NoChestFace } from './IdeaCard'
+import { CONVERT, NO_CHEST, duration, referenceLines, timeText } from './ideaUtils'
+import { CategoryChips, PersonFaces } from './QuickIdea'
 import { markNoticesRead } from '../Notifications'
 
 function References({ text }) {
@@ -60,6 +60,8 @@ export default function IdeaDetail() {
   const [form, setForm] = useState(null)
   const [recording, setRecording] = useState(false)
   const [converting, setConverting] = useState(false)
+  const [choosing, setChoosing] = useState(false)   // la hoja para elegir el cofre
+  const { data: people } = useApi(idea?.mine ? '/api/people' : null)
   const [newAudio, setNewAudio] = useState(null)    // { file, seconds, url } regrabada, por subir
   const [removeAudio, setRemoveAudio] = useState(false)
   const [error, setError] = useState('')
@@ -115,6 +117,18 @@ export default function IdeaDetail() {
     } catch (err) { setError(err.message) } finally { setBusy('') }
   }
 
+  /** Ponerla en un cofre, cambiarla o dejarla solo para mí. No la comparte: eso se decide aparte. */
+  async function moveTo(value) {
+    setChoosing(false)
+    if (value === (idea.person?.id ?? NO_CHEST)) return
+    const target = people.find((p) => p.id === value)
+    setError('')
+    try {
+      setIdea(await api(`/api/ideas/${id}`, { method: 'PATCH', body: { person_id: target ? target.id : null } }))
+      showToast(target ? `En el cofre de ${target.name.split(' ')[0]} · solo tú la ves` : 'Ahora es solo para ti')
+    } catch (err) { setError(err.message) }
+  }
+
   async function share() {
     const msg = idea.person?.is_linked
       ? `¿Compartir esta idea con ${name}? ${name} podrá verla en vuestro cofre.`
@@ -151,9 +165,9 @@ export default function IdeaDetail() {
       <TopBar title="Idea" />
       <form className="idea-detail stack" onSubmit={save}>
         <header className="idea-detail-head">
-          <Avatar name={idea.person?.name || '?'} src={idea.person?.photo_url} size={48} />
+          {idea.person ? <Avatar name={idea.person.name} src={idea.person.photo_url} size={48} /> : <NoChestFace />}
           <span>
-            <strong>En el cofre de {name}</strong>
+            <strong>{idea.person ? `En el cofre de ${name}` : 'Solo para mí'}</strong>
             <small className="muted">{formatDate(idea.created_at)} · {timeText(idea.created_at)}</small>
           </span>
         </header>
@@ -197,12 +211,21 @@ export default function IdeaDetail() {
       </form>
 
       <section className="idea-actions" aria-label="Qué hacer con esta idea">
+        {!idea.shared && (
+          <button type="button" className="list-row" onClick={() => setChoosing(true)} aria-haspopup="dialog">
+            <span className="row-icon"><Icon name="archive" size={20} /></span>
+            <span className="row-text">
+              <strong>{idea.person ? 'Cambiar de cofre' : 'Elegir un cofre'}</strong>
+              <small>{idea.person ? 'O dejarla solo para ti' : 'Hace falta para poder compartirla'}</small>
+            </span>
+          </button>
+        )}
         {idea.shared ? (
           <button type="button" className="list-row" onClick={unshare}>
             <span className="row-icon"><Icon name="lock" size={20} /></span>
             <span className="row-text"><strong>Dejar de compartir</strong><small>{name} ya no podrá verla</small></span>
           </button>
-        ) : (
+        ) : idea.person && (
           <button type="button" className="list-row" onClick={share}>
             <span className="row-icon"><Icon name="share" size={20} /></span>
             <span className="row-text"><strong>Compartir con {name}</strong><small>Podrá verla en vuestro cofre</small></span>
@@ -223,6 +246,14 @@ export default function IdeaDetail() {
           <VoiceRecorder addLabel="Usar esta grabación" onRecorded={recorded} />
         </BottomSheet>
       )}
+      {choosing && (
+        <BottomSheet title="¿En qué cofre?" onClose={() => setChoosing(false)} className="idea-sheet">
+          <div className="stack">
+            <PersonFaces none people={people || []} value={idea.person?.id ?? NO_CHEST} onChange={moveTo} label="¿En qué cofre?" />
+            <small className="hint center"><Icon name="lock" size={13} /> Elegir un cofre no la comparte: seguirás siendo quien decide.</small>
+          </div>
+        </BottomSheet>
+      )}
       {converting && (
         <BottomSheet title="Convertir en…" onClose={() => setConverting(false)}>
           <div className="convert-grid">
@@ -233,7 +264,7 @@ export default function IdeaDetail() {
               </Link>
             ))}
           </div>
-          <small className="hint center">Se abrirá con {name} y el texto ya puestos.</small>
+          <small className="hint center">{idea.person ? `Se abrirá con ${name} y el texto ya puestos.` : 'Se abrirá con el texto ya puesto; allí eliges a la persona.'}</small>
         </BottomSheet>
       )}
       {toast}

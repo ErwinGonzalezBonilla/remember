@@ -29,8 +29,8 @@ def get_db():
 
 
 def _fingerprint() -> str:
-    """Huella del modelo (tablas y columnas). Cambia solo cuando el código añade algo a la base de datos."""
-    parts = sorted(f"{t.name}.{c.name}:{c.type}" for t in Base.metadata.sorted_tables for c in t.columns)
+    """Huella del modelo (tablas, columnas y si pueden ir vacías). Cambia solo cuando cambia la base de datos."""
+    parts = sorted(f"{t.name}.{c.name}:{c.type}:{c.nullable}" for t in Base.metadata.sorted_tables for c in t.columns)
     return hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
 
 
@@ -54,6 +54,10 @@ def ensure_schema(after=None):
         conn.execute(text("INSERT INTO app_settings (key, value) VALUES ('schema', :v)"), {"v": fp})
 
 
+# Los avisos de ideas no tienen recuerdo; las ideas "Solo para mí" no tienen cofre
+RELAXED = [("notifications", "memory_id"), ("ideas", "person_id")]
+
+
 def add_missing_columns():
     """Mini-migración para el MVP: añade a las tablas existentes las columnas nuevas (todas opcionales),
     para no tener que borrar la base de datos cada vez que el modelo crece. Más adelante: Alembic."""
@@ -71,12 +75,9 @@ def add_missing_columns():
                 continue
             existing = {c["name"] for c in insp.get_columns(table.name)}
             missing += [(table.name, col) for col in table.columns if col.name not in existing and col.nullable]
-        # Columnas que pasaron a ser opcionales (los avisos de ideas no tienen recuerdo)
-        relax = []
-        if "notifications" in tables:
-            cols = {c["name"]: c for c in insp.get_columns("notifications")}
-            if not cols.get("memory_id", {}).get("nullable", True):
-                relax.append(("notifications", "memory_id"))
+        # Columnas que pasaron a ser opcionales
+        relax = [(table, column) for table, column in RELAXED if table in tables
+                 and not {c["name"]: c for c in insp.get_columns(table)}.get(column, {}).get("nullable", True)]
     # 2) Aplicar los cambios
     with engine.begin() as conn:
         for table_name, col in missing:
@@ -103,7 +104,10 @@ def _sqlite_rebuild(conn, table_name: str):
     cols = [c["name"] for c in inspect(conn).get_columns(table_name)]
     for ix in inspect(conn).get_indexes(table_name):
         conn.execute(text(f'DROP INDEX IF EXISTS "{ix["name"]}"'))
+    # legacy: si no, SQLite cambia también las claves foráneas de otras tablas para que apunten a la tabla vieja
+    conn.execute(text('PRAGMA legacy_alter_table = ON'))
     conn.execute(text(f'ALTER TABLE {table_name} RENAME TO {old}'))
+    conn.execute(text('PRAGMA legacy_alter_table = OFF'))
     table.create(conn)
     keep = ", ".join(f'"{c}"' for c in cols if c in table.columns)
     conn.execute(text(f'INSERT INTO {table_name} ({keep}) SELECT {keep} FROM {old}'))

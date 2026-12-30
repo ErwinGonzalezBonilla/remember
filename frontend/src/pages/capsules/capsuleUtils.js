@@ -1,21 +1,12 @@
 import { useEffect, useState } from 'react'
-import { formatDateTime, formatLongDate } from '../../dates'
+import { formatDate, formatLongDate } from '../../dates'
+import { zonedParts } from '../../timezones'
 
 export const KIND_NAMES = { photo: ['foto', 'fotos'], video: ['video', 'videos'], audio: ['audio', 'audios'] }
 
 /** "3 fotos · 1 audio" */
 export function countsText(counts = {}) {
   return Object.entries(counts).map(([k, n]) => `${n} ${KIND_NAMES[k]?.[n === 1 ? 0 : 1] || k}`).join(' · ')
-}
-
-/** "14 de febrero de 2027 a las 09:00" en la hora de quien lo mira. */
-export function openDateText(iso) {
-  return formatDateTime(new Date(iso))
-}
-
-/** "17 de noviembre de 2027 a las 9:00": la fecha escrita como en una frase. */
-export function openPhrase(date) {
-  return formatDateTime(date, { padHour: false })
 }
 
 /**
@@ -67,5 +58,15 @@ export function useCountdown(iso, onDone) {
 export function statusText(c) {
   if (c.status === 'draft') return 'Borrador · aún no está sellada'
   if (c.status === 'sealed') return `Sellada · se abre ${remainingText(c.open_at)}`
-  return `Abierta el ${openDateText(c.open_at).split(' a las')[0]}`
+  return `Abierta el ${openDay(c)}`
+}
+
+/** "10 dic 2027": el día de apertura en la zona horaria con la que se creó. */
+export const openDay = (c) => formatDate(zonedParts(c.open_at, c.timezone).date)
+
+/** Para la tarjeta de la lista: { status: "Sellada", date: "Se abre el 10 dic 2027 · en 345 días" }. */
+export function cardStatus(c, now = Date.now()) {
+  if (c.status === 'draft') return { status: 'Borrador', date: `Se abriría el ${openDay(c)}` }
+  if (c.status === 'open' || new Date(c.open_at).getTime() <= now) return { status: 'Abierta', date: `Se abrió el ${openDay(c)}` }
+  return { status: 'Sellada', date: `Se abre el ${openDay(c)} · ${remainingText(c.open_at)}` }
 }

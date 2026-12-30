@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { api, cache } from '../api/client'
+import ConnectionNotices from '../components/ConnectionNotices'
+import Icon from '../components/Icon'
 import { AppShell, Avatar, EmptyState, ErrorBox, Spinner, TopBar } from '../components/ui'
+import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks'
 import PushToggle from '../components/PushToggle'
 
@@ -39,7 +42,10 @@ export const noticeLink = (n) => (n.kind === 'collection' ? `/personas/${n.perso
 
 /** Avisos: quién te etiquetó en un recuerdo o comentó. Al abrir la pantalla quedan como leídos. */
 export default function Notifications() {
+  const { user } = useAuth()
   const { data, loading, error } = useApi('/api/notifications')
+  const { data: requests } = useApi('/api/connect/requests')
+  const waiting = requests?.incoming.length > 0 || requests?.opened.length > 0
 
   // Leídos al momento (la campanita del inicio ya sale sin número); esta pantalla sigue resaltando los nuevos.
   // Si el servidor da error, se deshace.
@@ -54,10 +60,21 @@ export default function Notifications() {
   return (
     <AppShell>
       <TopBar title="Avisos" />
+      <ConnectionNotices requests={requests} />
       <PushToggle />
+      {(!user.avatar_url || !user.username) && (
+        <Link to="/perfil" className="highlight profile-nudge">
+          <span className="hl-icon"><Icon name={user.username ? 'camera' : 'user'} size={20} /></span>
+          <span>
+            <strong>{user.username ? 'Completa tu perfil' : 'Elige tu @usuario'}</strong>
+            <small>{user.username ? 'Añade tu foto para que tus personas te reconozcan.' : 'Así tus personas podrán encontrarte y conectar contigo.'}</small>
+          </span>
+          <Icon name="chevron" className="muted" />
+        </Link>
+      )}
       <ErrorBox error={error} />
       {loading && !data && <Spinner />}
-      {data && !data.items.length && (
+      {data && !data.items.length && !waiting && (
         <EmptyState icon="bell" title="Todavía no tienes avisos"
           text="Cuando alguien guarde un recuerdo contigo, comente en uno vuestro, comparta una idea o añada algo a vuestra colección, te avisaremos aquí." />
       )}

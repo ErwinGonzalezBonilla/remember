@@ -21,6 +21,9 @@ export function IdeaStatus({ idea }) {
   )
 }
 
+/** En lugar de la cara, cuando la idea no va en ningún cofre. */
+export const NoChestFace = () => <span className="idea-alone" aria-hidden="true"><Icon name="lock" size={22} /></span>
+
 /** La pregunta del día que responde la idea, encima de la respuesta. */
 export function IdeaQuestion({ question }) {
   if (!question) return null
@@ -33,19 +36,20 @@ export function IdeaQuestion({ question }) {
  * solo audio) y el estado.
  */
 export default function IdeaCard({ idea }) {
-  const face = idea.mine && idea.person
+  const alone = idea.mine && !idea.person   // sin cofre
+  const face = alone ? { name: 'mí' } : idea.mine
     ? { name: idea.person.name, src: idea.person.photo_url }
     : { name: idea.author_name, src: idea.author_avatar }
   const text = idea.text && (idea.text.length > PREVIEW ? `${idea.text.slice(0, PREVIEW).trimEnd()}…` : idea.text)
-  const label = idea.mine ? `Idea para ${face.name}` : `Idea de ${face.name}`
+  const label = alone ? 'Idea solo para mí' : idea.mine ? `Idea para ${face.name}` : `Idea de ${face.name}`
   const asked = idea.question ? `, respuesta a «${idea.question}»` : ''
   return (
     <article className={`idea-card ${idea.pending ? 'is-pending' : ''}`} aria-busy={idea.pending || undefined}>
       <Main to={`/idea/${idea.id}`} pending={idea.pending} className="idea-card-main" aria-label={`${label}${asked}${text ? `: ${text}` : ', nota de voz'}`}>
-        <Avatar name={face.name} src={face.src} size={48} />
+        {alone ? <NoChestFace /> : <Avatar name={face.name} src={face.src} size={48} />}
         <span className="idea-card-body">
           <span className="idea-card-meta">
-            <strong>{idea.mine ? face.name.split(' ')[0] : `De ${face.name.split(' ')[0]}`}</strong>
+            <strong>{alone ? 'Solo para mí' : idea.mine ? face.name.split(' ')[0] : `De ${face.name.split(' ')[0]}`}</strong>
             {idea.category && <span className="idea-cat">{idea.category}</span>}
             <time dateTime={idea.created_at}>{whenText(idea.created_at)}</time>
           </span>

@@ -194,7 +194,7 @@ def missing_kinds(c: Ctx) -> list[Rec]:
 QUESTIONS = {
     "pareja": ["¿Qué fue lo primero que te enamoró de {name}?", "¿Qué día con {name} te gustaría volver a vivir?",
                "¿Qué sueño queréis cumplir juntos?", "¿Qué gesto pequeño de {name} te hace sentir en casa?"],
-    "hijo/a": ["¿Qué te gustaría que {name} supiera de ti cuando sea mayor?", "¿Qué te hizo reír de {name} esta semana?",
+    "hijo/a": ["¿Qué te gustaría que {name} supiera de ti?", "¿Qué te hizo reír de {name} esta semana?",
                "¿Qué deseas para {name} en su próximo cumpleaños?", "¿Cómo fue el día en que conociste a {name}?"],
     "padre/madre": ["¿Qué te enseñó {name} que todavía haces?", "¿Qué receta o costumbre de {name} no quieres perder?",
                     "¿Qué te gustaría preguntarle a {name} sobre su infancia?", "¿Qué le agradecerías hoy a {name}?"],

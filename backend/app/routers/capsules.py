@@ -65,7 +65,26 @@ def human_date(c: TimeCapsule) -> str:
         local = aware(c.open_at).astimezone(ZoneInfo(c.timezone))
     except Exception:  # noqa: BLE001 - zona horaria desconocida: se muestra en UTC
         local = aware(c.open_at)
-    return f"{local.day} de {MONTHS[local.month - 1]} de {local.year} a las {local:%H:%M}"
+    return f"{local.day} de {MONTHS[local.month - 1]} de {local.year} a las {local:%H:%M}, {zone_name(c.timezone)}"
+
+
+# Ciudades cuyo nombre en español no es el de la zona horaria. La misma lista está en frontend/src/timezones.js
+ZONE_CITIES = {
+    "Mexico_City": "Ciudad de México", "New_York": "Nueva York", "Los_Angeles": "Los Ángeles", "London": "Londres",
+    "Bogota": "Bogotá", "Panama": "Panamá", "Sao_Paulo": "São Paulo", "Asuncion": "Asunción", "Havana": "La Habana",
+    "Paris": "París", "Rome": "Roma", "Berlin": "Berlín", "Brussels": "Bruselas", "Lisbon": "Lisboa",
+    "Zurich": "Zúrich", "Canary": "Canarias", "Santo_Domingo": "Santo Domingo", "Costa_Rica": "Costa Rica",
+    "Tokyo": "Tokio", "Moscow": "Moscú", "Athens": "Atenas", "Cairo": "El Cairo", "Warsaw": "Varsovia", "Copenhagen": "Copenhague",
+    "Stockholm": "Estocolmo", "Vienna": "Viena", "Prague": "Praga", "Istanbul": "Estambul", "Cancun": "Cancún",
+}
+
+
+def zone_name(tz: str) -> str:
+    """"Europe/Madrid" → "hora de Madrid"."""
+    if "/" not in tz or tz.startswith("Etc/"):
+        return f"hora {tz.removeprefix('Etc/')}"
+    city = tz.rsplit("/", 1)[-1]
+    return f"hora de {ZONE_CITIES.get(city) or city.replace('_', ' ')}"
 
 
 def to_out(c: TimeCapsule, user: User) -> CapsuleOut:

@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks'
 import { EventIcon, TYPE_ORDER, buildDated, buildYearly, inYear, title } from './calendarEvents'
 import DaySheet from './DaySheet'
+import OnThisDay from './memories/OnThisDay'
 
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const WEEKDAYS = [['D', 'Domingo'], ['L', 'Lunes'], ['M', 'Martes'], ['X', 'Miércoles'], ['J', 'Jueves'], ['V', 'Viernes'], ['S', 'Sábado']]
@@ -250,6 +251,8 @@ export default function CalendarPage({ person = null }) {
           </div>
         </section>
       )}
+
+      {!person && people && <OnThisDay />}
 
       {noDates && (
         <EmptyState icon="calendar" title="Sin fechas todavía"
