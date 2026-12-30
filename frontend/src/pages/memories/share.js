@@ -18,6 +18,8 @@ export function slugify(text) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'recuerdo'
 }
 
+/** Enlace a la pantalla del recuerdo DENTRO de la app: pide iniciar sesión y el servidor comprueba el permiso.
+ * Nunca se comparte la dirección del archivo (el enlace firmado de media_url), ni se crea ningún enlace público. */
 export const memoryLink = (memory) => `${window.location.origin}/recuerdo/${memory.id}`
 
 function extension(blob, url, kind) {
@@ -74,8 +76,8 @@ export async function downloadItem(item, memory, index) {
 }
 
 /**
- * Compartir: el archivo con el título si el navegador lo permite; si no, el enlace del recuerdo;
- * y si tampoco, copia el enlace. Devuelve 'copied' cuando hay que avisar con "Enlace copiado".
+ * Compartir: el archivo con el título si el navegador lo permite; si no, el enlace del
+ * recuerdo en la app (solo lo abre quien ya puede verlo); y si tampoco, copia ese enlace. Devuelve 'copied' cuando hay que avisar con "Enlace copiado".
  */
 export async function shareMemory(item, memory, index) {
   if (item?.url && navigator.canShare) {

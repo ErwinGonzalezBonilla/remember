@@ -4,10 +4,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
-from .config import settings
-from . import models  # noqa: F401 - registra todas las tablas antes de revisar la base de datos
+from . import logsafe
+
+logsafe.install()   # antes que nada: ningún secreto en los logs
+
+from .config import settings  # noqa: E402
+from . import localfiles, models  # noqa: F401 - registra todas las tablas antes de revisar la base de datos
 from .database import ensure_schema
 from .routers.collection import migrate_songs
 from .timing import TimingMiddleware
@@ -73,7 +76,7 @@ app.include_router(uploads.router)
 
 if not settings.uses_blob and not settings.cloudinary_url:
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
-    app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
+    app.include_router(localfiles.router)   # solo con enlace firmado y sin caducar
 
 
 @app.get("/api/health")

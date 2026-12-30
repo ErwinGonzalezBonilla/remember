@@ -10,7 +10,8 @@ import { DATE_FORMATS, formatExample } from '../dates'
 import { useApi } from '../hooks'
 import { SetRow, SetSection, StorageBar, SwitchRow, formatBytes } from './settings/settingsKit'
 
-/** Ajustes, en secciones como la maqueta: Mi cuenta · Plan y almacenamiento · Preferencias · Privacidad · Ayuda. */
+/** Ajustes, en secciones como la maqueta: Mi cuenta · Plan y almacenamiento · Preferencias · Privacidad · Ayuda.
+ * Lo que la maqueta no dibuja (personas, notificaciones recibidas, exportar) va al final, en "Más". */
 export default function Settings() {
   const { user, setUser, logout } = useAuth()
   const navigate = useNavigate()
@@ -41,7 +42,7 @@ export default function Settings() {
 
   return (
     <AppShell>
-      <PageHead title="Ajustes" />
+      <PageHead title="Ajustes" back />
 
       <Link to="/ajustes/datos" className="card profile-card">
         <Avatar name={user.full_name} src={user.avatar_url} size={56} />
@@ -62,8 +63,8 @@ export default function Settings() {
       </SetSection>
 
       <SetSection title="Plan y almacenamiento">
-        <SetRow to="/ajustes/premium" icon="crown" title="Rehomi Premium" subtitle="Próximamente: más espacio y funciones." tone="premium" />
-        <SetRow to="/ajustes/plan" icon="database" title="Plan actual" subtitle="Rehomi Free" badge="Gratis" />
+        <SetRow to="/ajustes/premium" icon="crown" title="Rehomi Premium" subtitle="Conoce los beneficios y los planes." tone="premium" />
+        <SetRow to="/ajustes/plan" icon="database" title="Plan actual" badge="Gratis" />
         <SetRow to="/ajustes/plan" icon="database" title="Almacenamiento"
           right={storage && <span className="set-value">{storage.approximate ? '≈ ' : ''}{formatBytes(storage.used_bytes)} de {formatBytes(storage.limit_bytes)}</span>}>
           {storage && <StorageBar used={storage.used_bytes} limit={storage.limit_bytes} />}
@@ -71,7 +72,7 @@ export default function Settings() {
       </SetSection>
 
       <SetSection title="Preferencias">
-        <SwitchRow icon="bulb" title="Preguntas diarias" subtitle="Recibe una pregunta cada día en el inicio, en Ideas y en los cofres."
+        <SwitchRow icon="bulb" title="Preguntas diarias" subtitle="Recibe una pregunta cada día."
           checked={user.daily_questions !== false} onChange={(v) => savePref({ daily_questions: v })} />
         <PushToggle row />
         <VibrateToggle row />
@@ -96,8 +97,6 @@ export default function Settings() {
         <SetRow to="/privacidad" icon="doc" title="Política de privacidad" />
         <SetRow to="/normas" icon="shield" title="Normas de contenido" />
         <SetRow to="/ajustes/permisos" icon="sliders" title="Permisos y privacidad" />
-        <SetRow to="/personas" icon="users" title="Tus personas" subtitle="Sus cofres, fechas y fotos" />
-        <SetRow to="/avisos" icon="bell" title="Avisos" subtitle="Te avisamos en la app y por correo cuando te etiquetan" />
       </SetSection>
 
       <SetSection title="Ayuda y soporte">
@@ -106,8 +105,10 @@ export default function Settings() {
         {support && <SetRow href={`mailto:${support}?subject=${encodeURIComponent('Ayuda con Rehomi')}`} icon="chat" title="Contactar con Rehomi" subtitle={support} />}
       </SetSection>
 
-      <SetSection title="Próximamente">
-        <SetRow icon="archive" title="Exportar mis datos" subtitle="Descarga todos tus recuerdos" disabled />
+      <SetSection title="Más">
+        <SetRow to="/personas" icon="users" title="Tus personas" subtitle="Sus cofres, fechas y fotos" />
+        <SetRow to="/avisos" icon="inbox" title="Notificaciones recibidas" subtitle="También te avisamos por correo cuando te etiquetan" />
+        <SetRow icon="archive" title="Exportar mis datos" subtitle="Próximamente: descarga todos tus recuerdos" disabled />
       </SetSection>
 
       <div className="card set-list">

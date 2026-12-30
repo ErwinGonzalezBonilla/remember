@@ -3,6 +3,7 @@ import Icon from '../../components/Icon'
 import { Chest } from '../../components/Illustrations'
 import Logo from '../../components/Logo'
 import { Cta, Head, Info, Points } from './obKit'
+import { BENEFITS, PLANS } from '../settings/premiumPlan'
 
 /* ---------- 1. Bienvenida ---------- */
 export function WelcomeStep({ title, onNext, state }) {
@@ -73,22 +74,11 @@ export function AboutStep({ title, onNext }) {
 }
 
 /* ---------- 7 y 8. Rehomi Premium: SOLO informativas. No hay compra, ni prueba, ni nada que se active. ---------- */
-/** Precios de la maqueta, sin decidir todavía (el manual los deja pendientes). */
-const PRICES = [['5,99 $', 'al mes'], ['49,99 $', 'al año']]
-
 const PREMIUM_POINTS = [
   { icon: 'archive', title: 'Más cofres privados', text: 'Conexiones adicionales con las personas importantes de tu vida.' },
   { icon: 'mic', title: 'Notas de voz y cartas', text: 'Más formas de conservar palabras y mensajes con tu propia voz.' },
   { icon: 'video', title: 'Más posibilidades para tus videos', text: 'Más maneras de guardar momentos en movimiento.' },
 ]
-const BENEFITS = [
-  ['users', 'Varias conexiones independientes'], ['database', 'Mayor almacenamiento'], ['video', 'Videos más largos'],
-  ['mic', 'Notas de voz'], ['hourglass', 'Cápsulas de tiempo avanzadas'], ['mail', 'Cartas y mensajes programados'],
-  ['album', 'Recopilaciones automáticas'], ['clock', 'Recuerdos de años anteriores'], ['book', 'Diario de historias y enseñanzas'],
-  ['folder', 'Organización avanzada'], ['calendar', 'Calendario ampliado'], ['grid', 'Widgets'],
-  ['download', 'Exportación y archivo avanzados'],
-]
-
 export function PremiumStep({ title, onNext, onSkip }) {
   return (
     <div className="ob-form">
@@ -107,7 +97,7 @@ export function BenefitsStep({ title, onNext }) {
     <div className="ob-form">
       <Head title={title} icon="crown" sub="Para conservar una historia más completa.">Lo que preparamos para Premium</Head>
       <div className="ob-prices">
-        {PRICES.map(([price, per]) => <span key={per}><strong>{price}</strong> {per}</span>)}
+        {PLANS.map((p) => <span key={p.id}><strong>{p.price}</strong> al {p.per}</span>)}
       </div>
       <Info><strong>Precios provisionales</strong>, sujetos a evaluación. Hoy no se cobra nada ni se activa ninguna prueba.</Info>
       <h2 className="ob-h2">Todo lo de Free, más:</h2>

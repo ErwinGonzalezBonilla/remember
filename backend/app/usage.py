@@ -42,7 +42,7 @@ def record(key: str, user_id: int, size: int, source: str = "upload"):
     except IntegrityError:
         pass   # otra petición lo apuntó a la vez
     except Exception:  # noqa: BLE001
-        log.exception("No se pudo apuntar el tamaño de %s", key)
+        log.exception("No se pudo apuntar el tamaño de un archivo")
 
 
 def user_media_keys(db: Session, user_id: int) -> set[str]:

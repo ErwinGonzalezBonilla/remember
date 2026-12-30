@@ -213,12 +213,13 @@ export default function PersonalData() {
         <div className="card data-field">
           <span className="set-icon round" aria-hidden="true"><Icon name="at" size={20} /></span>
           <Field label="Nombre de usuario" htmlFor="pd-user"
-            hint={nameCheck ? (nameCheck.available ? `@${form.username} está libre.` : nameCheck.reason) : 'Será tu identificador en Rehomi: así te encuentran tus personas.'}>
+            hint={nameCheck ? (nameCheck.available ? `@${form.username} está libre.` : nameCheck.reason) : 'Será tu identificador en Rehomi.'}>
             <div className="input-prefix">
               <span>@</span>
               <input id="pd-user" value={form.username} maxLength={30} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                 aria-invalid={nameCheck ? !nameCheck.available : undefined}
                 onChange={(e) => { setForm((f) => ({ ...f, username: e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, '') })); setSaved('') }} />
+              {form.username && <button type="button" className="input-clear" onClick={clear('username')} aria-label="Borrar el nombre de usuario"><Icon name="x" size={18} /></button>}
             </div>
           </Field>
         </div>
@@ -238,14 +239,14 @@ export default function PersonalData() {
         <div className="card data-field">
           <span className="set-icon round" aria-hidden="true"><Icon name="cake" size={20} /></span>
           <Field label={<>Fecha de cumpleaños <span className="muted">(opcional)</span></>} htmlFor="pd-birth"
-            hint="Para qué se usa: solo la verán tus personas conectadas, para acordarse de tu cumpleaños.">
+            hint="La usaremos para recordar tu cumpleaños. Solo la ven tus personas conectadas.">
             <input id="pd-birth" type="date" value={form.birth_date} max={latestBirth(minAge)} min="1900-01-01" onChange={set('birth_date')} />
           </Field>
         </div>
 
         <div className="private-note">
           <Icon name="info" size={20} />
-          <span><small>Mantén tus datos actualizados para proteger tu cuenta y recibir los avisos importantes.</small></span>
+          <span><small>Mantén tus datos actualizados para proteger tu cuenta y recibir notificaciones importantes.</small></span>
         </div>
 
         <button className="btn btn-coral" disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>

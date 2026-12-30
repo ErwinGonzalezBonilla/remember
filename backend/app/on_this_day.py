@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from .deps import visible_to
 from .models import Memory, PushSubscription, User
+from .plan import has_feature
 from .push import send_push
 
 log = logging.getLogger("rehomi.on_this_day")
@@ -58,7 +59,7 @@ def notify_on_this_day(db: Session, today: date | None = None) -> int:
     user_ids = db.scalars(select(PushSubscription.user_id).distinct()).all()
     for uid in user_ids:
         user = db.get(User, uid)
-        if not user:
+        if not user or not has_feature(user, "recuerdos_anteriores"):
             continue
         memories = sorted(db.scalars(on_this_day(user, today)).all(), key=memory_day)
         if not memories:

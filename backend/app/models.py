@@ -68,6 +68,7 @@ class User(Base):
 
 
 class PasswordReset(Base):
+    """Enlaces de recuperación ANTIGUOS (ya no se crean): valen hasta que caduquen, 1 hora."""
     __tablename__ = "password_resets"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -75,6 +76,29 @@ class PasswordReset(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used: Mapped[bool] = mapped_column(default=False)
+
+
+class RecoveryCode(Base):
+    """"¿Olvidaste tu contraseña?": código de 6 dígitos enviado al correo (15 min, 5 intentos, un solo uso).
+    Al acertarlo se cambia por `ticket_hash`, el permiso de un solo uso para poner la contraseña nueva."""
+    __tablename__ = "recovery_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    done: Mapped[bool] = mapped_column(default=False)          # acertado o sustituido por otro más nuevo
+    ticket_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+
+
+class AuthAttempt(Base):
+    """Un intento que cuenta para un límite (ver ratelimit.py). `key_hash` es la huella del correo o de la IP."""
+    __tablename__ = "auth_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key_hash: Mapped[str] = mapped_column(String(64), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
 class UserSession(Base):

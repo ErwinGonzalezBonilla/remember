@@ -1,16 +1,18 @@
 """Correos de REHOMI.
-Orden: Resend (RESEND_API_KEY) → SMTP (SMTP_HOST, SMTP_USER, SMTP_PASSWORD) → log en desarrollo.
+Orden: Resend (RESEND_API_KEY) → SMTP (SMTP_HOST, SMTP_USER, SMTP_PASSWORD) → consola en desarrollo.
 Un fallo al enviar nunca rompe la petición: se registra y la app sigue."""
 import json
 import logging
 import smtplib
 import ssl
+import sys
 import urllib.request
 from email.message import EmailMessage
 from email.utils import parseaddr
 from html import escape
 
 from .config import settings
+from .logsafe import mask_email
 
 log = logging.getLogger("rehomi.mail")
 
@@ -52,6 +54,13 @@ def _text_version(title: str, paragraphs: list[str], button: tuple[str, str] | N
     return "\n".join(out)
 
 
+def show_in_console(to: str, subject: str, text: str):
+    """Solo en desarrollo (SQLite, sin proveedor de correo): el correo se ve en la terminal. No pasa por el log."""
+    out = f"\n--- Correo sin enviar (falta RESEND_API_KEY o SMTP) para {to} · {subject}\n{text}\n---"
+    encoding = sys.stdout.encoding or "utf-8"
+    print(out.encode(encoding, "replace").decode(encoding), flush=True)
+
+
 def send_email(to: str, subject: str, title: str, paragraphs: list[str],
                button: tuple[str, str] | None = None, footer: str = "") -> bool:
     html = layout(title, paragraphs, button, footer)
@@ -85,13 +94,13 @@ def send_email(to: str, subject: str, title: str, paragraphs: list[str],
             return True
         if settings.is_production:
             # En producción no se escriben enlaces ni contenidos en el log.
-            log.error("Correo sin enviar a %s (%s): configura RESEND_API_KEY o SMTP.", parseaddr(to)[1], subject)
+            log.error("Correo sin enviar a %s: configura RESEND_API_KEY o SMTP.", mask_email(parseaddr(to)[1]))
         else:
-            # Desarrollo: sin proveedor configurado, el correo se muestra en la consola.
-            log.warning("Correo (sin enviar, falta RESEND_API_KEY o SMTP) para %s · %s\n%s", to, subject, text)
+            show_in_console(to, subject, text)
         return False
     except Exception as exc:  # noqa: BLE001 - un correo fallido no debe romper la app
-        log.error("No se pudo enviar el correo a %s (%s): %s", parseaddr(to)[1], subject, exc)
+        # Sin el asunto (puede llevar un código) ni la respuesta del servidor de correo
+        log.error("No se pudo enviar el correo a %s: %s", mask_email(parseaddr(to)[1]), type(exc).__name__)
         return False
 
 

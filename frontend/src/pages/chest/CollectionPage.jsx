@@ -228,7 +228,7 @@ export default function CollectionPage() {
 
   return (
     <AppShell>
-      <TopBar title="Colección" deco />
+      <TopBar title="Colección" deco logo />
       <div className="col-page">
         <header className="col-hero">
           <span className="col-hero-icon"><Icon name="bookmark" size={34} /></span>

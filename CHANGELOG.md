@@ -2,6 +2,18 @@
 
 ## 30 de diciembre de 2026
 
+### Ajustes, acceso y seguridad según el Manual Maestro
+- **Iniciar sesión** (pantalla 41): diseño de la maqueta. El error es siempre «Correo o contraseña incorrectos» y tarda lo mismo exista o no el correo. Tras **5 fallos con un correo o 30 desde una IP** en 15 minutos hay que esperar; el mensaje dice cuánto.
+- **¿Olvidaste tu contraseña?** (42): en lugar de un enlace llega un **código de 6 dígitos** (15 minutos, un solo uso, 5 intentos, 5 códigos por hora) y después se crea la contraseña nueva. Con la verificación en dos pasos, se pide igual. La respuesta es la misma exista o no el correo. Los enlaces ya enviados valen hasta que caduquen.
+- **Rehomi Premium** (38): beneficios y dos planes con **precios provisionales** (5,99 $/mes y 49,99 $/año). «Actualizar a Premium» está desactivado: no hay ninguna compra.
+- **Free / Premium**: `app/plan.py` reúne los límites y un interruptor por función (`PREMIUM_ONLY`). Hoy todo está incluido en Free.
+- **Notificaciones, Ajustes, Datos personales, Seguridad, Plan, Permisos y Colección** (22, 34 a 37, 39 y 40): textos, orden y estilo de la maqueta. Las notificaciones nuevas ya se quedan resaltadas durante la visita.
+- **Archivos**: el servidor comprueba el tipo real por el contenido y la duración de audios y videos (tope técnico: 60 minutos los videos y 240 los audios). No se puede leer la duración de los AAC sueltos ni de las grabaciones WebM del navegador: esos se aceptan.
+- **Enlaces de archivos**: los del disco (`/uploads`) también van firmados y caducan (entre 6 y 7 horas), como los de R2. «Compartir» envía el archivo; «Copiar enlace» solo lleva a la app y pide iniciar sesión.
+- **Logs**: se ocultan tokens, contraseñas, códigos, invitaciones y firmas en todo lo que se registra.
+- **Otros límites**: contraseña incorrecta dentro de Ajustes, invitaciones y búsquedas de personas al azar, y registros con correos que ya existen.
+- Servidor: tablas nuevas `recovery_codes` y `auth_attempts` (se crean solas al arrancar), `POST /api/auth/recovery-code`. `scripts/migrar_a_r2.py` incluye ahora los álbumes, el chat y los audios de las ideas, que se quedaban sin copiar.
+
 ### Inicio y navegación según el Manual Maestro
 - **Inicio** (pantalla 26): Tus personas, **Pregunta de hoy** (abre la captura con la pregunta; se apaga con «Preguntas diarias»), **Cápsulas del tiempo** (avisa si hay una abierta sin ver) y Tus recuerdos en cuadrícula. Las solicitudes de conexión y completar el perfil pasan a **Avisos**, y la campana cuenta también las solicitudes; las próximas fechas y «Un día como hoy» están en **Calendario**.
 - **Tus personas** (27): tarjetas con la foto grande, candado si es privada o de un menor, relación y número de recuerdos, que ahora cuenta también los que esa persona guardó contigo. El punto para un futuro límite del plan está en `app/plan.py` (hoy, sin límite).

@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
 import Icon from '../../components/Icon'
 import { AppShell, TopBar } from '../../components/ui'
-import { enablePush, isIOS, isStandalone, pushSupport } from '../../push'
-import { Fold, SetHero } from './settingsKit'
+import { disablePush, enablePush, isIOS, isStandalone, pushStatus, pushSupport } from '../../push'
+import { Fold, SetHero, Switch } from './settingsKit'
 
 // Estado → texto de la etiqueta. "unknown": el navegador no deja consultarlo (se pedirá al usarlo).
 const LABEL = { granted: 'Permitido', prompt: 'Pedir', denied: 'Bloqueado', unknown: 'Se pedirá al usarlo' }
 
 const PERMS = [
-  { key: 'photos', icon: 'image', title: 'Fotos y vídeos', text: 'Para guardar recuerdos desde tu galería. El móvil te deja elegir qué archivos compartir cada vez.' },
-  { key: 'camera', icon: 'camera', title: 'Cámara', text: 'Para hacer fotos y vídeos desde Rehomi y escanear códigos QR.' },
-  { key: 'microphone', icon: 'mic', title: 'Micrófono', text: 'Para grabar notas de voz, ideas y vídeos con sonido.' },
-  { key: 'notifications', icon: 'bell', title: 'Notificaciones', text: 'Para avisarte cuando guarden un recuerdo contigo, comenten o te escriban.' },
+  { key: 'photos', icon: 'image', title: 'Fotos y vídeos', text: 'Permite guardar recuerdos desde tu galería. Tú eliges qué archivos compartir cada vez.' },
+  { key: 'camera', icon: 'camera', title: 'Cámara', text: 'Permite tomar fotografías y vídeos en Rehomi, y escanear códigos QR.' },
+  { key: 'microphone', icon: 'mic', title: 'Micrófono', text: 'Permite grabar notas de voz y vídeos con audio.' },
+  { key: 'notifications', icon: 'bell', title: 'Notificaciones', text: 'Permite recibir avisos y recordatorios.' },
 ]
 
 // Cómo cambiarlo en el móvil si está bloqueado (por permiso)
@@ -53,9 +53,8 @@ async function queryPermission(key) {
   }
 }
 
-/** Pide el permiso de verdad (tiene que ser al tocar un botón). */
+/** Pide el permiso de verdad (tiene que ser al tocar un botón). Las notificaciones van con su interruptor. */
 async function requestPermission(key) {
-  if (key === 'notifications') { await enablePush(); return }
   const stream = await navigator.mediaDevices.getUserMedia(key === 'camera' ? { video: true } : { audio: true })
   stream.getTracks().forEach((t) => t.stop())
 }
@@ -65,11 +64,16 @@ function PermissionRow({ perm }) {
   const [busy, setBusy] = useState(false)
   const [help, setHelp] = useState(false)
   const [note, setNote] = useState('')
+  const [push, setPush] = useState(null)      // notificaciones: 'on' | 'off' (interruptor) o por qué no se puede
+  const isPush = perm.key === 'notifications'
 
   useEffect(() => {
     let status
     let alive = true
-    const refresh = () => queryPermission(perm.key).then((s) => alive && setState(s))
+    const refresh = () => {
+      queryPermission(perm.key).then((s) => alive && setState(s))
+      if (perm.key === 'notifications') pushStatus().then((s) => alive && setPush(s)).catch(() => {})
+    }
     refresh()
     // Si el navegador avisa de cambios (p. ej. al volver de Ajustes), se actualiza solo
     if (perm.key === 'camera' || perm.key === 'microphone') {
@@ -85,13 +89,24 @@ function PermissionRow({ perm }) {
     const s = await queryPermission(perm.key)
     setState(s)
     if (s === 'denied') setHelp(true)
-    if (s === 'unknown' && perm.key !== 'notifications') setNote('Listo. Si el navegador te lo ha preguntado, ya está guardado.')
+    if (s === 'unknown') setNote('Listo. Si el navegador te lo ha preguntado, ya está guardado.')
     setBusy(false)
   }
 
-  const canAsk = perm.key !== 'photos' && state !== 'granted' && state !== 'denied' && state !== null
-    && !(perm.key === 'notifications' && pushSupport() !== 'ok')
-    && !(perm.key !== 'notifications' && !navigator.mediaDevices?.getUserMedia)
+  async function togglePush() {
+    setBusy(true); setNote('')
+    try {
+      const s = push === 'on' ? await disablePush() : await enablePush()
+      setPush(s)
+      if (s === 'denied') setHelp(true)
+      setState(await queryPermission(perm.key))
+    } catch { setNote('No se pudo cambiar. Inténtalo de nuevo.') }
+    setBusy(false)
+  }
+
+  const hasSwitch = isPush && (push === 'on' || push === 'off')
+  const canAsk = !isPush && perm.key !== 'photos' && state !== 'granted' && state !== 'denied' && state !== null
+    && !(!navigator.mediaDevices?.getUserMedia)
   const how = HOW_TO[perm.key]
   const iosInstall = perm.key === 'notifications' && isIOS() && !isStandalone()
 
@@ -100,7 +115,8 @@ function PermissionRow({ perm }) {
       <div className="set-row">
         <span className="set-icon" aria-hidden="true"><Icon name={perm.icon} size={24} /></span>
         <span className="set-text"><strong>{perm.title}</strong><small>{perm.text}</small></span>
-        {state && <span className={`perm-state ${state}`}>{LABEL[state]}</span>}
+        {hasSwitch && <Switch checked={push === 'on'} onChange={togglePush} disabled={busy} label={perm.title} />}
+        {state && !hasSwitch && <span className={`perm-state ${state}`}>{LABEL[state]}</span>}
       </div>
       {(canAsk || state === 'denied' || iosInstall) && (
         <div className="perm-actions">
@@ -144,7 +160,7 @@ export default function Permissions() {
       <section aria-labelledby="priv-title" className="set-section">
         <h2 id="priv-title" className="set-title">Privacidad de tus recuerdos</h2>
         <div className="card set-list">
-          <Fold icon="users" title="Quién puede ver tus recuerdos" subtitle="Solo tú y las personas que etiquetas, cuando estáis conectados.">
+          <Fold icon="users" title="Quién puede ver mis recuerdos" subtitle="Cada conexión es privada y solo la ven las dos personas que la forman.">
             <ul className="priv-list">
               <li>Un recuerdo lo ves tú, que lo guardaste, y las personas que etiquetas en él, <b>solo cuando están conectadas contigo</b>.</li>
               <li>Lo que guardas con una persona no lo ve ninguna otra. Si no lo etiquetas con nadie, es solo para ti.</li>
@@ -167,7 +183,7 @@ export default function Permissions() {
 
       <div className="private-note info-note">
         <Icon name="info" size={20} />
-        <span><strong>Importante</strong><small>Puedes cambiar los permisos cuando quieras desde los ajustes de tu móvil (iPhone o Android).</small></span>
+        <span><strong>Importante</strong><small>Puedes modificar los permisos en cualquier momento desde los ajustes de tu dispositivo (iOS o Android).</small></span>
       </div>
     </AppShell>
   )

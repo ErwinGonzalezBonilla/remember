@@ -224,6 +224,17 @@ export function PasswordInput({ id, value, onChange, autoComplete = 'current-pas
   )
 }
 
+/** Campo con un icono dentro, como en la pantalla de acceso. El nombre va como marcador y como etiqueta para lectores. */
+export function IconInput({ icon, label, id, password = false, ...props }) {
+  return (
+    <div className="icon-field">
+      <label className="sr-only" htmlFor={id}>{label}</label>
+      <Icon name={icon} size={24} className="icon-field-icon" />
+      {password ? <PasswordInput id={id} placeholder={label} {...props} /> : <input id={id} placeholder={label} required {...props} />}
+    </div>
+  )
+}
+
 export function Field({ label, hint, htmlFor, children }) {
   return (
     <div className="field">
@@ -290,10 +301,11 @@ export function HeartLine({ className = '' }) {
 
 /**
  * Barra de arriba: banda petróleo arriba del todo; al bajar se queda fija y pasa a cristal.
+ * `logo`: el logo en lugar del título mientras la banda está arriba del todo (Colección).
  * `deco`: añade el corazón de línea fina de las páginas del cofre.
  * `onBack`: qué hacer al volver (p. ej. confirmar antes de perder lo escrito).
  */
-export function TopBar({ title, back = true, right, deco = false, onBack }) {
+export function TopBar({ title, back = true, right, deco = false, onBack, logo = false }) {
   const navigate = useNavigate()
   const scrolled = useScrolled()
   return (
@@ -304,7 +316,7 @@ export function TopBar({ title, back = true, right, deco = false, onBack }) {
           <Icon name="back" />
         </button>
       ) : <span />}
-      <h1>{title}</h1>
+      {logo && !scrolled ? <img src="/logo-white.png" alt="Rehomi" className="topbar-logo" /> : <h1>{title}</h1>}
       {right || <span />}
     </header>
   )

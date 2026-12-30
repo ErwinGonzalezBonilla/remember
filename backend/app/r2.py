@@ -15,6 +15,7 @@ import hmac
 from datetime import datetime, timezone
 from urllib.parse import quote
 
+from . import localfiles
 from .config import settings
 
 PREFIX = "r2:"
@@ -94,6 +95,15 @@ def head(key: str) -> tuple[int, str] | None:
     return int(r.headers.get("content-length", 0)), r.headers.get("content-type", "").split(";")[0].strip()
 
 
+def get_range(key: str, start: int, length: int) -> bytes:
+    """Un trozo del archivo, para comprobar qué es sin descargarlo entero."""
+    import httpx
+
+    r = httpx.get(presign("GET", key, 60), headers={"Range": f"bytes={start}-{start + length - 1}"}, timeout=10)
+    r.raise_for_status()
+    return r.content[:length]
+
+
 def put(key: str, data: bytes, content_type: str):
     """Sube un archivo desde el servidor (script de migración)."""
     import httpx
@@ -103,8 +113,11 @@ def put(key: str, data: bytes, content_type: str):
 
 
 def sign_media(value: str | None) -> str | None:
-    """Lo que ve el cliente: las claves "r2:…" se convierten en una URL firmada; el resto (URLs antiguas
-    de Vercel Blob, Cloudinary o /uploads locales) sale tal cual."""
+    """Lo que ve el cliente: las claves "r2:…" y los archivos del disco (/uploads/…) se convierten en un enlace
+    firmado y con caducidad. Las URLs antiguas de Vercel Blob y Cloudinary salen tal cual: son públicas de por sí
+    (scripts/migrar_a_r2.py las pasa a R2)."""
     if value and value.startswith(PREFIX) and settings.uses_r2:
         return signed_get(value[len(PREFIX):])
+    if value and value.startswith(localfiles.PREFIX):
+        return localfiles.sign(value)
     return value

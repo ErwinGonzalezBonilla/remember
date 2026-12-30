@@ -50,7 +50,7 @@ def geocode(text: str | None) -> tuple[float, float] | None:
         try:
             result = _query(text.strip())
         except Exception as exc:  # noqa: BLE001 - sin red o error del servicio: el recuerdo se guarda sin punto
-            log.warning("No se pudo localizar «%s»: %s", text, exc)
+            log.warning("No se pudo localizar un lugar: %s", type(exc).__name__)   # sin el texto: es un dato privado
             return None   # sin guardar en caché: se volverá a intentar al editar
     _cache[key] = result
     return result

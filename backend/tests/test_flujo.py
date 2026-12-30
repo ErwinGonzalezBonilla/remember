@@ -44,17 +44,9 @@ def test_validaciones_de_registro_y_login():
     assert client.post("/api/auth/login", json={"email": "Ana@X.com", "password": PW}).status_code == 200
 
 
-def test_recuperar_contrasena(caplog):
-    register("Rosa", "rosa@x.com")
-    with caplog.at_level("WARNING"):
-        r = client.post("/api/auth/forgot-password", json={"email": "rosa@x.com"})
-    assert r.status_code == 200
-    token = caplog.text.split("/restablecer/")[1].split()[0]
-    r = client.post("/api/auth/reset-password", json={"token": token, "password": "NuevaClave9"})
-    assert r.status_code == 200
-    # el token no se puede reutilizar
-    assert client.post("/api/auth/reset-password", json={"token": token, "password": "OtraClave9"}).status_code == 400
-    assert client.post("/api/auth/login", json={"email": "rosa@x.com", "password": "NuevaClave9"}).status_code == 200
+def path(url):
+    """La ruta de un archivo sin la firma: "/uploads/u1/a.jpg?exp=…&sig=…" → "/uploads/u1/a.jpg"."""
+    return url and url.split("?")[0]
 
 
 def add_person(h, name, relation, **extra):
@@ -160,7 +152,7 @@ def test_perfil_y_foto():
     assert r.status_code == 200 and r.json()["bio"] == "Me encanta guardar momentos"
     assert r.json()["birth_date"] == "1990-05-20"
 
-    r = client.post("/api/me/avatar", headers=h, files={"file": ("yo.png", b"\x89PNG fake", "image/png")})
+    r = client.post("/api/me/avatar", headers=h, files={"file": ("yo.png", b"\x89PNG\r\n\x1a\n fake", "image/png")})
     assert r.status_code == 200 and r.json()["avatar_url"].startswith("/uploads/u")
     assert client.delete("/api/me/avatar", headers=h).json()["avatar_url"] is None
     r = client.patch("/api/me", headers=h, json={"full_name": "Erwin", "bio": "x" * 200})
@@ -765,7 +757,7 @@ def _r2_on(monkeypatch):
 
 def test_sign_media_sin_r2_deja_las_urls():
     from app.r2 import sign_media
-    for v in (None, "", "/uploads/u1/a.jpg", "https://x.public.blob.vercel-storage.com/rehomi/u1/a.jpg"):
+    for v in (None, "", "https://x.public.blob.vercel-storage.com/rehomi/u1/a.jpg"):
         assert sign_media(v) == v
 
 
@@ -783,7 +775,7 @@ def test_sign_media_con_r2(monkeypatch):
     assert q["X-Amz-Date"] == ["20261112T100000Z"] and int(q["X-Amz-Expires"][0]) >= 21600 + 3600 - 1
     assert len(q["X-Amz-Signature"][0]) == 64
     assert r2.sign_media("r2:u1/2026/11/foto.jpg").startswith("https://cuentaprueba.r2.cloudflarestorage.com/")
-    assert r2.sign_media("/uploads/u1/a.jpg") == "/uploads/u1/a.jpg"
+    assert r2.sign_media("/uploads/u1/a.jpg").startswith("/uploads/u1/a.jpg?exp=")
 
 
 def test_firma_identica_a_botocore(monkeypatch):
@@ -842,8 +834,9 @@ def test_subida_directa_sin_r2():
     assert (Path(settings.upload_dir) / key.removeprefix("/uploads/")).read_bytes() == b"\xff\xd8\xff foto"
     r = client.post("/api/memories", headers=ana, data={"kind": "photo", "title": "Subida directa", "media_key": key})
     assert r.status_code == 201, r.text
-    assert r.json()["media_url"] == key
-    assert client.get(key).content == b"\xff\xd8\xff foto"  # se sirve desde /uploads en local
+    assert path(r.json()["media_url"]) == key
+    assert client.get(r.json()["media_url"]).content == b"\xff\xd8\xff foto"  # se sirve desde /uploads en local
+    assert client.get(key).status_code == 404                                 # y solo con el enlace firmado
 
     # Video y audio
     vkey = _upload(ana, "video", "video/mp4", b"\x00\x00\x00\x18ftypmp42")
@@ -854,18 +847,18 @@ def test_subida_directa_sin_r2():
     assert client.post("/api/memories", headers=ana, data={"kind": "photo", "title": "X", "media_key": akey}).status_code == 422
 
     # Avatar, foto de persona, archivo y portada de cápsula
-    k = _upload(ana, "photo", "image/png", b"\x89PNG avatar")
-    assert client.post("/api/me/avatar", headers=ana, data={"media_key": k}).json()["avatar_url"] == k
+    k = _upload(ana, "photo", "image/png", b"\x89PNG\r\n\x1a\n avatar")
+    assert client.post("/api/me/avatar", headers=ana, data={"media_key": k}).json()["avatar_url"].startswith(k + "?")
     p = add_person(ana, "Bea", "amistad")
-    k = _upload(ana, "photo", "image/png", b"\x89PNG bea")
-    assert client.post(f"/api/people/{p['id']}/photo", headers=ana, data={"media_key": k}).json()["photo_url"] == k
+    k = _upload(ana, "photo", "image/png", b"\x89PNG\r\n\x1a\n bea")
+    assert client.post(f"/api/people/{p['id']}/photo", headers=ana, data={"media_key": k}).json()["photo_url"].startswith(k + "?")
     cid = client.post("/api/capsules", headers=ana, json={"title": "Cápsula", "person_id": p["id"],
                                                          "timezone": "Europe/Madrid", "open_at": future()}).json()["id"]
     k = _upload(ana, "audio", "audio/ogg", b"OggS audio")
     r = client.post(f"/api/capsules/{cid}/items", headers=ana, data={"kind": "audio", "media_key": k})
-    assert r.status_code == 201 and r.json()["items"][0]["media_url"] == k
-    k = _upload(ana, "photo", "image/webp", b"RIFF portada")
-    assert client.post(f"/api/capsules/{cid}/cover", headers=ana, data={"media_key": k}).json()["cover_url"] == k
+    assert r.status_code == 201 and path(r.json()["items"][0]["media_url"]) == k
+    k = _upload(ana, "photo", "image/webp", b"RIFF\x00\x00\x00\x00WEBP portada")
+    assert client.post(f"/api/capsules/{cid}/cover", headers=ana, data={"media_key": k}).json()["cover_url"].startswith(k + "?")
 
     # El camino antiguo (archivo en el formulario) sigue funcionando
     old = save(ana, "Por formulario", kind="photo")
@@ -916,6 +909,8 @@ def test_subida_directa_con_r2(monkeypatch):
     monkeypatch.setenv("VERCEL", "1")  # con R2, el límite de Vercel ya no cuenta
     heads = {}
     monkeypatch.setattr(r2, "head", lambda path: heads.get(path))
+    content = {"bytes": b"<html>no soy un video</html>"}
+    monkeypatch.setattr(r2, "get_range", lambda path, at, n: content["bytes"][at:at + n])
     ana = register("Ana R2", "anar2@example.com")
     me = client.get("/api/me", headers=ana).json()["id"]
     r = client.post("/api/uploads", headers=ana, json={"kind": "video", "content_type": "video/mp4", "size": 200 * 1024 * 1024})
@@ -934,6 +929,8 @@ def test_subida_directa_con_r2(monkeypatch):
     heads[up["key"][3:]] = (2048, "image/jpeg")
     assert client.post("/api/memories", headers=ana, data=data).status_code == 422          # no es un video
     heads[up["key"][3:]] = (200 * 1024 * 1024, "video/mp4")
+    assert client.post("/api/memories", headers=ana, data=data).status_code == 422          # dice ser un video y no lo es
+    content["bytes"] = b"\x00\x00\x00\x18ftypmp42"
     r = client.post("/api/memories", headers=ana, data=data)
     assert r.status_code == 201, r.text
     signed = r.json()["media_url"]
@@ -953,8 +950,8 @@ def test_miniatura_de_los_videos():
     poster = _upload(ana, "photo", "image/jpeg", b"\xff\xd8\xff miniatura")
     r = client.post("/api/memories", headers=ana, data={"kind": "video", "title": "Con miniatura", "media_key": video,
                                                         "poster_key": poster})
-    assert r.status_code == 201 and r.json()["poster_url"] == poster
-    assert client.get(f"/api/memories/{r.json()['id']}", headers=ana).json()["poster_url"] == poster
+    assert r.status_code == 201 and path(r.json()["poster_url"]) == poster
+    assert client.get(f"/api/memories/{r.json()['id']}", headers=ana).json()["poster_url"].startswith(poster + "?")
     # Una miniatura que no vale (de otra persona) no impide guardar el video
     ajena = _upload(leo, "photo", "image/jpeg", b"\xff\xd8\xff de leo")
     video2 = _upload(ana, "video", "video/mp4", b"\x00\x00\x00\x18ftypmp42")
@@ -968,7 +965,7 @@ def test_miniatura_de_los_videos():
     v = _upload(ana, "video", "video/webm", b"\x1aE\xdf\xa3 webm")
     pk = _upload(ana, "photo", "image/jpeg", b"\xff\xd8\xff mini")
     item = client.post(f"/api/capsules/{cid}/items", headers=ana, data={"kind": "video", "media_key": v, "poster_key": pk}).json()["items"][0]
-    assert item["media_url"] == v and item["poster_url"] == pk
+    assert path(item["media_url"]) == v and path(item["poster_url"]) == pk
 
 
 def test_script_migrar_a_r2(monkeypatch):
@@ -1053,29 +1050,29 @@ def test_album_crear_anadir_quitar_y_reordenar():
     m = r.json()
     # La portada y el tipo son los del primer elemento (un video, con su miniatura)
     assert m["media_count"] == 3 and m["kind"] == "video"
-    assert m["media_url"] == keys[0]["key"] and m["poster_url"] == keys[0]["poster_key"]
+    assert path(m["media_url"]) == keys[0]["key"] and path(m["poster_url"]) == keys[0]["poster_key"]
     d = client.get(f"/api/memories/{m['id']}", headers=ana).json()
-    assert [x["url"] for x in d["media"]] == [k["key"] for k in keys]
+    assert [path(x["url"]) for x in d["media"]] == [k["key"] for k in keys]
     assert [x["position"] for x in d["media"]] == [0, 1, 2] and d["media"][1]["poster_url"] is None
     assert client.get("/api/memories", headers=ana).json()[0]["media_count"] == 3
 
     # Añadir
     extra = _album_keys(ana, 1)
     r = client.post(f"/api/memories/{m['id']}/media", headers=ana, json={"items": extra})
-    assert r.status_code == 201 and r.json()["media_count"] == 4 and r.json()["media"][-1]["url"] == extra[0]["key"]
+    assert r.status_code == 201 and r.json()["media_count"] == 4 and path(r.json()["media"][-1]["url"]) == extra[0]["key"]
     ids = [x["id"] for x in r.json()["media"]]
 
     # Reordenar: la foto añadida pasa a ser la portada
     new_order = [ids[3], ids[0], ids[1], ids[2]]
     r = client.put(f"/api/memories/{m['id']}/media/order", headers=ana, json={"ids": new_order})
     assert r.status_code == 200 and [x["id"] for x in r.json()["media"]] == new_order
-    assert r.json()["media_url"] == extra[0]["key"] and r.json()["kind"] == "photo" and r.json()["poster_url"] is None
+    assert path(r.json()["media_url"]) == extra[0]["key"] and r.json()["kind"] == "photo" and r.json()["poster_url"] is None
     assert client.put(f"/api/memories/{m['id']}/media/order", headers=ana, json={"ids": new_order[:2]}).status_code == 422
 
     # Quitar la portada: la siguiente (el video) pasa a ser la portada
     r = client.delete(f"/api/memories/{m['id']}/media/{ids[3]}", headers=ana)
     assert r.status_code == 200 and r.json()["media_count"] == 3
-    assert r.json()["kind"] == "video" and r.json()["media_url"] == keys[0]["key"] and r.json()["poster_url"] == keys[0]["poster_key"]
+    assert r.json()["kind"] == "video" and path(r.json()["media_url"]) == keys[0]["key"] and path(r.json()["poster_url"]) == keys[0]["poster_key"]
     for mid in (ids[1], ids[2]):
         assert client.delete(f"/api/memories/{m['id']}/media/{mid}", headers=ana).status_code == 200
     # No se puede quitar el último
@@ -1126,12 +1123,12 @@ def test_album_recuerdo_antiguo():
         db.commit()
         old_id = old.id
     d = client.get(f"/api/memories/{old_id}", headers=ana).json()
-    assert d["media_count"] == 1 and d["media"] == [
+    assert d["media_count"] == 1 and [{**x, "url": path(x["url"])} for x in d["media"]] == [
         {"id": None, "kind": "photo", "url": "/uploads/u1/viejo.jpg", "poster_url": None, "position": 0}]
     # Al añadir, su foto se conserva como la primera
     r = client.post(f"/api/memories/{old_id}/media", headers=ana, json={"items": _album_keys(ana, 1)})
     assert r.status_code == 201, r.text
-    assert [x["url"] for x in r.json()["media"]][0] == "/uploads/u1/viejo.jpg" and r.json()["media_count"] == 2
+    assert path(r.json()["media"][0]["url"]) == "/uploads/u1/viejo.jpg" and r.json()["media_count"] == 2
     assert all(x["id"] for x in r.json()["media"])
 
 
@@ -1214,7 +1211,8 @@ def test_audios_del_iphone():
              ("audio/vnd.wave", "audio/wav", ".wav"), ("audio/opus", "audio/ogg", ".ogg"),
              ("audio/x-m4a; codecs=mp4a.40.2", "audio/mp4", ".m4a")]
     for pedido, guardado, ext in casos:
-        data = f"audio {pedido}".encode()
+        data = {"audio/mp4": b"\x00\x00\x00 ftypM4A ", "audio/mpeg": b"ID3", "audio/ogg": b"OggS",
+                "audio/wav": b"RIFF\x00\x00\x00\x00WAVE"}[guardado] + pedido.encode()
         r = client.post("/api/uploads", headers=ana, json={"kind": "audio", "content_type": pedido, "size": len(data)})
         assert r.status_code == 200, (pedido, r.text)
         up = r.json()
@@ -1223,7 +1221,7 @@ def test_audios_del_iphone():
         assert put.status_code == 200, put.text
         r = client.post(f"/api/capsules/{cid}/items", headers=ana, data={"kind": "audio", "media_key": up["key"]})
         assert r.status_code == 201, (pedido, r.text)
-        assert client.get(up["key"]).content == data  # se guarda el archivo original, sin convertir
+        assert client.get(r.json()["items"][-1]["media_url"]).content == data  # se guarda el archivo original, sin convertir
         client.delete(f"/api/capsules/{cid}/items/{r.json()['items'][-1]['id']}", headers=ana)
     # Un tipo que no es audio sigue rechazándose
     r = client.post("/api/uploads", headers=ana, json={"kind": "audio", "content_type": "application/pdf", "size": 10})
@@ -1699,7 +1697,7 @@ def test_ideas_crear_con_audio_texto_o_vacia():
     r = _idea(ana, hijo, audio_key=key, audio_duration=12)
     assert r.status_code == 201, r.text
     solo_audio = r.json()
-    assert solo_audio["audio_url"] == key and solo_audio["audio_duration"] == 12 and solo_audio["text"] is None
+    assert path(solo_audio["audio_url"]) == key and solo_audio["audio_duration"] == 12 and solo_audio["text"] is None
     assert solo_audio["shared"] is False and solo_audio["mine"] and solo_audio["person"]["name"] == "Hugo"
     assert solo_audio["created_at"]   # la fecha y la hora se registran solas
 
@@ -1842,7 +1840,7 @@ def test_ideas_convertidas_y_cuenta_borrada():
         "kind": "audio", "title": "Cuando naciste", "person_ids": str(hijo["id"]), "idea_audio": str(idea["id"])})
     assert r.status_code == 201, r.text
     memory = r.json()
-    assert memory["media_url"] == key
+    assert path(memory["media_url"]) == key
     r = client.post(f"/api/ideas/{idea['id']}/converted", headers=ana, json={"kind": "memory", "id": memory["id"]})
     assert r.status_code == 200 and r.json()["converted_kind"] == "memory" and r.json()["converted_id"] == memory["id"]
     assert client.get(f"/api/ideas/{idea['id']}", headers=ana).status_code == 200
@@ -1851,7 +1849,7 @@ def test_ideas_convertidas_y_cuenta_borrada():
     cap = client.post("/api/capsules", headers=ana, json={
         "title": "Para tus 18", "message": "Cuando naciste llovía", "person_id": hijo["id"], "open_at": future(), "timezone": "Europe/Madrid"}).json()
     r = client.post(f"/api/capsules/{cap['id']}/items", headers=ana, data={"kind": "audio", "idea_id": str(idea["id"])})
-    assert r.status_code == 201 and r.json()["items"][0]["media_url"] == key
+    assert r.status_code == 201 and path(r.json()["items"][0]["media_url"]) == key
     assert client.post(f"/api/ideas/{idea['id']}/converted", headers=ana,
                        json={"kind": "capsule", "id": cap["id"]}).json()["converted_kind"] == "capsule"
 

@@ -20,6 +20,7 @@ from ..later import Later, get_later
 from ..database import get_db
 from ..deps import get_current_user, get_own_idea, get_own_person, get_visible_idea
 from ..models import Idea, Memory, Notification, Person, TimeCapsule, User
+from ..plan import requires
 from ..push import send_push
 from ..schemas import IdeaConvertedIn, IdeaIn, IdeaOut, IdeaPerson, IdeaUpdate
 from ..storage import media_from
@@ -98,7 +99,7 @@ def chest_ideas(person_id: int, user: User = Depends(get_current_user), db: Sess
     return [to_out(i, user) for i in db.scalars(stmt).unique()]
 
 
-@router.post("/ideas", response_model=IdeaOut, status_code=201)
+@router.post("/ideas", response_model=IdeaOut, status_code=201, dependencies=[requires("diario")])
 async def create_idea(data: IdeaIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     # Sin cofre, o en una de tus propias personas (404 si no lo es)
     person_id = get_own_person(data.person_id, user, db).id if data.person_id is not None else None

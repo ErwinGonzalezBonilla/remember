@@ -8,14 +8,14 @@ import { StorageBar, formatBytes } from './settingsKit'
 // Solo lo que la app hace hoy de verdad (revisar esta lista si cambia algo).
 const FREE_FEATURES = [
   ['users', 'Un cofre privado para cada persona de tu vida, tenga o no cuenta.'],
-  ['image', 'Fotos, videos, notas de voz y cartas.'],
-  ['timeline', 'Línea de tiempo y momentos destacados en cada cofre.'],
+  ['image', 'Fotografías, videos, notas de voz y cartas.'],
+  ['timeline', 'Línea de tiempo y momentos destacados.'],
   ['chat', 'Reacciones, comentarios y chat privado con tus personas conectadas.'],
-  ['calendar', 'Cumpleaños y fechas importantes en el calendario.'],
-  ['hourglass', 'Cápsulas del tiempo e ideas.'],
-  ['phone', 'Desde el navegador del móvil o del ordenador; puedes añadir Rehomi a la pantalla de inicio.'],
-  ['shield', 'Privado por defecto y verificación en dos pasos.'],
-  ['download', 'Descarga de tus fotos, videos y audios.'],
+  ['calendar', 'Fechas importantes y calendario.'],
+  ['hourglass', 'Notas, ideas y cápsulas del tiempo.'],
+  ['phone', 'Acceso desde iOS, Android y ordenador.'],
+  ['shield', 'Controles de privacidad y verificación en dos pasos.'],
+  ['download', 'Descarga y conservación de tus recuerdos.'],
 ]
 
 /** Ajustes → Plan y almacenamiento. */
@@ -76,14 +76,13 @@ export default function PlanStorage() {
         </ul>
       </section>
 
-      <Link to="/ajustes/premium" className="card premium-teaser">
+      <Link to="/ajustes/premium" className="card premium-teaser" aria-label="Rehomi Premium: conocer Premium">
         <span className="set-hero-icon" aria-hidden="true"><Icon name="crown" size={28} /></span>
         <span className="set-text">
           <strong>Rehomi Premium</strong>
-          <small>Más espacio y funciones para conservar aún más de tu historia.</small>
-          <span className="set-badge small coral">Próximamente</span>
+          <small>Para quienes quieren conservar una historia más completa.</small>
+          <span className="btn btn-coral btn-sm">Conocer Premium <Icon name="chevron" size={18} /></span>
         </span>
-        <Icon name="chevron" size={18} className="set-chevron" />
       </Link>
     </AppShell>
   )

@@ -28,6 +28,10 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
+# Se compara con esto cuando el correo no existe, para tardar lo mismo que cuando existe
+DUMMY_HASH = bcrypt.hashpw(secrets.token_bytes(16), bcrypt.gensalt()).decode()
+
+
 def verify_password(password: str, hashed: str) -> bool:
     try:
         return bcrypt.checkpw(password.encode(), hashed.encode())
@@ -111,6 +115,11 @@ def new_email_code() -> str:
 
 def hash_email_code(change_id: int, code: str) -> str:
     return hmac.new(settings.secret_key.encode(), f"email:{change_id}:{code.strip()}".encode(), hashlib.sha256).hexdigest()
+
+
+def hash_recovery_login_code(recovery_id: int, code: str) -> str:
+    """Código de "¿Olvidaste tu contraseña?"."""
+    return hmac.new(settings.secret_key.encode(), f"reset:{recovery_id}:{code.strip()}".encode(), hashlib.sha256).hexdigest()
 
 
 def new_invite_code(length: int = 8) -> str:

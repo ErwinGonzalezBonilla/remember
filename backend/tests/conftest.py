@@ -10,3 +10,12 @@ def sin_red(monkeypatch):
     def no_dns(host, port):
         raise linkpreview.FetchError(f"Sin red en los tests ({host})")
     monkeypatch.setattr(linkpreview, "resolve", no_dns)
+
+
+@pytest.fixture
+def mails(monkeypatch):
+    """Los correos que se habrían enviado: [(para, asunto, texto)]."""
+    from app import mailer
+    sent = []
+    monkeypatch.setattr(mailer, "show_in_console", lambda to, subject, text: sent.append((to, subject, text)))
+    return sent

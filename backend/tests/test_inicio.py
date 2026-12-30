@@ -130,7 +130,7 @@ def test_idea_sin_cofre_convertida_y_cuenta_borrada():
     idea = client.post("/api/ideas", headers=ana, json={"audio_key": key, "audio_duration": 5}).json()
     r = client.post("/api/memories", headers=ana, data={
         "kind": "audio", "title": "Voz", "person_ids": str(leo_p["id"]), "idea_audio": str(idea["id"])})
-    assert r.status_code == 201 and r.json()["media_url"] == key
+    assert r.status_code == 201 and r.json()["media_url"].startswith(key + "?")
     r = client.post(f"/api/ideas/{idea['id']}/converted", headers=ana, json={"kind": "memory", "id": r.json()["id"]})
     assert r.status_code == 200 and r.json()["person"] is None and r.json()["shared"] is False
     # Borrar a una persona no toca las ideas sin cofre; borrar la cuenta sí

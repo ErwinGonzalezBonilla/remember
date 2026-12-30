@@ -31,7 +31,7 @@ rehomi/
         ├── api/client.js       fetch con token y errores
         ├── context/AuthContext.jsx
         ├── components/         Logo, Icon, ui (botones, avatar, nav inferior…)
-        ├── pages/auth/         Login, Recuperar, Restablecer
+        ├── pages/auth/         Login, Recuperar (código), Restablecer (enlaces antiguos)
         ├── pages/onboarding/   Registro del Manual Maestro (/registro y /bienvenida; orden en flow.js, borrador en draft.js) e invitación al cofre de un menor
         ├── pages/legal/        Términos, Privacidad y Normas (textos provisionales en legalTexts.js)
         ├── pages/people/       Tus personas, Añadir/editar persona, Cofre (línea de tiempo)
@@ -63,14 +63,14 @@ npm run dev
 ```
 App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 
-> El enlace de "Olvidé mi contraseña" se imprime en la consola del backend (todavía no hay envío de emails).
+> Sin proveedor de correo configurado, los correos (también el código de "¿Olvidaste tu contraseña?") se imprimen en la consola del backend.
 
 ## Qué incluye
 
 | Área | Estado |
 |---|---|
 | Sistema visual | ✅ Paleta del informe, logo, Nunito/Caveat, modo oscuro, mobile-first |
-| Cuenta | ✅ Registro en 7 pasos (edad mínima comprobada en el servidor, primer cofre y primera memoria; retoma donde se quedó), login, recuperar contraseña (enlace de 1 h y un solo uso), cambio de contraseña, eliminar cuenta |
+| Cuenta | ✅ Registro en 7 pasos (edad mínima comprobada en el servidor, primer cofre y primera memoria; retoma donde se quedó), login, recuperar contraseña (código de 6 dígitos, 15 min y un solo uso), cambio de contraseña, eliminar cuenta |
 | Perfil | ✅ Foto, frase, cumpleaños y familia; el @usuario nace del correo y se cambia aquí |
 | Colección y Recomendaciones | ✅ Colección del cofre (Música y dedicatorias, Videos, Aprendizaje, Otros) con vista previa de enlaces en el servidor y reproductor oficial dentro de la app; las canciones de antes se migran solas. Recomendaciones del cofre a partir de reglas (`backend/app/recommendations.py`: añadir o quitar una regla es tocar la lista `RULES`), con Descartar / Ya lo hice |
 | Ajustes y seguridad | ✅ Datos personales (apellido, @usuario, cambio de correo con código), cambio de contraseña que cierra las demás sesiones, verificación en dos pasos (TOTP + 8 códigos de recuperación), dispositivos y sesiones, espacio usado (`FREE_STORAGE_GB`, sin bloquear subidas), preguntas diarias, formato de fecha (en `frontend/src/dates.js`), permisos del navegador y centro de ayuda (`frontend/src/pages/settings/helpFaq.js`) |
@@ -91,11 +91,13 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 - **Privado por defecto:** un recuerdo solo lo ve quien lo creó y, en la parte 2, las personas etiquetadas que se conecten. Si no puedes verlo, la API responde *404* (no revela que existe).
 - **Solo puedes etiquetar a personas de tu propia lista.** Borrar a una persona no borra tus recuerdos: solo quita la etiqueta.
 - **Login con mensaje genérico** ("Correo o contraseña incorrectos"), así nadie averigua qué correos tienen cuenta.
-- Contraseñas con **bcrypt**; tokens de recuperación guardados como hash SHA-256.
+- **Límites de intentos** (`backend/app/ratelimit.py`, en la base de datos): inicio de sesión por correo e IP, códigos de recuperación, contraseña dentro de Ajustes, invitaciones y búsquedas.
+- Contraseñas con **bcrypt**; códigos y permisos de recuperación guardados como hash.
+- **Logs sin secretos** (`backend/app/logsafe.py`): tokens, contraseñas, códigos y firmas se ocultan en todo lo que se registra.
 - **Vista previa de enlaces sin SSRF** (`backend/app/linkpreview.py`): solo http/https y puertos 80/443; se rechaza cualquier IP que no sea pública (privadas, locales, 169.254.169.254…), también tras cada redirección (máximo 3); la conexión va a la IP ya comprobada (un DNS que cambie no sirve); 3 s en total, como mucho 1 MB y sin cookies. Las miniaturas se guardan como enlace https y se cargan sin referer.
 - **Sesiones en el servidor:** cada token lleva su sesión (`user_sessions`) y `get_current_user` comprueba que siga activa en la misma consulta que carga al usuario. Cambiar la contraseña, restablecerla o «Cerrar todas las demás» las invalida al momento.
 - **Verificación en dos pasos (TOTP):** el secreto se guarda cifrado con una clave derivada de `SECRET_KEY` (si cambias `SECRET_KEY`, hay que volver a activarla) y no sale del servidor una vez activada; un código no se puede reutilizar; los códigos de recuperación se guardan como hash.
-- Multimedia: lista blanca de formatos, límite de tamaño (`MAX_UPLOAD_MB`) y nombres aleatorios.
+- Multimedia: tipo real comprobado por el contenido (`backend/app/filecheck.py`), límites de tamaño y duración, nombres aleatorios y enlaces firmados que caducan (R2 y disco local). Los archivos antiguos de Vercel Blob son públicos hasta pasarlos a R2 con `backend/scripts/migrar_a_r2.py`.
 - **Ideas privadas por defecto:** una idea solo sale del servidor para su autor; para la otra persona, solo si está compartida y estáis conectados (si no, *404*). Solo su autor puede cambiarla.
 - Eliminar cuenta borra sus recuerdos, ideas, personas, comentarios y reacciones.
 - **Edades en un solo sitio** (`backend/app/config.py`, provisionales hasta que el cliente las confirme): `MIN_ACCOUNT_AGE` (18) para crear una cuenta y `MINOR_ACCESS_AGE` (18) para que un hijo o hija abra su cofre. Se cambian ahí o con variables de entorno; el frontend las lee de `GET /api/auth/config`. En pantalla no se afirma ninguna edad: «los requisitos de edad de su país».
@@ -118,8 +120,7 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 Pendiente antes de un lanzamiento real:
 - **Alembic** para migraciones (ahora `create_all` + columnas nuevas automáticas).
 - **Archivos privados**: en Cloudinary pasar a `type="authenticated"` con URLs firmadas.
-- **Envío de emails** para la recuperación de contraseña (Resend o un flujo n8n).
-- **Rate limiting** en `/api/auth/*` contra fuerza bruta, y token en cookie `httpOnly`.
+- Token de sesión en cookie `httpOnly`.
 
 ## Siguientes pasos sugeridos (orden del informe)
 
