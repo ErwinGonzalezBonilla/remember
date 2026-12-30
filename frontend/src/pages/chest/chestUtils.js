@@ -12,5 +12,22 @@ export function localDay(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+const GENERAL = [
+  (n) => `¿Qué recuerdo con ${n} te saca una sonrisa?`, (n) => `¿Qué te gustaría decirle a ${n} hoy?`,
+  (n) => `¿Qué has aprendido de ${n}?`, (n) => `¿Qué momento con ${n} quieres guardar para siempre?`,
+]
+/**
+ * "Pregunta de hoy" del cofre: la que ya eligen las recomendaciones para vuestra relación (cambia cada día y no
+ * repite las respondidas) o, si hoy no hay ninguna, una general.
+ */
+export function chestQuestion(recs, name, date = new Date()) {
+  const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000)
+  return recs?.find((r) => r.question)?.question || GENERAL[day % GENERAL.length](name)
+}
+
+/** "Mi nota de hoy": lo último que escribiste hoy en el diario de ese cofre. */
+export const noteOfToday = (memories = [], userId, today = localDay()) =>
+  memories.find((m) => m.kind === 'text' && m.author_id === userId && localDay(memoryDate(m)) === today)
+
 /** Las recomendaciones del cofre (reglas en el servidor: backend/app/recommendations.py). */
 export const recommendationsUrl = (id) => `/api/people/${id}/recommendations?hoy=${localDay()}`

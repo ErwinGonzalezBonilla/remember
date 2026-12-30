@@ -136,8 +136,11 @@ export function ChestIdeas() {
       <ErrorBox error={error} />
       {!ideas && !error && <Spinner />}
       {ideas && !ideas.length && (
-        <EmptyState icon="bulb" title="Sin ideas compartidas" text="Aquí aparecerán las ideas que decidáis compartir"
-          action={<Link to="/ideas" className="btn btn-ghost">Ver mis ideas</Link>} />
+        <EmptyState icon="bulb" title="Sin ideas compartidas" text="Guarda una idea para más adelante: es solo tuya hasta que decidas compartirla, y entonces aparecerá aquí."
+          action={<>
+            <button type="button" className="btn btn-primary" onClick={openIdea}><Icon name="bulb" size={18} /> Guardar una idea</button>
+            <Link to="/ideas" className="btn btn-ghost">Ver mis ideas</Link>
+          </>} />
       )}
       {groups.map((g) => (
         <Fold key={g.key} title={g.label}>

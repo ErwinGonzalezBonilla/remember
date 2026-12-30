@@ -47,7 +47,7 @@ export function ChestGallery({ kind }) {
       {!items && !error && <Spinner />}
       {items && !items.length && (
         <EmptyState icon={photo ? 'camera' : 'video'} title={photo ? 'Aún no hay fotos' : 'Aún no hay videos'}
-          text={`Las ${photo ? 'fotos' : 'videos'} de los recuerdos que compartís con ${name} aparecerán aquí.`}
+          text={`${photo ? 'Las fotos' : 'Los videos'} de los recuerdos que compartís con ${name} aparecerán aquí.`}
           action={<Link to={createTo} className="btn btn-primary">{photo ? 'Guardar una foto' : 'Guardar un video'}</Link>} />
       )}
       {highlights.length > 0 && (

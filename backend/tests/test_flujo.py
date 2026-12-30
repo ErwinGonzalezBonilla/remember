@@ -2245,3 +2245,41 @@ def test_las_cuentas_anteriores_no_tienen_la_guia_pendiente():
     add_missing_columns()
     me = client.get("/api/me", headers=h).json()
     assert me["onboarding_done"] is True and me["onboarding_tour_pending"] is False
+
+
+def test_la_guia_del_cofre_se_apaga_al_terminarla_o_saltarla():
+    h = register("Guía", "guia@x.com")
+    # con el registro a medias no hay guía, y apagarla no rompe nada
+    assert client.post("/api/me/tour/done", headers=h).json()["onboarding_tour_pending"] is False
+    assert client.post("/api/me/onboarding", headers=h).json()["onboarding_tour_pending"] is True
+    assert client.get("/api/me", headers=h).json()["onboarding_tour_pending"] is True
+    for _ in range(2):   # "Ir al inicio" o "Saltar guía" (repetirlo no cambia nada)
+        r = client.post("/api/me/tour/done", headers=h)
+        assert r.status_code == 200 and r.json()["onboarding_tour_pending"] is False
+    # no vuelve sola: ni al entrar otra vez ni al repetir el final del registro
+    assert client.get("/api/me", headers=h).json()["onboarding_tour_pending"] is False
+    assert client.post("/api/me/onboarding", headers=h).json()["onboarding_tour_pending"] is False
+    assert client.post("/api/me/tour/done").status_code == 401
+
+
+def test_el_calendario_del_cofre_solo_trae_lo_de_esa_persona():
+    """Lo que pide el calendario de un cofre: la persona, sus recuerdos y las cápsulas con ella."""
+    h = register("Calendario", "calendario.cofre@x.com")
+    lia = add_person(h, "Lía", "hijo/a", birth_date=_years_ago(3))
+    ana = add_person(h, "Ana", "padre/madre", birth_date=_years_ago(60))
+    for title, ids in [("Solo Lía", [lia["id"]]), ("Solo Ana", [ana["id"]]), ("Las dos", [lia["id"], ana["id"]]), ("Nadie", [])]:
+        r = client.post("/api/memories", headers=h, data={
+            "kind": "text", "title": title, "description": "x", "happened_on": "2026-12-05", "person_ids": ",".join(map(str, ids))})
+        assert r.status_code == 201, r.text
+    for p in (lia, ana):
+        r = client.post("/api/capsules", headers=h, json={"title": f"Para {p['name']}", "message": "Hola", "person_id": p["id"],
+                                                          "open_at": "2099-01-01T09:00:00Z", "timezone": "Europe/Madrid"})
+        assert r.status_code == 201, r.text
+    mem = client.get(f"/api/memories?limit=500&person_id={lia['id']}", headers=h).json()
+    assert {m["title"] for m in mem} == {"Solo Lía", "Las dos"}
+    caps = client.get(f"/api/capsules?person_id={lia['id']}", headers=h).json()
+    assert [c["title"] for c in caps["sent"]] == ["Para Lía"] and caps["received"] == []
+    # el cofre de otra cuenta no se puede consultar
+    otra = register("Otra", "otra.calendario@x.com")
+    for url in (f"/api/people/{lia['id']}", f"/api/memories?person_id={lia['id']}", f"/api/capsules?person_id={lia['id']}"):
+        assert client.get(url, headers=otra).status_code == 404, url

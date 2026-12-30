@@ -74,6 +74,8 @@ export function AuthProvider({ children }) {
     // "Configura tu cuenta" (registro): la cuenta nace con onboarding_done = false y la app sigue en /bienvenida
     register: async (data) => startSession(await api('/api/auth/register', { method: 'POST', body: data })),
     finishOnboarding: async () => setUser(await api('/api/me/onboarding', { method: 'POST' })),
+    // La guía del cofre, vista o saltada: ya no vuelve a salir sola
+    finishTour: async () => setUser(await api('/api/me/tour/done', { method: 'POST', invalidate: false })),
     resetPassword: async (token, password) =>
       enter(await api('/api/auth/reset-password', { method: 'POST', body: { token, password } })),
   }), [user, loading, logout, startSession, enter, setUser])

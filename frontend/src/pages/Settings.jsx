@@ -71,7 +71,7 @@ export default function Settings() {
       </SetSection>
 
       <SetSection title="Preferencias">
-        <SwitchRow icon="bulb" title="Preguntas diarias" subtitle="Recibe una pregunta cada día en Ideas."
+        <SwitchRow icon="bulb" title="Preguntas diarias" subtitle="Recibe una pregunta cada día en Ideas y en los cofres."
           checked={user.daily_questions !== false} onChange={(v) => savePref({ daily_questions: v })} />
         <PushToggle row />
         <VibrateToggle row />
@@ -102,6 +102,7 @@ export default function Settings() {
 
       <SetSection title="Ayuda y soporte">
         <SetRow to="/ajustes/ayuda" icon="help" title="Centro de ayuda" />
+        <SetRow to="/ajustes/guia" icon="sparkle" title="Ver la guía del cofre" subtitle="Un recorrido por sus secciones" />
         {support && <SetRow href={`mailto:${support}?subject=${encodeURIComponent('Ayuda con Rehomi')}`} icon="chat" title="Contactar con Rehomi" subtitle={support} />}
       </SetSection>
 

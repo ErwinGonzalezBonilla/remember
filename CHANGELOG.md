@@ -2,6 +2,15 @@
 
 ## 30 de diciembre de 2026
 
+### Guía del cofre
+- **Cofre según la maqueta** (pantalla 12): seis accesos (Fotos, Videos, Nota de voz, Carta, Cápsula de tiempo e Ideas) y, debajo, Calendario, Chat, Colección y Mapa en una fila más discreta. Después, **Pregunta de hoy** (adaptada a vuestra relación; la respuesta se guarda como idea privada), **Nuestros recuerdos** con «Ver todos (n)», **Momentos destacados**, Recomendaciones y **Mi nota de hoy** si has escrito en el diario de ese cofre. Con el cofre vacío, cada bloque explica qué irá ahí y tiene su botón para crearlo. El lápiz de la foto edita a la persona y el menú ⋯ reúne lo demás.
+- **Guía del cofre**: al terminar el registro, una tarjeta recorre las pantallas reales de ese cofre: Fotos, Videos, Notas de voz, Cartas y notas, Cápsulas del tiempo (lista, crear y una vista previa marcada «Ejemplo» de una abierta), Ideas y Calendario. Con «Siguiente», «Atrás», «Paso X de 9» y «Saltar guía». No crea nada en la cuenta, no tapa el botón principal, funciona con teclado y respeta «Reducir movimiento».
+- **Final**: en el cofre de un menor, el aviso con candado de que su acceso solo podrá habilitarse cuando cumpla los requisitos de edad de su país y se complete el proceso, con «Preparar su invitación». En los demás, «Ya conoces el cofre de {nombre}». «Ir al inicio» y «Saltar guía» la dan por vista en el servidor.
+- **Ajustes → Ayuda y soporte → Ver la guía del cofre**: para repetirla en cualquier cofre. Las cuentas de antes no la ven si no la abren ahí.
+- **Calendario del cofre**: acceso directo desde el cofre. Solo enseña los recuerdos, las cápsulas y las fechas de esa persona, con tu formato de fecha y la hora de tu dispositivo.
+- «Preguntas diarias» (Ajustes) apaga también la pregunta del cofre. Las ideas de un cofre vacío tienen ahora «Guardar una idea».
+- Servidor: `POST /api/me/tour/done` apaga `onboarding_tour_pending`. `npm test` prueba también el recorrido de la guía.
+
 ### Registro nuevo según el Manual Maestro
 - **Orden nuevo**: Bienvenida → ¿Con quién quieres compartir tu historia? (ninguna opción marcada) → Un espacio para cuidar su historia → ¿Cómo se llama? → Tu primera memoria → Conoce más de Rehomi → Rehomi Premium (dos pantallas) → Verificación de edad → Configura tu cuenta → Completa tus datos personales → **directo al cofre de esa persona**, no al inicio. Los cuatro primeros pasos llevan «Paso 1 de 4».
 - **Omitir** solo salta las pantallas informativas y el primer recuerdo; nunca borra el vínculo ni el nombre. La verificación de edad y la cuenta no se pueden omitir. Los datos personales también tienen «Omitir», como en la maqueta: se quedan el nombre y el @usuario sacados del correo.
@@ -10,7 +19,7 @@
 - **Premium es solo informativo**: precios marcados como provisionales, sin compra, sin prueba y sin nada que se active.
 - **Contraseña**: mínimo 8 caracteres, con letras y números (ya no exige mayúscula y minúscula). Vale también al cambiarla o restablecerla.
 - **Textos de edad**: la app ya no afirma una edad concreta; dice «cuando cumpla los requisitos de edad de su país» en el registro, el cofre de un menor, la invitación, los datos personales, la ayuda y los textos legales provisionales. `MIN_ACCOUNT_AGE` y `MINOR_ACCESS_AGE` siguen igual por dentro y el servidor lo sigue comprobando.
-- Servidor: el nombre es opcional al registrarse, y `onboarding_tour_pending` en el usuario queda en verdadero al terminar el registro, preparado para la guía del cofre (Bloque B).
+- Servidor: el nombre es opcional al registrarse, y `onboarding_tour_pending` en el usuario queda en verdadero al terminar el registro, que activa la guía del cofre.
 - `npm test` en `frontend` prueba el orden, lo que se puede omitir y la subida del borrador.
 
 ## 20 de diciembre de 2026

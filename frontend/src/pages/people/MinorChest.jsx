@@ -5,7 +5,7 @@ import Icon from '../../components/Icon'
 import { ErrorBox, Spinner } from '../../components/ui'
 
 /** Candado con un corazón (bloque del cofre de un menor). Decorativo. */
-function LockHeart() {
+export function LockHeart() {
   return (
     <svg className="illus minor-lock" viewBox="0 0 96 96" fill="none" aria-hidden="true">
       <ellipse cx="48" cy="72" rx="38" ry="16" fill="var(--illus-shadow)" />
@@ -46,7 +46,7 @@ export default function MinorChest({ person, name }) {
   )
 }
 
-function InviteSheet({ person, name, onClose }) {
+export function InviteSheet({ person, name, onClose }) {
   const [invite, setInvite] = useState(undefined)   // undefined: cargando · null: no hay ninguna
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
