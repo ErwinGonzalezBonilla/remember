@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, mediaUrl } from '../../api/client'
+import { api } from '../../api/client'
+import AudioClip from '../../audio/AudioClip'
 import ConfirmSheet from '../../components/ConfirmSheet'
 import Icon from '../../components/Icon'
 import PeoplePicker from '../../components/PeoplePicker'
 import { AppShell, ErrorBox, Field, PrivateBadge, ProgressBar, TopBar } from '../../components/ui'
 import { useApi } from '../../hooks'
 import { AUDIO_ACCEPT, LIMITS_MB, compressImage, progressText, tooBig, uploadFile, withMime } from '../../media'
+import { oldest } from '../../takenOn'
 import { ALBUM_ACCEPT, ALBUM_MAX, AlbumStrip, moveItem, prepareFiles, uploadAlbum, useRevokeOnUnmount } from './Album'
 import { KIND_LABEL } from './MemoryCard'
 import { canRetry, hasChanges } from './memoryDraft'
@@ -49,6 +51,13 @@ export default function NewMemory() {
   const upload = useRef(null)                   // AbortController de lo que se está subiendo
   const start = useRef({ form, tagged })        // como se abrió: lo que ya venía puesto no cuenta como escrito
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  // La fecha de las fotos y videos elegidos (la más antigua), si no la has puesto tú ni venías de un día del calendario
+  const dateByHand = useRef(dayFrom(params.get('fecha')) === params.get('fecha'))
+  const mediaDay = isAlbum(kind) ? oldest(album.map((it) => it.day)) : null
+  useEffect(() => {
+    if (!dateByHand.current) setForm((f) => ({ ...f, happened_on: mediaDay || start.current.form.happened_on }))
+  }, [mediaDay])
 
   // Convertir una idea (?idea=ID): su persona, su texto como descripción y, si es un audio, su nota de voz
   const ideaId = /^\d+$/.test(params.get('idea') || '') ? params.get('idea') : null
@@ -195,10 +204,10 @@ export default function NewMemory() {
 
         {kind === 'audio' && (
           <div className="card upload upload-pick">
-            {preview && <audio src={preview} controls />}
+            {preview && <AudioClip src={preview} label="Tu nota de voz" />}
             {withIdeaAudio && (
               <>
-                <audio src={mediaUrl(idea.audio_url)} controls aria-label="La nota de voz de tu idea" />
+                <AudioClip src={idea.audio_url} from={`/api/ideas/${idea.id}`} seconds={idea.audio_duration} label="La nota de voz de tu idea" />
                 <button type="button" className="btn-text" onClick={() => setIdeaAudio(false)}>Usar otra grabación</button>
               </>
             )}
@@ -221,7 +230,7 @@ export default function NewMemory() {
               placeholder={kind === 'text' ? 'Escribe lo que sientes en este momento…' : 'Cuéntanos sobre este momento…'} />
           </Field>
           <div className="grid-2">
-            <Field label="Fecha" htmlFor="f"><input id="f" type="date" value={form.happened_on} onChange={set('happened_on')} /></Field>
+            <Field label="Fecha" htmlFor="f"><input id="f" type="date" value={form.happened_on} onChange={(e) => { dateByHand.current = true; set('happened_on')(e) }} /></Field>
             <Field label="Lugar (opcional)" htmlFor="l"><input id="l" value={form.location} onChange={set('location')} maxLength={160} placeholder="Agrega un lugar…" /></Field>
           </div>
         </div>

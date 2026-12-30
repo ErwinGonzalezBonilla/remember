@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
+import AudioClip from '../../audio/AudioClip'
 import BottomSheet from '../../components/BottomSheet'
 import Icon from '../../components/Icon'
 import { Avatar, ErrorBox, relationText } from '../../components/ui'
@@ -124,7 +125,7 @@ export default function QuickIdea({ onClose, onSave, personId, initial, question
         )}
         {audio ? (
           <div className="idea-audio-ready">
-            <audio src={audio.url} controls aria-label={`Tu nota de voz de ${duration(audio.seconds)}`} />
+            <AudioClip src={audio.url} seconds={audio.seconds} label={`Tu nota de voz de ${duration(audio.seconds)}`} />
             <button type="button" className="btn-text danger" onClick={() => setAudio(null)}>
               <Icon name="trash" size={16} /> Quitar
             </button>

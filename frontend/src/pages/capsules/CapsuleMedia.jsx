@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { mediaUrl, thumb } from '../../api/client'
+import { useAudio } from '../../audio/useAudio'
 import Icon from '../../components/Icon'
 
 /** 75 → "1:15" */
@@ -8,7 +9,7 @@ export const clock = (s) => (Number.isFinite(s) && s >= 0 ? `${Math.floor(s / 60
 /** Duración fiable: algunos .webm/.ogg dicen Infinity hasta que se leen enteros. */
 const known = (d) => Number.isFinite(d) && d > 0
 
-/** Reproductor común (video y audio): estado, tiempo y duración. */
+/** Reproductor de los videos: estado, tiempo y duración. (Los audios, en audio/useAudio.js.) */
 function useMedia(active) {
   const ref = useRef(null)
   const [playing, setPlaying] = useState(false)
@@ -23,6 +24,7 @@ function useMedia(active) {
   const toggle = () => {
     const el = ref.current
     if (!el) return
+    if (fixing.current) { fixing.current = false; el.currentTime = 0 }
     if (el.paused) el.play().catch(() => {})
     else el.pause()
   }
@@ -36,7 +38,7 @@ function useMedia(active) {
       const el = e.currentTarget
       setDuration(el.duration)
       // Las grabaciones webm de Chrome no dicen su duración: saltar al final obliga al navegador a calcularla
-      if (el.duration === Infinity) { fixing.current = true; el.currentTime = 1e101 }
+      if (el.duration === Infinity && el.paused) { fixing.current = true; el.currentTime = 1e101 }
     },
     onDurationChange: (e) => {
       const el = e.currentTarget
@@ -157,15 +159,20 @@ function bars(seed) {
 const R = 70
 const C = 2 * Math.PI * R
 
-export function AudioPlayer({ slide, active, near }) {
-  const { ref, playing, time, duration, failed, toggle, seek, events } = useMedia(active)
+export function AudioPlayer({ slide, active, near, capsuleId }) {
+  const { playing, loading, time, duration, known: ok, error, toggle, seek, audioProps } = useAudio(slide.media_url, {
+    from: `/api/capsules/${capsuleId}`, preload: near ? 'metadata' : 'none',
+  })
+  const { ref } = audioProps
+  // Al pasar a otro elemento del carrusel, se pausa
+  useEffect(() => { if (!active) ref.current?.pause() }, [active, ref])
   const [wave] = useState(() => bars(Number(slide.id) || slide.n))
-  const ok = known(duration)
+  const on = playing || loading
   const pct = ok ? Math.min(1, time / duration) : 0
 
   return (
     <div className={`cv-audio ${playing ? 'playing' : ''}`}>
-      <audio ref={ref} src={mediaUrl(slide.media_url)} preload={near ? 'metadata' : 'none'} {...events} />
+      <audio {...audioProps} />
       <div className="cv-disc">
         <span className="cv-ripple" aria-hidden="true" />
         <span className="cv-ripple r2" aria-hidden="true" />
@@ -173,9 +180,9 @@ export function AudioPlayer({ slide, active, near }) {
           <circle cx="80" cy="80" r={R} className="cv-ring-bg" />
           <circle cx="80" cy="80" r={R} className="cv-ring-fg" strokeDasharray={C} strokeDashoffset={C * (1 - pct)} />
         </svg>
-        <button type="button" className="cv-audio-play" onClick={toggle} disabled={failed}
-          aria-label={playing ? `Pausar ${slide.label.toLowerCase()}` : `Escuchar ${slide.label.toLowerCase()}`}>
-          <Icon name={playing ? 'pause' : 'play'} size={40} filled />
+        <button type="button" className={`cv-audio-play ${loading ? 'is-loading' : ''}`} onClick={toggle} aria-busy={loading || undefined}
+          aria-label={on ? `Pausar ${slide.label.toLowerCase()}` : `Escuchar ${slide.label.toLowerCase()}`}>
+          <Icon name={on ? 'pause' : 'play'} size={40} filled />
         </button>
       </div>
       <div className="cv-wave" aria-hidden="true">
@@ -183,8 +190,8 @@ export function AudioPlayer({ slide, active, near }) {
           <span key={i} className={i / BARS < pct ? 'on' : ''} style={{ height: `${Math.round(h * 100)}%`, animationDelay: `${(i % 6) * 0.12}s` }} />
         ))}
       </div>
-      {failed ? (
-        <p className="cv-media-error">Este navegador no puede reproducir el audio. Descárgalo para escucharlo.</p>
+      {error ? (
+        <p className="cv-media-error" role="alert">{error}</p>
       ) : (
         <>
           <input type="range" className="cv-range" min={0} max={ok ? duration : 1} step={0.1} value={ok ? time : 0}

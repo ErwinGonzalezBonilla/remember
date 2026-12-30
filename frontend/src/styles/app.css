@@ -1761,7 +1761,6 @@ button.media-button:focus-visible { outline: 3px solid var(--sky); outline-offse
 @keyframes cv-ripple { from { transform: scale(.85); opacity: .9; } to { transform: scale(1.45); opacity: 0; } }
 .cv-audio-play { position: relative; width: 104px; height: 104px; border-radius: 50%; border: 0; display: grid; place-items: center;
   background: #fff; color: var(--petrol); box-shadow: 0 10px 34px rgba(0, 0, 0, .35); padding: 0; cursor: pointer; }
-.cv-audio-play:disabled { opacity: .5; }
 .cv-audio-play svg { margin-left: 3px; }
 .cv-audio.playing .cv-audio-play svg { margin-left: 0; }
 .cv-wave { width: min(100%, 300px); height: 44px; display: flex; align-items: center; gap: 3px; }
@@ -1983,7 +1982,22 @@ button.media-button:focus-visible { outline: 3px solid var(--sky); outline-offse
 .msg.kind-photo .msg-bubble p, .msg.kind-photo .msg-meta { padding: 0 8px; }
 .msg-photo { display: block; border-radius: 16px; overflow: hidden; }
 .msg-photo img { display: block; width: 100%; max-width: 240px; max-height: 320px; object-fit: cover; }
-.msg-audio { width: 230px; max-width: 100%; height: 40px; }
+.msg-audio { width: 230px; max-width: 100%; }
+/* Reproductor pequeño: chat, ideas y vistas previas (audio/AudioClip.jsx) */
+.clip { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 44px; cursor: default; }
+.clip-play { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer;
+  background: var(--petrol); color: #fff; }
+.msg.mine .clip-play { background: #fff; color: var(--petrol); }
+.clip-range { flex: 1 1 60px; min-width: 0; height: 28px; margin: 0; accent-color: var(--petrol-ink); }
+.msg.mine .clip-range { accent-color: #fff; }
+.clip-time { flex: none; min-width: 2.4em; text-align: right; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.clip-error { flex: 1 0 100%; font-size: .8rem; line-height: 1.35; text-align: left; color: var(--danger); }
+.msg.mine .clip-error, .clip-error a { color: inherit; }
+.clip-play:focus-visible, .clip-range:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.audio-row:has(.clip-error) { flex-wrap: wrap; }
+.is-loading > svg { animation: clip-loading 1s ease-in-out infinite alternate; }
+@keyframes clip-loading { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .is-loading > svg { animation: none; opacity: .6; } }
 /* Borrar: visible al tocar el mensaje propio, o con el teclado al llegar al botón */
 .msg-del { width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; flex: none; cursor: pointer;
   background: var(--coral-50); color: var(--danger); opacity: 0; pointer-events: none; transition: opacity .15s; }
@@ -2247,7 +2261,7 @@ button.media-button:focus-visible { outline: 3px solid var(--sky); outline-offse
 .idea-card-meta time { color: var(--text-2); margin-left: auto; }
 .idea-cat { padding: 2px 8px; border-radius: 999px; background: var(--sand-50); color: var(--petrol-ink); font-weight: 700; font-size: .72rem; }
 .idea-card-text { line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; display: inline-flex; gap: 6px; align-items: center; }
-.idea-card-audio { width: 100%; height: 40px; }
+.idea-card-audio { width: 100%; }
 .idea-status { display: flex; flex-wrap: wrap; gap: 6px; }
 .idea-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700;
   background: var(--sand-50); color: var(--text-2); }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api, mediaUrl, thumb } from '../../api/client'
+import { newKey } from '../../api/idempotency'
+import AudioClip from '../../audio/AudioClip'
 import Icon from '../../components/Icon'
 import IOSMenu from '../../components/IOSMenu'
 import { AppShell, Avatar, EmptyState, ErrorBox, Spinner, TopBar } from '../../components/ui'
@@ -29,7 +31,7 @@ function dayLabel(iso) {
   return formatLongDate(d, { year: d.getFullYear() !== today.getFullYear() })
 }
 
-function Bubble({ m, selected, onSelect, onDelete, onRetry, seen }) {
+function Bubble({ m, from, selected, onSelect, onDelete, onRetry, seen }) {
   const time = hhmm(m.created_at)
   const src = m.preview || mediaUrl(m.media_url)
   return (
@@ -42,7 +44,7 @@ function Bubble({ m, selected, onSelect, onDelete, onRetry, seen }) {
               <img src={thumb(m.media_url, 640)} alt={m.mine ? 'Foto que enviaste' : 'Foto recibida'} loading="lazy" decoding="async" />
             </a>
           ))}
-        {m.kind === 'audio' && <audio src={src} controls preload="metadata" className="msg-audio" aria-label="Nota de voz" />}
+        {m.kind === 'audio' && <AudioClip src={m.preview || m.media_url} from={from} className="msg-audio" />}
         {m.body && <p>{m.body}</p>}
         <span className="msg-meta">
           <time dateTime={m.created_at}>{time}</time>
@@ -175,7 +177,7 @@ export default function ChatPage() {
         patchPending(item.tempId, { key })   // si falla después, al reintentar no se vuelve a subir
       }
       const body = item.kind === 'text' ? { kind: 'text', body: item.body } : { kind: item.kind, media_key: key, body: item.body || null }
-      const msg = await api(`/api/people/${id}/chat`, { method: 'POST', body })
+      const msg = await api(`/api/people/${id}/chat`, { method: 'POST', body, key: item.actionKey })
       known.current?.add(msg.id)
       setChat((c) => (c.messages.some((m) => m.id === msg.id) ? c : { ...c, messages: [...c.messages, msg] }))
       setPending((all) => all.filter((p) => p.tempId !== item.tempId))
@@ -191,7 +193,7 @@ export default function ChatPage() {
 
   function queue(item) {
     seq.current += 1
-    const full = { ...item, tempId: `tmp-${seq.current}`, created_at: new Date().toISOString(), failed: false }
+    const full = { ...item, tempId: `tmp-${seq.current}`, actionKey: newKey(), created_at: new Date().toISOString(), failed: false }
     setPending((all) => [...all, full])
     atBottom.current = true
     deliver(full)
@@ -259,7 +261,7 @@ export default function ChatPage() {
               const showDay = i === 0 || dayLabel(m.created_at) !== dayLabel(shown[i - 1].created_at)
               return [
                 showDay && <li key={`d${m.id}`} className="chat-day" aria-hidden="false"><span>{dayLabel(m.created_at)}</span></li>,
-                <Bubble key={m.id} m={m} seen={m.id === lastSeen} selected={selected === m.id}
+                <Bubble key={m.id} m={m} from={`/api/people/${id}/chat`} seen={m.id === lastSeen} selected={selected === m.id}
                   onSelect={() => setSelected((s) => (s === m.id ? null : m.id))} onDelete={() => remove(m)}
                   onRetry={() => deliver(pending.find((p) => p.tempId === m.id))} />,
               ]

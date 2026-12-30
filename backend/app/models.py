@@ -13,7 +13,7 @@
 """
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Float, Integer, JSON, Date, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Float, Integer, JSON, Date, DateTime, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -98,6 +98,21 @@ class AuthAttempt(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     key_hash: Mapped[str] = mapped_column(String(64), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class IdempotencyKey(Base):
+    """Una acción que ya se pidió (cabecera Idempotency-Key) y su respuesta, durante 24 horas: ver idempotency.py."""
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (UniqueConstraint("user_id", "key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(80))
+    route: Mapped[str] = mapped_column(String(200))             # "POST /api/memories"
+    committed: Mapped[bool] = mapped_column(Boolean, default=False)   # ya guardó algo en la base de datos
+    status: Mapped[int | None] = mapped_column(Integer)         # vacío: la primera petición aún no ha terminado
+    body: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 

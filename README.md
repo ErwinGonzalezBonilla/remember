@@ -53,7 +53,7 @@ uvicorn app.main:app --reload
 ```
 API en http://localhost:8000 · documentación interactiva en http://localhost:8000/docs
 
-Tests: `pytest -q` (backend) y `npm test` en `frontend` (registro)
+Tests: `pytest -q` (backend) y `npm test` en `frontend` (registro, fechas de fotos, audio e idempotencia)
 
 ### Frontend
 ```bash

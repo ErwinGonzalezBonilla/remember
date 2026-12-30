@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { mediaUrl } from '../../api/client'
+import AudioClip from '../../audio/AudioClip'
 import Icon from '../../components/Icon'
 import { Avatar } from '../../components/ui'
 import { convertedLink, duration, whenText } from './ideaUtils'
@@ -60,8 +60,8 @@ export default function IdeaCard({ idea }) {
         </span>
       </Main>
       {(idea.audio_url || idea.audio_preview) && (
-        <audio className="idea-card-audio" src={idea.audio_preview || mediaUrl(idea.audio_url)} controls preload="none"
-          aria-label={`Escuchar la nota de voz${idea.audio_duration != null ? ` de ${duration(idea.audio_duration)}` : ''}`} />
+        <AudioClip className="idea-card-audio" src={idea.audio_preview || idea.audio_url} from={idea.pending ? null : `/api/ideas/${idea.id}`}
+          preload="none" seconds={idea.audio_duration} />
       )}
       {idea.pending ? <span className="idea-status"><span className="idea-pill"><Icon name="clock" size={13} /> Guardando…</span></span> : <IdeaStatus idea={idea} />}
     </article>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ApiError } from '../../api/client'
 import Icon from '../../components/Icon'
 import { compressImage, kindOf, tooBig, uploadFile, videoPoster, withMime } from '../../media'
+import { takenOn } from '../../takenOn'
 import { overall } from './memoryDraft'
 
 /** Fotos y videos por recuerdo (igual que el servidor). */
@@ -15,7 +16,7 @@ let nextId = 0
  * `room` es cuántos caben todavía. Devuelve { items, error }.
  */
 export async function prepareFiles(fileList, room) {
-  const files = [...(fileList || [])].filter((f) => /^(image|video)\//.test(f.type))
+  const files = [...(fileList || [])].map(withMime).filter((f) => /^(image|video)\//.test(f.type))
   const errors = []
   if (files.length > room) {
     errors.push(room > 0
@@ -23,13 +24,13 @@ export async function prepareFiles(fileList, room) {
       : `Un recuerdo puede tener como mucho ${ALBUM_MAX} fotos y videos.`)
   }
   const items = []
-  for (const original of files.slice(0, Math.max(0, room))) {
-    const raw = withMime(original)
+  for (const raw of files.slice(0, Math.max(0, room))) {
     const kind = kindOf(raw)
+    const day = await takenOn(raw)      // del original: al reducir la foto se pierde
     const file = kind === 'photo' ? await compressImage(raw) : raw
     const big = tooBig(file, kind)
     if (big) { errors.push(`${raw.name}: ${big}`); continue }
-    items.push({ id: `n${++nextId}`, file, kind, preview: URL.createObjectURL(file), key: null, posterKey: undefined })
+    items.push({ id: `n${++nextId}`, file, kind, day, preview: URL.createObjectURL(file), key: null, posterKey: undefined })
   }
   return { items, error: errors.join(' ') }
 }

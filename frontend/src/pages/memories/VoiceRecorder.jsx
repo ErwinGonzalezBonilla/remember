@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import AudioClip from '../../audio/AudioClip'
 import Icon from '../../components/Icon'
 
 /**
- * Formatos en orden de preferencia. Safari (iPhone) solo graba audio/mp4; Chrome y Firefox, webm/ogg con Opus.
- * El servidor acepta los tres (audio/mp4, audio/webm y audio/ogg).
+ * Formatos en orden de preferencia. MP4 con AAC suena en todas partes: lo graban Safari y Chrome actuales. Hay que
+ * pedir el códec: con solo "audio/mp4", Chrome mete Opus dentro. Donde no se puede (Firefox, navegadores antiguos) se
+ * graba WebM u Ogg, y el móvil que no sepa abrirlo lo convierte al escucharlo (src/audio/source.js).
  */
-const TYPES = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus']
+const TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus']
 const EXT = { 'audio/mp4': 'm4a', 'audio/webm': 'weba', 'audio/ogg': 'ogg' }
 
 function pickType() {
@@ -18,7 +20,7 @@ export const canRecord = () => typeof window !== 'undefined' && !!navigator.medi
 
 /**
  * Grabadora de notas de voz en la página: grabar, pausar y seguir, escuchar, repetir y añadir.
- * Al tocar "Añadir" llama a onRecorded(File, segundos) con audio/mp4 (Safari), audio/webm u audio/ogg.
+ * Al tocar "Añadir" llama a onRecorded(File, segundos) con audio/mp4 (lo normal), audio/webm u audio/ogg.
  * Con `instant`, la entrega en cuanto se termina de grabar (sin el paso de escuchar y añadir).
  * `onStateChange(estado)` avisa de idle | recording | paused | done.
  */
@@ -142,7 +144,7 @@ export default function VoiceRecorder({ onRecorded, addLabel = 'Añadir', onCanc
       {state === 'done' && url && (
         <>
           <p className="rec-ready">Nota de voz de {clock(seconds)}. Escúchala antes de añadirla.</p>
-          <audio src={url} controls className="rec-audio" aria-label="Escuchar la grabación" />
+          <AudioClip src={url} className="rec-audio" label="Escuchar la grabación" seconds={seconds} />
           <div className="rec-controls">
             <button type="button" className="rec-ctrl" onClick={again}><Icon name="refresh" size={18} /> Repetir</button>
             <button type="button" className="rec-ctrl primary" onClick={add}><Icon name="plus" size={18} /> {addLabel}</button>

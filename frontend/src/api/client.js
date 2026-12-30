@@ -1,3 +1,5 @@
+import { isCreate, keyFor, settle, signature } from './idempotency'
+
 export const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 const TOKEN_KEY = 'rehomi_token'
 // Nombre anterior de la app: se migra la sesión guardada para que nadie tenga que volver a entrar.
@@ -42,7 +44,8 @@ const listeners = new Map()            // path → Set(fn): pantallas abiertas c
 export const cache = {
   get(path) {
     const hit = memory.get(path)
-    if (hit) return hit.data
+    if (hit && Date.now() - hit.at <= SS_MAX_AGE) return hit.data
+    memory.delete(path)
     try {
       const raw = sessionStorage.getItem(SS_PREFIX + path)
       if (!raw) return undefined
@@ -118,10 +121,41 @@ export function affectedBy(path) {
   return starts('/api/')
 }
 
-export async function api(path, { method = 'GET', body, form, invalidate = true } = {}) {
+const RETRY_MS = [1000, 3000]   // esperas entre los reintentos automáticos
+const RETRY_STATUS = [0, 502, 503, 504]
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms) })
+
+/**
+ * Pide algo a la API. Lo que crea algo lleva una clave de idempotencia, la misma en todos los reintentos: los
+ * automáticos (cortes de red) y los que haga la persona volviendo a tocar el botón con lo mismo.
+ * `key`: la clave de la acción, si quien llama ya tiene una (chat, registro). `retry: false`: sin reintentos automáticos.
+ */
+export async function api(path, options = {}) {
+  const { method = 'GET', body, form, key, retry = true } = options
+  if (!isCreate(method, path)) return request(path, options)
+  const sig = key ? null : signature(method, path, body, form)
+  const idempotencyKey = key || keyFor(sig)
+  for (let i = 0; ; i += 1) {
+    try {
+      const data = await request(path, options, idempotencyKey)
+      if (sig) settle(sig, idempotencyKey, 200)
+      return data
+    } catch (e) {
+      if (retry && i < RETRY_MS.length && RETRY_STATUS.includes(e.status) && navigator.onLine !== false) {
+        await sleep(RETRY_MS[i])
+        continue
+      }
+      if (sig) settle(sig, idempotencyKey, e.status)
+      throw e
+    }
+  }
+}
+
+async function request(path, { method = 'GET', body, form, invalidate = true, raw = false } = {}, idempotencyKey) {
   const headers = {}
   const token = tokenStore.get()
   if (token) headers.Authorization = `Bearer ${token}`
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey
   let payload
   if (form) payload = form // FormData: el navegador pone el Content-Type con boundary
   else if (body !== undefined) {
@@ -137,6 +171,7 @@ export async function api(path, { method = 'GET', body, form, invalidate = true 
   }
 
   if (res.status === 204) return null
+  if (raw && res.ok) return res.arrayBuffer()
   const data = await res.json().catch(() => ({}))
   if (res.status === 413 && typeof data.detail !== 'string') {
     throw new ApiError('El archivo es demasiado grande para subirlo. Prueba con uno más pequeño.', 413)
@@ -150,7 +185,7 @@ export async function api(path, { method = 'GET', body, form, invalidate = true 
   return data
 }
 
-export const mediaUrl = (url) => (!url ? null : url.startsWith('http') ? url : `${BASE}${url}`)
+export const mediaUrl = (url) => (!url ? null : /^(https?|blob|data):/.test(url) ? url : `${BASE}${url}`)
 
 /**
  * Versión pequeña de una imagen para listas y miniaturas. Solo Cloudinary transforma en la URL

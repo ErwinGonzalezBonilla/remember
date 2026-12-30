@@ -139,7 +139,7 @@ export default function ConnectPage() {
             <div className="qr-code">
               <QRCodeSVG value={myLink} size={232} level="H" fgColor={PETROL} bgColor="transparent" marginSize={0}
                 title={`Código QR de @${user.username}`}
-                imageSettings={{ src: '/icon-192.png', height: 52, width: 52, excavate: true }} />
+                imageSettings={{ src: '/icon-192.png?v=20261230', height: 52, width: 52, excavate: true }} />
             </div>
             <p className="muted center">Muestra este código o compártelo con tu persona especial</p>
             <strong className="handle">@{user.username}</strong>

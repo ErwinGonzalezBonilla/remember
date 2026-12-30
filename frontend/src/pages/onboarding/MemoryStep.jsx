@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import AudioClip from '../../audio/AudioClip'
 import Icon from '../../components/Icon'
 import { ErrorBox, Field, formatDate } from '../../components/ui'
 import { AUDIO_ACCEPT, LIMITS_MB, compressImage, kindOf, tooBig, withMime } from '../../media'
+import { takenOn } from '../../takenOn'
 import VoiceRecorder from '../memories/VoiceRecorder'
 import { todayIso } from './flow'
 import { Cta, Head, Info } from './obKit'
@@ -25,7 +27,7 @@ function Media({ kind, file }) {
   if (!url) return null
   if (kind === 'photo') return <img src={url} alt="La foto que has elegido" className="ob-media" />
   if (kind === 'video') return <video src={url} controls playsInline className="ob-media" />
-  return <audio src={url} controls className="ob-audio" aria-label="Tu nota de voz" />
+  return <AudioClip src={url} className="ob-audio" label="Tu nota de voz" />
 }
 
 /**
@@ -42,13 +44,13 @@ export default function MemoryStep({ title, draft, update, file, setFile, sessio
   const isText = memory.kind === 'text'
 
   // Cualquier cambio hay que volver a confirmarlo (y, si ya se había subido el archivo, subirlo de nuevo)
-  const change = (patch) => update({ memory: { kind: memory.kind, title: memory.title, description: memory.description, happened_on: memory.happened_on, ...patch } })
+  const change = (patch) => update({ memory: { kind: memory.kind, title: memory.title, description: memory.description, happened_on: memory.happened_on, dateByHand: memory.dateByHand, ...patch } })
 
   function chooseKind(k) {
     setError('')
     if (k === memory.kind) return
     if (file) setFile(null)
-    change({ kind: k, title: memory.title ?? TITLE, happened_on: memory.happened_on || todayIso() })
+    change({ kind: k, title: memory.title ?? TITLE, happened_on: (memory.dateByHand && memory.happened_on) || todayIso() })
   }
 
   async function pick(raw) {
@@ -57,10 +59,11 @@ export default function MemoryStep({ title, draft, update, file, setFile, sessio
     let f = withMime(raw)
     // Algunos móviles graban la nota de voz como video/mp4: en ese caso vale lo que se ha elegido
     if (memory.kind !== 'audio' && kindOf(f) !== memory.kind) return setError(kind.wrong)
+    const day = memory.dateByHand ? null : await takenOn(f)   // del original: al reducir la foto se pierde
     if (memory.kind === 'photo') f = await compressImage(f)
     const big = tooBig(f, memory.kind)
     if (big) return setError(big)
-    change({})
+    change(memory.dateByHand ? {} : { happened_on: day || todayIso() })
     setOnlyInMemory(!(await setFile(f)))
   }
 
@@ -138,7 +141,7 @@ export default function MemoryStep({ title, draft, update, file, setFile, sessio
               placeholder={isText ? 'Escribe lo que sientes en este momento…' : ''} />
           </Field>
           <Field label="Fecha" htmlFor="ob-mf">
-            <input id="ob-mf" type="date" value={memory.happened_on || ''} max={todayIso()} onChange={(e) => change({ happened_on: e.target.value })} />
+            <input id="ob-mf" type="date" value={memory.happened_on || ''} max={todayIso()} onChange={(e) => change({ happened_on: e.target.value, dateByHand: true })} />
           </Field>
         </>
       )}

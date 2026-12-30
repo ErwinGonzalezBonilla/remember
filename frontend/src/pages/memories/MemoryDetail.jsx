@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, mediaUrl } from '../../api/client'
+import { useAudio } from '../../audio/useAudio'
 import Icon from '../../components/Icon'
 import { AppShell, ErrorBox, Spinner, TopBar, formatDate } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
@@ -80,26 +81,21 @@ function Slide({ item, title, near, fit, onRatio }) {
 const clock = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '')
 
 /** Nota de voz: un reproductor grande sobre fondo petróleo. */
-function VoicePlayer({ src }) {
-  const ref = useRef(null)
-  const [playing, setPlaying] = useState(false)
-  const [time, setTime] = useState(0)
-  const [duration, setDuration] = useState(0)
-  const known = Number.isFinite(duration) && duration > 0
+function VoicePlayer({ url, from }) {
+  const { playing, loading, time, duration, known, error, toggle, seek, audioProps } = useAudio(url, { from })
+  const on = playing || loading
   return (
     <div className="viewer-voice">
-      <audio ref={ref} src={src} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        onDurationChange={(e) => setDuration(e.currentTarget.duration)} />
-      <button type="button" className="voice-play" onClick={() => (playing ? ref.current.pause() : ref.current.play())}
-        aria-label={playing ? 'Pausar la nota de voz' : 'Escuchar la nota de voz'}>
-        <Icon name={playing ? 'pause' : 'play'} size={44} filled />
+      <audio {...audioProps} />
+      <button type="button" className={`voice-play ${loading ? 'is-loading' : ''}`} onClick={toggle} aria-busy={loading || undefined}
+        aria-label={on ? 'Pausar la nota de voz' : 'Escuchar la nota de voz'}>
+        <Icon name={on ? 'pause' : 'play'} size={44} filled />
       </button>
       <input type="range" className="voice-range" min={0} max={known ? duration : 1} step={0.1} value={known ? time : 0}
-        disabled={!known} onChange={(e) => { ref.current.currentTime = Number(e.target.value) }}
+        disabled={!known} onChange={(e) => seek(e.target.value)}
         aria-label="Posición de la nota de voz" />
       <div className="voice-times"><span>{clock(time)}</span><span>{known ? clock(duration) : ''}</span></div>
+      {error && <p className="voice-error" role="alert">{error}</p>}
     </div>
   )
 }
@@ -342,7 +338,7 @@ function Viewer({ memory: m, setMemory, me }) {
             })}
           </div>
         )}
-        {m.kind === 'audio' && <VoicePlayer src={mediaUrl(m.media_url)} />}
+        {m.kind === 'audio' && <VoicePlayer url={m.media_url} from={`/api/memories/${m.id}`} />}
         {m.kind === 'text' && (
           <div className="viewer-letter">
             <div className="viewer-letter-paper">{m.description}</div>
