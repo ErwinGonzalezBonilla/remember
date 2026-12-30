@@ -12,9 +12,10 @@ guarda como siempre (Vercel Blob o disco) y responde con la clave definitiva.
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Literal
+from urllib.parse import urlsplit
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from .. import filecheck, r2
@@ -65,6 +66,39 @@ def request_upload(data: UploadIn, user: User = Depends(get_current_user)):
     on_disk = not (settings.uses_blob or settings.cloudinary_url)
     return UploadOut(key=f"/uploads/{path}" if on_disk else None,
                      upload_url=f"/api/uploads/local/{token}", headers=headers)
+
+
+class AudioIn(BaseModel):
+    url: str = Field(max_length=4000)
+
+
+AUDIO_MAX = 4 * 1024 * 1024   # lo que cabe en una respuesta de Vercel: una nota de voz de varios minutos
+
+
+@router.post("/uploads/audio")
+def read_audio(data: AudioIn, _: User = Depends(get_current_user)):
+    """El contenido de un audio de R2, para que la app lo convierta cuando el móvil no sabe reproducir ese formato y
+    R2 no deja leerlo desde la web (CORS). El permiso es el propio enlace firmado: R2 comprueba la firma."""
+    import httpx
+
+    u = urlsplit(data.url)
+    if not (settings.uses_r2 and u.scheme == "https" and u.netloc == r2.host()
+            and u.path.startswith(f"/{settings.r2_bucket}/") and "X-Amz-Signature=" in u.query):
+        raise HTTPException(422, "Ese enlace no es de un audio de Rehomi.")
+    body = bytearray()
+    try:
+        with httpx.stream("GET", data.url, timeout=15) as r:
+            r.raise_for_status()
+            kind = r.headers.get("content-type", "")
+            if not kind.startswith("audio/"):
+                raise HTTPException(422, "Ese archivo no es un audio.")
+            for chunk in r.iter_bytes():
+                body.extend(chunk)
+                if len(body) > AUDIO_MAX:
+                    raise HTTPException(413, "El audio es demasiado largo para convertirlo.")
+    except httpx.HTTPError:
+        raise HTTPException(404, "No se pudo leer el audio.")
+    return Response(bytes(body), media_type=kind, headers={"Cache-Control": "no-store"})
 
 
 @router.put("/uploads/local/{token}")

@@ -7,7 +7,7 @@ from .chat import remove_user_chat
 from .ideas import remove_user_ideas
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import (ChestInvite, Comment, ConnectionRequest, EmailChange, MediaFile, Memory, Notification, PasswordReset,
+from ..models import (ChestInvite, Comment, ConnectionRequest, EmailChange, IdempotencyKey, MediaFile, Memory, Notification, PasswordReset,
                       Person, PushSubscription, Reaction, RecoveryCode, Song, User, UserSession,
                       CollectionItem, LinkPreviewLog, RecommendationDismissal)
 from ..schemas import ChangePasswordIn, UserOut, UserUpdate
@@ -121,6 +121,7 @@ def delete_account(user: User = Depends(get_current_user), db: Session = Depends
     db.execute(delete(LinkPreviewLog).where(LinkPreviewLog.user_id == user.id))
     db.execute(delete(PushSubscription).where(PushSubscription.user_id == user.id))
     db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    db.execute(delete(IdempotencyKey).where(IdempotencyKey.user_id == user.id))
     db.execute(delete(EmailChange).where(EmailChange.user_id == user.id))
     db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))

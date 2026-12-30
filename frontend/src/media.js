@@ -1,4 +1,5 @@
 import { api, ApiError, BASE } from './api/client'
+import { withoutLocation } from './takenOn'
 
 /** Máximo por archivo. El móvil sube directamente al almacén, sin pasar por el servidor. */
 export const LIMITS_MB = { photo: 25, audio: 50, video: 300 }
@@ -91,10 +92,21 @@ export function progressText(kind, pct) {
 /**
  * Sube un archivo directamente al almacén y devuelve su clave (para enviarla como media_key).
  * 1) Pide permiso a /api/uploads  2) PUT del archivo a la URL firmada, con progreso.
+ * Las fotos y los videos se suben sin la ubicación (GPS) que les pone el móvil.
  * `signal` (AbortController) corta la subida si se descarta lo que se estaba guardando.
  */
-export async function uploadFile(file, kind = kindOf(file), onProgress, signal) {
-  file = withMime(file)
+export async function uploadFile(original, kind = kindOf(original), onProgress, signal) {
+  const done = uploaded.get(original)
+  if (done?.kind === kind) return done.key
+  const key = await send(await withoutLocation(withMime(original)), kind, onProgress, signal)
+  uploaded.set(original, { kind, key })
+  return key
+}
+
+/** Lo ya subido desde esta pantalla: al reintentar no se sube otra vez y la petición es exactamente la misma. */
+const uploaded = new WeakMap()
+
+async function send(file, kind, onProgress, signal) {
   const up = await api('/api/uploads', { method: 'POST', body: { kind, content_type: file.type, size: file.size } })
   const url = up.upload_url.startsWith('/') ? `${BASE}${up.upload_url}` : up.upload_url
   return new Promise((resolve, reject) => {

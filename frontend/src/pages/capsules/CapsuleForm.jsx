@@ -69,6 +69,7 @@ export default function CapsuleForm() {
   const [items, setItems] = useState([])        // ya subidos
   const [pending, setPending] = useState([])    // { file, kind, url } por subir
   const audioInput = useRef(null)
+  const posters = useRef(new Map())
   const [sealAnim, setSealAnim] = useState(null)   // { id, until } mientras se ve la animación de sellar
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState('')
@@ -187,7 +188,8 @@ export default function CapsuleForm() {
         const fd = new FormData()
         fd.append('kind', kind)
         fd.append('media_key', key)
-        const poster = kind === 'video' && await uploadPoster(file)
+        const poster = kind === 'video' && (posters.current.get(file) || await uploadPoster(file))
+        if (poster) posters.current.set(file, poster)   // al reintentar, la misma petición con la misma miniatura
         if (poster) fd.append('poster_key', poster)
         const after = await api(`/api/capsules/${capsuleId}/items`, { method: 'POST', form: fd })
         setItems(after.items)
@@ -202,6 +204,12 @@ export default function CapsuleForm() {
       }
       navigate(`/capsula/${capsuleId}`, { replace: true, state: { sealed: toSeal } })
     } catch (err) {
+      // ¿Se selló y lo que se perdió fue la respuesta? Entonces está hecha
+      const after = toSeal && capsuleId ? await api(`/api/capsules/${capsuleId}`).catch(() => null) : null
+      if (after && after.status !== 'draft') {
+        setSealAnim({ id: capsuleId, until: openingText(after.open_at, after.timezone) })
+        return
+      }
       setError(err.message)
       setBusy('')
       // Si ya se creó, los siguientes intentos editan esa misma cápsula.

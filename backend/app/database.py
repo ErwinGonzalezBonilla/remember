@@ -1,5 +1,6 @@
 import hashlib
 
+from fastapi import Request
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy.pool import NullPool
@@ -21,8 +22,9 @@ class Base(DeclarativeBase):
     pass
 
 
-def get_db():
+def get_db(request: Request):
     db = SessionLocal()
+    db.info["idempotency"] = getattr(request.state, "idempotency", None)   # ver idempotency.py
     try:
         yield db
     finally:

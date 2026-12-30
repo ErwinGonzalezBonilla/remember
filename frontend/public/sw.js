@@ -24,8 +24,8 @@ self.addEventListener('push', (event) => {
     const { vibrate } = await prefs()
     await self.registration.showNotification(title, {
       body: data.body || '',
-      icon: '/icon-192.png',
-      badge: '/favicon.png',
+      icon: '/icon-192.png?v=20261230',
+      badge: '/favicon.png?v=20261230',
       // Un tag por conversación o tipo, y renotify: cada aviso nuevo vuelve a sonar y vibrar
       // aunque sustituya al anterior (renotify exige tag).
       tag: data.tag || `rehomi-${data.url || 'aviso'}`,

@@ -13,6 +13,7 @@ from .config import settings  # noqa: E402
 from . import localfiles, models  # noqa: F401 - registra todas las tablas antes de revisar la base de datos
 from .database import ensure_schema
 from .routers.collection import migrate_songs
+from .idempotency import IdempotencyMiddleware
 from .timing import TimingMiddleware
 from .routers import account, auth, capsules, chat, connect, ideas, invites, memories, notifications, people, push, recommendations, uploads, users, collection
 
@@ -22,6 +23,7 @@ ensure_schema(after=migrate_songs)
 app = FastAPI(title="REHOMI API", version="0.2.0",
               description="Tú y yo, unidos por siempre")
 
+app.add_middleware(IdempotencyMiddleware)   # la más interna: justo antes de los endpoints
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.origins,

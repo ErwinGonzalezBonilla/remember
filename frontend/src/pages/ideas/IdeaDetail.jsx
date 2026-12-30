@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, mediaUrl } from '../../api/client'
+import { api } from '../../api/client'
 import BottomSheet from '../../components/BottomSheet'
+import AudioClip from '../../audio/AudioClip'
 import Icon from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { AppShell, Avatar, ErrorBox, Field, Spinner, TopBar, formatDate } from '../../components/ui'
@@ -44,8 +45,7 @@ function ReadOnly({ idea }) {
         </span>
       </header>
       <IdeaQuestion question={idea.question} />
-      {idea.audio_url && <audio className="idea-player" src={mediaUrl(idea.audio_url)} controls
-        aria-label={`Nota de voz${idea.audio_duration != null ? ` de ${duration(idea.audio_duration)}` : ''}`} />}
+      {idea.audio_url && <AudioClip className="idea-player" src={idea.audio_url} from={`/api/ideas/${idea.id}`} seconds={idea.audio_duration} />}
       {idea.text && <p className="idea-text">{idea.text}</p>}
       <References text={idea.references} />
     </article>
@@ -175,10 +175,9 @@ export default function IdeaDetail() {
         <IdeaQuestion question={idea.question} />
 
         <section className="stack-sm" aria-label="Nota de voz">
-          {newAudio && <audio className="idea-player" src={newAudio.url} controls aria-label="La nueva grabación, sin guardar" />}
+          {newAudio && <AudioClip className="idea-player" src={newAudio.url} seconds={newAudio.seconds} label="La nueva grabación, sin guardar" />}
           {!newAudio && idea.audio_url && !removeAudio && (
-            <audio className="idea-player" src={mediaUrl(idea.audio_url)} controls
-              aria-label={`Nota de voz${idea.audio_duration != null ? ` de ${duration(idea.audio_duration)}` : ''}`} />
+            <AudioClip className="idea-player" src={idea.audio_url} from={`/api/ideas/${idea.id}`} seconds={idea.audio_duration} />
           )}
           <div className="row-actions idea-audio-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setRecording(true)}>

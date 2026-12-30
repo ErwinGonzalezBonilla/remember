@@ -80,7 +80,7 @@ function Carousel({ capsule, slides, index, setIndex }) {
                 {s.kind === 'letter' && <LetterSlide capsule={capsule} />}
                 {s.kind === 'photo' && <PhotoSlide slide={s} near={near} onOpen={() => setZoom(s)} />}
                 {s.kind === 'video' && <VideoPlayer slide={s} active={active} near={near} />}
-                {s.kind === 'audio' && <AudioPlayer slide={s} active={active} near={near} />}
+                {s.kind === 'audio' && <AudioPlayer slide={s} active={active} near={near} capsuleId={capsule.id} />}
               </div>
             )
           })}

@@ -2,6 +2,18 @@
 
 ## 30 de diciembre de 2026
 
+### Notas de voz, fecha de las fotos, peticiones sin duplicados e icono nuevo
+- **Notas de voz que no se oían, o solo una vez**. Había varias causas: Chrome y Android grababan en WebM/Opus, que no todos los iPhone abren; los enlaces caducan y la app no pedía otro; los fallos se ocultaban y en las cápsulas dejaban el botón inutilizado; y con las grabaciones de Chrome, la cápsula saltaba al final en la primera escucha. Ahora:
+  - se graba en **MP4/AAC** donde el navegador puede (iPhone y Chrome actuales);
+  - si un audio falla, se pide un enlace nuevo; si el navegador no abre el formato, **se convierte en el propio móvil** (también las grabaciones antiguas y los `.opus` de WhatsApp); si nada sirve, lo dice y se puede reintentar;
+  - hay un solo reproductor para chat, recuerdos, Audios, ideas, cápsulas y registro (`src/audio`): suena uno a la vez, y el que se pausa sigue por donde iba.
+- **Fecha de las fotos y videos**: Nuevo recuerdo y el primer recuerdo del registro se rellenan con la fecha original (la más antigua si hay varias). No se cambia si la has puesto a mano o vienes de un día del calendario.
+- **Ubicación**: las fotos y los videos MP4/MOV se suben sin las coordenadas GPS.
+- **Sin duplicados** (`Idempotency-Key`): repetir en 24 horas una petición que crea algo devuelve la respuesta original. La app reintenta sola los cortes de red con la misma clave. Tabla nueva `idempotency_keys` (se crea sola al arrancar).
+- **Icono nuevo** con la R grande sobre `#00777B`; los enlaces llevan `?v=20261230` para saltarse la caché.
+- Fotos HEIC sin tipo de archivo (Chrome en Windows): ya no se descartan al elegirlas.
+- Servidor: `POST /api/uploads/audio`, que lee un audio de R2 cuando el navegador no puede hacerlo directamente. Dependencias nuevas: `exifr` y `opus-decoder` (solo se cargan cuando hacen falta).
+
 ### Nueva paleta: azul petróleo #00777B
 - **Colores del cliente**: azul petróleo `#00777B` (antes `#0F4C5C`), coral `#FC7B61` (antes `#FF7F6E`) y fondo `#FDF7F1` (antes `#FBF8F2`). La arena `#E8DCC6` no cambia. Los tonos derivados (cabeceras, degradados, fondos suaves y sombras) salen de los nuevos.
 - **Contraste**: el blanco sobre `#FC7B61` no llega al mínimo. Los botones de acción usan `#E85A3E` con letra más grande y en negrita, y los textos pequeños, el coral oscuro que ya existía (`#C8432F`). El coral exacto queda en iconos, el botón + y los adornos.

@@ -80,9 +80,11 @@ function fakeServer() {
     const { status } = f.shift()
     throw Object.assign(new Error(`falla ${what}`), { status })
   }
-  s.api = async (path, { method = 'GET', body, form } = {}) => {
+  s.keys = []
+  s.api = async (path, { method = 'GET', body, form, key } = {}) => {
     if (method === 'GET') return path.startsWith('/api/people') ? s.people : s.memories
     const what = path === '/api/people' ? 'person' : 'memory'
+    s.keys.push(key)
     boom(what)
     const row = { id: 10 + s.people.length + s.memories.length, ...(body || Object.fromEntries(form)) }
     s[what === 'person' ? 'people' : 'memories'].push(row)
@@ -144,6 +146,7 @@ test('si falla del todo, el borrador no se pierde y al reintentar no se repite n
   assert.equal(r.state.personId, 10)
   await r.run()
   assert.deepEqual(s.log, ['person', 'upload', 'memory'])
+  assert.equal(new Set(s.keys).size, 2)   // una clave para la persona y otra para el recuerdo, también al reintentar
 })
 
 test('si se guardó pero no llegó la respuesta, no se duplica', async () => {
