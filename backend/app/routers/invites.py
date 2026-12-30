@@ -105,7 +105,7 @@ def accept(code: str, later: Later = Depends(get_later), user: User = Depends(ge
     if owner.id == user.id:
         raise HTTPException(400, "Esta invitación es tuya: compártela con tu hijo o hija.")
     if user.birth_date and not is_account_age(user.birth_date):
-        raise HTTPException(403, f"Para abrir tu cofre necesitas tener {settings.min_account_age} años o más.")
+        raise HTTPException(403, "Para abrir tu cofre tienes que cumplir los requisitos de edad de tu país.")
     if db.scalar(select(Person.id).where(Person.owner_id == owner.id, Person.linked_user_id == user.id)):
         raise HTTPException(409, f"Ya estás conectado con {owner.full_name}.")
 

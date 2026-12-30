@@ -54,7 +54,7 @@ function Private({ children, onboarding = false }) {
   if (loading) return <Splash />
   // Si llega desde un enlace de invitación sin sesión, vuelve ahí tras entrar.
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  // Registro a medias (pasos 4 a 7): primero la bienvenida. Las cuentas anteriores nunca pasan por aquí.
+  // Registro a medias (la cuenta ya existe): primero se termina. Las cuentas anteriores nunca pasan por aquí.
   if (!onboarding && user.onboarding_done === false) return <Navigate to="/bienvenida" replace />
   return children
 }

@@ -15,8 +15,7 @@ INVITE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 PASSWORD_RULES = [
     (r".{8,}", "mínimo 8 caracteres"),
-    (r"[A-Z]", "una letra mayúscula"),
-    (r"[a-z]", "una letra minúscula"),
+    (r"[^\W\d_]", "una letra"),
     (r"\d", "un número"),
 ]
 
