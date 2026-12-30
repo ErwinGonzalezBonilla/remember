@@ -2,6 +2,12 @@
 
 ## 30 de diciembre de 2026
 
+### Nueva paleta: azul petróleo #00777B
+- **Colores del cliente**: azul petróleo `#00777B` (antes `#0F4C5C`), coral `#FC7B61` (antes `#FF7F6E`) y fondo `#FDF7F1` (antes `#FBF8F2`). La arena `#E8DCC6` no cambia. Los tonos derivados (cabeceras, degradados, fondos suaves y sombras) salen de los nuevos.
+- **Contraste**: el blanco sobre `#FC7B61` no llega al mínimo. Los botones de acción usan `#E85A3E` con letra más grande y en negrita, y los textos pequeños, el coral oscuro que ya existía (`#C8432F`). El coral exacto queda en iconos, el botón + y los adornos.
+- **Modo oscuro**: los títulos, iconos y textos en petróleo se aclaran en todas las pantallas; en Ajustes, Premium y Colección apenas se leían.
+- **Iconos y logos** recoloreados con el mismo dibujo, y también los correos, el código QR y el color de la barra del navegador.
+
 ### Ajustes, acceso y seguridad según el Manual Maestro
 - **Iniciar sesión** (pantalla 41): diseño de la maqueta. El error es siempre «Correo o contraseña incorrectos» y tarda lo mismo exista o no el correo. Tras **5 fallos con un correo o 30 desde una IP** en 15 minutos hay que esperar; el mensaje dice cuánto.
 - **¿Olvidaste tu contraseña?** (42): en lugar de un enlace llega un **código de 6 dígitos** (15 minutos, un solo uso, 5 intentos, 5 códigos por hora) y después se crea la contraseña nueva. Con la verificación en dos pasos, se pide igual. La respuesta es la misma exista o no el correo. Los enlaces ya enviados valen hasta que caduquen.
