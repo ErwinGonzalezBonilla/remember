@@ -11,34 +11,80 @@ App privada para guardar recuerdos con las personas que importan y compartirlos 
 **Ideas:** pensamientos, experiencias y enseñanzas que capturas en segundos (una nota de voz o un texto), en el cofre de una persona o solo para ti. Son privadas hasta que decides compartirlas; después puedes convertirlas en un recuerdo o una cápsula.
 
 **Regla de privacidad:** ves un recuerdo si lo creaste tú o si estás etiquetado en él y conectado con quien lo guardó. Ves una idea si la escribiste tú, o si está compartida, es de tu cofre y estáis conectados.
-Stack: **React + Vite** → **FastAPI** → **SQLAlchemy** → **PostgreSQL** (SQLite en local), JWT, Cloudinary opcional.
+
+## Estado del proyecto a 31 de diciembre de 2026
+
+**Resumen.** Rehomi es una aplicación web para el móvil, en español e inglés, con su propio servidor. Desde el 18 de octubre de 2026 ha pasado de guardar recuerdos a cubrir el recorrido completo: crear la cuenta, preparar el cofre de una persona, conectar con ella y compartir recuerdos, cápsulas, ideas y chat. El detalle por fechas está en [CHANGELOG.md](CHANGELOG.md).
+
+**Qué tenemos hoy**
+- **Cuenta y seguridad**: registro guiado, recuperación con código, verificación en dos pasos y control de sesiones.
+- **Personas y cofres**: con o sin cuenta, cofres de menores con invitación y conexión por @usuario, correo o QR.
+- **Recuerdos**: fotos, videos, audios y notas, con álbumes, reacciones, comentarios, calendario y mapa.
+- **Cápsulas del tiempo, Ideas, Colección y Recomendaciones**.
+- **Chat privado** entre dos personas conectadas, con notas de voz.
+- **Avisos** en la app, por correo y como notificación en el móvil.
+
+**Lo último (30 de diciembre)**: la app en dos idiomas, peticiones sin duplicados, nueva paleta e icono, y notas de voz más fiables, con un arreglo específico para Safari.
+
+**Comprobado**: pasan las 55 pruebas de la web y las 191 del servidor.
+
+**Pendiente**
+- Probar en un iPhone real el último arreglo de las notas de voz; hasta ahora solo se ha simulado en Chrome.
+- Revisión legal de términos, privacidad, normas y textos de edad.
+- Confirmar con el cliente las edades mínimas y los precios de Premium. Hoy no se puede comprar nada y todo está incluido en Free.
+- «Exportar mis datos», que en la app aparece como «Próximamente».
+- Antes de un lanzamiento real: lo indicado en [Publicar](#publicar-vercel--railway).
+
+## Tecnologías utilizadas
+
+| Parte | Tecnologías |
+|---|---|
+| Web | React 19, Vite 6, React Router 7, CSS propio (modo oscuro, tipografías Manrope y Tangerine) |
+| Idiomas | i18next y react-i18next en la web; textos propios en JSON en el servidor |
+| Fotos, audio, mapa y QR | exifr, MediaRecorder y opus-decoder, Leaflet con OpenStreetMap, qr-scanner y qrcode.react |
+| Servidor | Python 3.13, FastAPI, Pydantic 2, SQLAlchemy 2, Uvicorn |
+| Base de datos | PostgreSQL (Neon o Railway) en producción; SQLite en local |
+| Seguridad | JWT con sesiones en el servidor, bcrypt, TOTP (pyotp), cryptography |
+| Archivos | Cloudflare R2 con enlaces firmados; alternativas: Vercel Blob, Cloudinary o disco local |
+| Correos y avisos | Resend o SMTP; Web Push (pywebpush) con service worker |
+| Publicación | Vercel (web y API) o Vercel (web) + Railway (API) |
+| Pruebas | pytest en el servidor y `node --test` en la web |
 
 ```
 rehomi/
 ├── backend/            FastAPI
 │   ├── app/
-│   │   ├── main.py         app, CORS, errores en español, /uploads
+│   │   ├── main.py         app, CORS, errores en el idioma de la persona
 │   │   ├── config.py       variables de entorno (.env)
-│   │   ├── models.py       User, Person, Memory, MemoryTag, Comment, Reaction, TimeCapsule, Idea…
+│   │   ├── models.py       User, Person, Memory, TimeCapsule, Idea, ChatMessage, CollectionItem…
 │   │   ├── schemas.py      validación (Pydantic)
 │   │   ├── security.py     bcrypt, JWT, códigos de invitación
 │   │   ├── deps.py         usuario actual + reglas de visibilidad de recuerdos e ideas
-│   │   ├── storage.py      subida de fotos/video/audio con límites (local o Cloudinary)
-│   │   └── routers/        auth · me · people · memories · connect · capsules · ideas…
-│   └── tests/test_flujo.py flujo completo + privacidad
+│   │   ├── storage.py      subida de fotos/video/audio con límites (R2, Vercel Blob, Cloudinary o local)
+│   │   ├── i18n/           textos del servidor (es, en)
+│   │   └── routers/        auth · me · people · memories · connect · capsules · ideas · chat…
+│   ├── scripts/            migrar_a_r2.py y bench.py
+│   └── tests/              flujo completo, privacidad, seguridad, audio, idiomas…
 └── frontend/           React + Vite
     └── src/
         ├── api/client.js       fetch con token y errores
+        ├── audio/              reproductor único y conversión de formatos
+        ├── i18n/ · locales/    idiomas y textos por pantalla
         ├── context/AuthContext.jsx
         ├── components/         Logo, Icon, ui (botones, avatar, nav inferior…)
         ├── pages/auth/         Login, Recuperar (código), Restablecer (enlaces antiguos)
         ├── pages/onboarding/   Registro del Manual Maestro (/registro y /bienvenida; orden en flow.js, borrador en draft.js) e invitación al cofre de un menor
         ├── pages/legal/        Términos, Privacidad y Normas (textos provisionales en locales/*/legal.json)
         ├── pages/people/       Tus personas, Añadir/editar persona, Cofre (línea de tiempo)
+        ├── pages/chest/        Contenido del cofre: chat, audios, galerías, colección, mapa…
+        ├── pages/capsules/     Cápsulas del tiempo
+        ├── pages/connect/      Conectar, QR y solicitudes
+        ├── pages/settings/     Datos personales, seguridad, plan, permisos y ayuda
+        ├── pages/tour/         Guía del cofre
         ├── pages/memories/     Galería con filtros, Nuevo recuerdo (con etiquetas y grabadora), Detalle
         ├── pages/ideas/        Captura rápida, Ideas (por día, con filtros), Detalle, Ideas del cofre
         ├── pages/              Home, Perfil, Calendario (cumpleaños y fechas), Ajustes
-        └── styles/app.css      sistema visual (paleta del informe, modo oscuro)
+        └── styles/app.css      sistema visual (paleta petróleo y coral, modo oscuro)
 ```
 
 ## Puesta en marcha
@@ -69,7 +115,7 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 
 | Área | Estado |
 |---|---|
-| Sistema visual | ✅ Paleta del informe, logo, Nunito/Caveat, modo oscuro, mobile-first |
+| Sistema visual | ✅ Azul petróleo `#00777B` y coral `#FC7B61`, logo, Manrope/Tangerine, modo oscuro, mobile-first |
 | Cuenta | ✅ Registro en 7 pasos (edad mínima comprobada en el servidor, primer cofre y primera memoria; retoma donde se quedó), login, recuperar contraseña (código de 6 dígitos, 15 min y un solo uso), cambio de contraseña, eliminar cuenta |
 | Perfil | ✅ Foto, frase, cumpleaños y familia; el @usuario nace del correo y se cambia aquí |
 | Colección y Recomendaciones | ✅ Colección del cofre (Música y dedicatorias, Videos, Aprendizaje, Otros) con vista previa de enlaces en el servidor y reproductor oficial dentro de la app; las canciones de antes se migran solas. Recomendaciones del cofre a partir de reglas (`backend/app/recommendations.py`: añadir o quitar una regla es tocar la lista `RULES`), con Descartar / Ya lo hice |
@@ -85,6 +131,11 @@ App en http://localhost:5173 (Vite redirige `/api` y `/uploads` al backend).
 | Conectar y abrir el cofre | ✅ @usuario, solicitudes, "¡Tu cofre se ha abierto!" |
 | Cápsula del tiempo | ✅ Borrador → sellada (cuenta atrás) → abierta; carta + 10 archivos; reacciones y comentarios al abrirse |
 | Ideas | ✅ Captura rápida por voz o texto en el cofre de una persona o "Solo para mí" (sin cofre no se puede compartir), categoría y referencias; privadas por defecto; compartir y dejar de compartir con aviso; convertir en nota, carta, foto, video, audio o cápsula sin perder la idea |
+| Chat privado | ✅ Conversación entre dos personas conectadas: texto, archivos y notas de voz. Sin WebSocket: la app pregunta cada pocos segundos mientras está abierto |
+| Mapa | ✅ Los recuerdos del cofre con lugar, sobre OpenStreetMap |
+| Avisos en el móvil | ✅ Web Push; las claves se crean solas |
+| Rehomi Premium | ⚠️ Pantalla y límites preparados (`backend/app/plan.py`), sin compras y con precios provisionales |
+| Exportar mis datos | ⏳ Pendiente («Próximamente») |
 | Correos reales | ✅ Bienvenida, recuperar contraseña, solicitud de conexión, cofre abierto, cápsula recibida y cápsula abierta (Resend o SMTP) |
 
 ## Idiomas
@@ -133,14 +184,6 @@ Pendiente antes de un lanzamiento real:
 - **Archivos privados**: en Cloudinary pasar a `type="authenticated"` con URLs firmadas.
 - Token de sesión en cookie `httpOnly`.
 
-## Siguientes pasos sugeridos (orden del informe)
-
-- **Parte 2 – Conectar y abrir el cofre**: `@usuario` único, búsqueda por @usuario o correo exacto, solicitudes (pendiente/aceptada), vincular la solicitud con una persona de tu lista (`Person.linked_user_id`) y pantalla "¡Tu cofre se ha abierto!".
-- **Chat** por WebSocket entre personas conectadas.
-- **Calendario** completo: eventos propios, vista mensual y recordatorios.
-12. **Settings y Privacy**: exportar datos (ZIP), 2FA, notificaciones.
-13. **Recommendations**: tabla `Recommendation` con categoría y listas conjuntas.
-
 ## Publicar en Vercel (todo en un proyecto)
 
 `vercel.json` en la raíz usa **Vercel Services**: la web (`frontend/`) y la API FastAPI (`backend/`) en el mismo dominio; `/api/*` va al backend y el resto a React.
@@ -152,5 +195,6 @@ Pendiente antes de un lanzamiento real:
 5. **Aviso de cápsulas abiertas**: añade `CRON_SECRET` (una clave larga cualquiera). `vercel.json` ya programa `/api/cron/capsules` una vez al día (09:00 UTC) y Vercel envía ese secreto solo.
 6. Redeploy.
 
-Límites de esta versión: cada subida admite como máximo 4 MB (límite de Vercel); las fotos se reducen en el navegador antes de subirse. Los archivos en Blob público tienen URLs largas y aleatorias, pero no están firmadas.
+**Archivos en Cloudflare R2 (recomendado).** Con `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET`, el móvil sube directamente a R2, los archivos son privados y los límites son 25 MB por foto, 50 por audio y 300 por video. El bucket debe permitir por CORS las subidas (`PUT`) desde la dirección de la web.
 
+Sin R2, en Vercel cada subida admite como máximo 4 MB; las fotos se reducen en el navegador antes de subirse. Los archivos en Blob público tienen URLs largas y aleatorias, pero no están firmadas.
